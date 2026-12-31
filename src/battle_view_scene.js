@@ -39,7 +39,7 @@
   }
   // 타일과 소품 그림판은 캔버스에 한 번 옮겨 두고 쓴다. 그림 파일에서 조각을 수천 번 떼면 그때마다 크게 느려진다
   const sheets = new Map();
-  function sheet(src) { let c = sheets.get(src); if (c) return c; const i = RW.Img.get(src); if (!i) return null; const x = mk(i.width, i.height); x.drawImage(i, 0, 0); sheets.set(src, x.canvas); return x.canvas; }
+  function sheet(src) { if (RW.LITE) return RW.Img.get(src); let c = sheets.get(src); if (c) return c; const i = RW.Img.get(src); if (!i) return null; const x = mk(i.width, i.height); x.drawImage(i, 0, 0); sheets.set(src, x.canvas); return x.canvas; }
   const probe = mk(1, 1);
   const glows = new Map();
   function glow(c) { let q = glows.get(c); if (!q) { const x = mk(128, 128), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, c); r.addColorStop(.4, c + '88'); r.addColorStop(1, c + '00'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); q = x.canvas; glows.set(c, q); } return q; }

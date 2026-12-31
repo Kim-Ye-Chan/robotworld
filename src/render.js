@@ -7,12 +7,33 @@
   const FLAT = new Set(['drill_hole', 'web_bridge', 'web_bridge_v', 'vine_bridge', 'vine_bridge_v', 'plank', 'mat', 'puddle', 'drip_pool']), isFlat = n => FLAT.has(n) || /(^|_)(rug|mat|carpet|light)$/.test(n);
 
   // ---- 그림 불러오기 ----
-  const cache = new Map(), failed = [];
+  // 휴대폰(RW.LITE)은 기억 장치가 작다. 쓸 때 부르고, 펼친 크기가 CAP을 넘으면 오래 안 쓴 것부터 내려놓는다. 다시 필요하면 또 부른다
+  RW.LITE = !!(g.location && /[?&]touch\b/.test(g.location.search || '')) || !!(g.matchMedia && g.matchMedia('(pointer:coarse)').matches);
+  // 휴대폰에는 자판이 없다. 안내에 나오는 자판 글자를 화면 단추의 이름으로 바꾼다. strict면 뒤에 조사가 붙은 것만(대사용)
+  const NAME = { WASD: '스틱', E: '행동', J: '치기', K: '막기', L: '도구', Q: '느리게', R: '바꿈', H: '먹기', F: '메뉴', Space: '뛰기', Tab: '가방', Esc: '메뉴' };
+  RW.keyName = k => RW.LITE ? (k === 'W' ? '스틱' : /^[ASD]$/.test(k) ? '' : NAME[k] || k) : k;
+  RW.keyText = (s, strict, on = RW.LITE) => !on || !s ? s : String(s).replace(/(?<![A-Za-z0-9])(WASD|Space|Tab|Esc|[EJKLQRHF])(?![A-Za-z0-9])(를|을|으로|로|는|은)?/g, (m, k, j) => strict && !j ? m : NAME[k] + ' 단추' + ({ 을: '를', 를: '를', 으로: '로', 로: '로', 은: '는', 는: '는' }[j] || ''));
+  const cache = new Map(), failed = [], pins = new Set(), CAP = 150e6, now = () => (g.performance ? g.performance.now() : 0); let pending = 0, held = 0;
   const Img = RW.Img = {
-    failed,
-    get(src) { if (!src) return null; let r = cache.get(src); if (!r) { const i = new Image(); r = { i, ok: false }; r.p = new Promise(done => { i.onload = () => { const ok = q => { if (q) r.i = q; r.ok = true; done(); }; if (typeof createImageBitmap === 'function') createImageBitmap(i).then(ok, () => ok()); else ok(); }; i.onerror = () => { failed.push(src); done(); }; }); i.src = src; cache.set(src, r); } return r.ok ? r.i : null; },
+    failed, pin: src => pins.add(src), pending: () => pending, held: () => held,
+    get(src) {
+      if (!src) return null; let r = cache.get(src);
+      if (!r) {
+        const i = new Image(); r = { i, ok: false, bytes: 0, t: 0 }; pending++;
+        r.p = new Promise(done => {
+          const end = () => { pending--; done(); }, ok = q => { if (q) r.i = q; r.ok = true; r.bytes = (r.i.width || 0) * (r.i.height || 0) * 4; held += r.bytes; end(); };
+          i.onload = () => { if (typeof createImageBitmap === 'function') createImageBitmap(i).then(ok, () => ok()); else ok(); };
+          i.onerror = () => { r.tries = (r.tries || 0) + 1; if (RW.LITE && r.tries < 3) { setTimeout(() => { i.src = src + (src.includes('?') ? '&' : '?') + 'r=' + r.tries; }, 600 * r.tries); return; } failed.push(src); end(); }; // 휴대폰 통신은 가끔 끊긴다. 두 번 더 청한다
+        }); i.src = src; cache.set(src, r);
+      }
+      r.t = now(); return r.ok ? r.i : null;
+    },
     load(list, onEach) { let n = 0; return Promise.all(list.map(s => { this.get(s); return cache.get(s).p.then(() => onEach && onEach(++n, list.length)); })); },
+    // 내려놓을 것 고르기: 크기 합이 cap 아래로 갈 때까지 오래된 순서로. 방금 쓴 것과 고정한 것은 두고 간다
+    stale(L, cap, t, keep = 6000) { let sum = L.reduce((a, q) => a + q.bytes, 0); const out = []; for (const q of L.filter(e => !e.pin && t - e.t > keep).sort((a, c) => a.t - c.t)) { if (sum <= cap) break; out.push(q.src); sum -= q.bytes; } return out; },
+    sweep() { const L = [...cache].filter(([, r]) => r.ok).map(([src, r]) => ({ src, bytes: r.bytes, t: r.t, pin: pins.has(src) })); for (const src of Img.stale(L, CAP, now())) { const r = cache.get(src); cache.delete(src); held -= r.bytes; if (r.i.close) r.i.close(); } },
   };
+  if (RW.LITE && g.setInterval && g.document) g.setInterval(() => Img.sweep(), 2000);
 
   // ---- 계산(화면 없이 검사한다) ----
   const V = RW.View = {
@@ -265,7 +286,7 @@
       const pill = (s, x, y, fg, bg, px = 11) => { c.font = `700 ${px}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif`; const wd = c.measureText(s).width + 12, h = px + 8; x = U.clamp(x, wd / 2 + 4, VW - wd / 2 - 4); y = Math.max(h, y); c.fillStyle = bg; c.beginPath(); c.roundRect(x - wd / 2, y - h / 2, wd, h, 4); c.fill(); c.fillStyle = fg; c.fillText(s, x, y + .5); };
       for (const e of w.ents) if (e.bubble && !e.hidden) { const s = RW.SPRITES[e.sprite || e.id], q = V.toScreen(e.x, e.y - (e.z || 0) - (s ? s.anchor[1] : 40) - 8, o, z); pill(e.bubble.text, q.x, q.y, '#2b1a2b', '#fff6df'); }
       this.fx.pops = this.fx.pops.filter(q => (q.t += dt) < .9); for (const q of this.fx.pops) { const s = V.toScreen(q.x, q.y - 26 * (1 - Math.pow(1 - q.t / .9, 3)), o, z); c.globalAlpha = q.t > .6 ? (.9 - q.t) / .3 : 1; c.font = '800 14px "Malgun Gothic","Noto Sans CJK KR",sans-serif'; c.lineWidth = 3.5; c.strokeStyle = '#1d1020'; c.strokeText(q.text, s.x, s.y); c.fillStyle = q.color || '#fff'; c.fillText(q.text, s.x, s.y); c.globalAlpha = 1; }
-      const t = w.promptTarget; if (t && w.mode === 'play' && !w.dialogue && !w.script && !w.menu && !w.fading && !(t.fix && t.e.fixing)) { const e = t.e, s = RW.SPRITES[e.sprite || e.id], up = t.fix ? (s ? s.anchor[1] * .92 : 50) + 36 : e.kind === 'robot' || e.kind === 'npc' ? (s ? s.anchor[1] : 50) + 12 : 40, q = V.toScreen(e.x + (e.useX || 0), e.y + (e.useY || 0) - up, o, z); pill(t.fix ? t.label : 'E  ' + t.label, q.x, q.y, '#ffe9b0', 'rgba(29,16,32,.9)'); }
+      const t = w.promptTarget; if (t && w.mode === 'play' && !w.dialogue && !w.script && !w.menu && !w.fading && !(t.fix && t.e.fixing)) { const e = t.e, s = RW.SPRITES[e.sprite || e.id], up = t.fix ? (s ? s.anchor[1] * .92 : 50) + 36 : e.kind === 'robot' || e.kind === 'npc' ? (s ? s.anchor[1] : 50) + 12 : 40, q = V.toScreen(e.x + (e.useX || 0), e.y + (e.useY || 0) - up, o, z); pill(t.fix ? RW.keyText(t.label) : (RW.LITE ? '행동 · ' : 'E  ') + t.label, q.x, q.y, '#ffe9b0', 'rgba(29,16,32,.9)'); }
       if (w.fade > 0) { c.globalAlpha = w.fade; c.fillStyle = '#07040b'; c.fillRect(0, 0, VW, VH); c.globalAlpha = 1; }
     }
   }

@@ -22,21 +22,24 @@
   };
   const ui = new RW.GameUI(root, app); RW.app = app; RW.renderer = R;
   const fit = () => { const TC = RW.Touch, q = TC ? TC.area(g.innerWidth, g.innerHeight) : { w: g.innerWidth, h: g.innerHeight }, dpr = g.devicePixelRatio || 1, f = RW.View.fit(q.w, q.h, TC ? TC.dpr(dpr) : dpr); stage.style.width = f.w + 'px'; stage.style.height = f.h + 'px'; root.style.transform = `scale(${f.w / 640})`; if (R.S !== f.scale || canvas.width !== 640 * f.scale) R.resize(f.scale); };
-  g.addEventListener('resize', fit); fit(); input.onKey = () => A.unlock(); g.addEventListener('pointerdown', () => A.unlock()); g.addEventListener('pointerup', () => A.unlock());
+  g.addEventListener('resize', fit); g.addEventListener('orientationchange', () => setTimeout(fit, 300)); fit(); input.onKey = () => A.unlock(); g.addEventListener('pointerdown', () => A.unlock()); g.addEventListener('pointerup', () => A.unlock());
 
-  let last = 0, acc = 0, frames = 0, fpsT = 0;
+  let wait = { k: '' }, last = 0, acc = 0, frames = 0, fpsT = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; frames++; fpsT += dt; if (fpsT >= 1) { R.fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
     if (input.pressed.includes('mute')) { input.pressed = input.pressed.filter(k => k !== 'mute'); app.opt.muted = !app.opt.muted; app.applyOpt(); ui.toast(app.opt.muted ? '소리를 껐다.' : '소리를 켰다.'); }
     const w = RW.world;
-    if (RW.screen === 'game' && w) {
+    // 휴대폰: 새 맵이나 전투의 그림이 오는 동안 시간을 멈춘다(길어도 6초)
+    if (RW.LITE && w && RW.screen === 'game') { const k = w.map.id + (w.battle ? ':' + w.battle.foe.id : ''); if (k !== wait.k) wait = { k, t: 6, n: 3 }; wait.on = wait.t > 0 && (wait.n-- > 0 || RW.Img.pending() > 0); if (wait.on) { wait.t -= dt; acc = 0; } else wait.t = 0; ui.waiting(wait.on && wait.t < 5.7); }
+    if (RW.screen === 'game' && w && !(RW.LITE && wait.on)) {
       if (w.mode === 'dead') { if (w.holdDead === undefined && !RW.autoplay) w.holdDead = true; } else w.holdDead = undefined;
       acc += dt; let n = 0; while (acc >= DT && n++ < 7) { acc -= DT; if (input.pressed.includes('cancel') && w.mode === 'play' && !w.dialogue && !w.menu && !w.script && !w.fading) { input.clear(); acc = 0; RW.screen = 'pause'; ui.pause(w); app.sfx('ui_open'); break; } w.step(RW.BagView.keys(input.take(), w, app.sfx)); app.flush(); if (RW.screen !== 'game') break; }
       if (acc > DT * 2) acc = 0; A.slow(w.slowT > 0); A.duck(!!w.dialogue); const t = app.tune(w); if (t) A.music(t); else A.stopMusic();
-    } else { acc = 0; const pr = input.take().pressed; if (ui.modal) ui.modalKeys(pr); else if (RW.screen === 'title' && ui.titleKeys) ui.titleKeys(pr); else if (RW.screen === 'prologue') ui.proStep(dt, pr); }
+    } else if (RW.LITE && wait.on && RW.screen === 'game') { /* 기다린다 */ } else { acc = 0; const pr = input.take().pressed; if (ui.modal) ui.modalKeys(pr); else if (RW.screen === 'title' && ui.titleKeys) ui.titleKeys(pr); else if (RW.screen === 'prologue') ui.proStep(dt, pr); }
     if (RW.world && (RW.screen === 'game' || RW.screen === 'pause')) { R.draw(RW.world, RW.screen === 'pause' ? 0 : dt); ui.update(RW.world, dt); }
   }
-  const need = new Set(); for (const T of [RW.SPRITES, RW.PROPS, RW.PORTRAITS, RW.FX]) for (const d of Object.values(T)) if (!/s2plus/.test(d.src)) need.add(d.src); need.add(RW.UI.src).add(RW.TILES.src); for (const s of Object.values(RW.TILES.sheetOf || {})) need.add(s); for (const s of Object.values(RW.SCENES)) need.add(s); for (const m of Object.values(RW.MAPS)) if (m.bg) need.add(m.bg); for (const p of ['planet', 'workshop', 'factory', 'revolt']) need.add(`assets/prologue_${p}.png`); for (const q of RW.INTERLUDES || []) need.add(`assets/${q.img}.png`); need.add('assets/opening_cutscene.png');
+  const need = new Set(); for (const T of RW.LITE ? [RW.SPRITES, RW.FX] : [RW.SPRITES, RW.PROPS, RW.PORTRAITS, RW.FX]) for (const d of Object.values(T)) if (!/s2plus/.test(d.src)) need.add(d.src); need.add(RW.UI.src).add(RW.TILES.src); if (!RW.LITE) for (const s of Object.values(RW.TILES.sheetOf || {})) need.add(s); for (const s of Object.values(RW.SCENES)) need.add(s); if (!RW.LITE) for (const m of Object.values(RW.MAPS)) if (m.bg) need.add(m.bg); for (const p of ['planet', 'workshop', 'factory', 'revolt']) need.add(`assets/prologue_${p}.png`); for (const q of RW.INTERLUDES || []) need.add(`assets/${q.img}.png`); need.add('assets/opening_cutscene.png');
+  for (const q of [RW.UI.src, RW.TILES.src, RW.BATTLE_UI && RW.BATTLE_UI.src, RW.SPRITES.aaron && RW.SPRITES.aaron.src]) if (q) RW.Img.pin(q);
   RW.Img.load([...need], (n, all) => ui.progress(n, all)).then(() => { app.applyOpt(); if (ui.loaded(RW.Img.failed)) app.toTitle(); requestAnimationFrame(frame); });
   // 주소에 ?debug가 있을 때만 상태를 바꿀 수 있다
   if (DEBUG) RW.debug.go = (map, spawn, flags = {}, items = {}) => { ui.hideTitle(); ui.close(); if (ui.pr) { ui.pr.done = () => {}; ui.endPro(); } const G = RW.State.newGame(); Object.assign(G.flags, { ev_wake: true }, flags); for (const [k, n] of Object.entries(items)) RW.State.addItem(G, k, n); G.weapon = G.items.wrench ? 'wrench' : null; G.map = map; app.start(G, spawn, true); };

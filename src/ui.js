@@ -33,7 +33,7 @@
   const uiIcon = n => { const r = RW.UI.icons[n], e = el('i', 'ic'); if (r) bg(e, RW.UI.src, ...r); return e; };
   const itemIcon = id => { const e = el('i', 'ic'), d = RW.PROPS['item_' + id]; if (d) bg(e, d.src, ...d.rect); else if (RW.PORTRAITS[id]) { e.style.backgroundImage = `url("${RW.PORTRAITS[id].src}")`; e.style.backgroundSize = '24px 24px'; } else return null; return e; };
   // 화면 전체 그림. 정수 배로 키운 캔버스를 깔아 도트 굵기를 고르게 한다
-  function cover(e, src) { let c = e.querySelector(':scope>.cv'); if (!c) { c = el('canvas', 'cv'); e.prepend(c); } if (c.dataset.s === src) return; const i = src && RW.Img.get(src), S = Math.min(4, Math.ceil(g.innerWidth * (g.devicePixelRatio || 1) / RW.VIEW_W - .05)) || 1, q = c.getContext('2d'); c.dataset.s = i ? src : ''; c.width = RW.VIEW_W * S; c.height = RW.VIEW_H * S; q.imageSmoothingEnabled = false; if (i) q.drawImage(i, 0, 0, c.width, c.height); }
+  function cover(e, src) { let c = e.querySelector(':scope>.cv'); if (!c) { c = el('canvas', 'cv'); e.prepend(c); } c.dataset.want = src || ''; if (c.dataset.s === src) return; const i = src && RW.Img.get(src); if (src && !i) setTimeout(() => { if (c.dataset.want === src) cover(e, src); }, 150); const S = Math.min(4, Math.ceil(g.innerWidth * (g.devicePixelRatio || 1) / RW.VIEW_W - .05)) || 1, q = c.getContext('2d'); c.dataset.s = i ? src : ''; c.width = RW.VIEW_W * S; c.height = RW.VIEW_H * S; q.imageSmoothingEnabled = false; if (i) q.drawImage(i, 0, 0, c.width, c.height); }
   // 9분할 창. 1px 그림을 그대로 늘리지 않고 필요한 크기로 이어 그린다
   function frame(box, name) {
     let c = box.querySelector(':scope>.fr'); if (!c) { c = el('canvas', 'fr'); box.prepend(c); } const w = box.offsetWidth, h = box.offsetHeight, i = RW.Img.get(RW.UI.src), r = RW.UI.icons[name]; if (!w || !i || (c.width === w * PX && c.height === h * PX && c.dataset.n === name)) return;
@@ -41,7 +41,8 @@
     D(k, k, s, s, k, k, w - 2 * k, h - 2 * k); D(k, 0, s, k, k, 0, w - 2 * k, k); D(k, 36, s, k, k, h - k, w - 2 * k, k); D(0, k, k, s, 0, k, k, h - 2 * k); D(36, k, k, s, w - k, k, k, h - 2 * k);
     D(0, 0, k, k, 0, 0, k, k); D(36, 0, k, k, w - k, 0, k, k); D(0, 36, k, k, 0, h - k, k, k); D(36, 36, k, k, w - k, h - k, k, k);
   }
-  const K = (...k) => k.map(q => `<kbd>${q}</kbd>`).join('');
+  const K = (...k) => k.map(q => RW.keyName(q)).filter(Boolean).map(q => `<kbd>${q}</kbd>`).join('');
+  const PADS = [['왼쪽 스틱', '밀어서 이동. 왼쪽 아무 데나 대고 밀어도 된다'], ['행동', '살펴보기, 말하기. 길게 눌러 고치기'], ['뛰기', '점프'], ['치기', '두드리기'], ['막기', '막기. 맞기 직전에 누르면 쳐낸다'], ['도구', '손에 든 도구 쓰기'], ['바꿈', '도구 바꾸기'], ['먹기', '먹고 회복'], ['느리게', '시간 늦추기 (어시드와 함께일 때)'], ['가방', '공구상자. 고른 줄을 한 번 더 누르면 쓴다'], ['메뉴', '저장, 설정, 의견 보내기'], ['이야기 중', '화면 아무 데나 누르면 다음']];
   const CONTROLS = [['WASD / 방향키', '이동'], ['J', '두드리기'], ['K', '막기. 맞기 직전에 누르면 쳐낸다'], ['Space', '점프'], ['E / Enter', '살펴보기, 말하기. 길게 눌러 고치기'], ['H', '먹고 회복'], ['Q', '시간 늦추기 (어시드와 함께일 때)'], ['L / R', '도구 쓰기 / 바꾸기'], ['Tab / I', '공구상자'], ['F', '저장'], ['Esc', '닫기, 대화 건너뛰기, 잠깐 멈춤'], ['M', '소리 끄기']];
   const PRO = ['prologue_planet', 'prologue_workshop', 'prologue_factory', 'prologue_factory', 'prologue_revolt', 'prologue_revolt', 'opening_cutscene', 'opening_cutscene', 'opening_cutscene', 'opening_cutscene', null, null];
 
@@ -56,9 +57,10 @@
       this.battle = RW.BattleUI ? new RW.BattleUI(root) : null; this.modal = null; this.hudT = 0; this.placeT = 0; this.cache = {}; this.travelled = 0;
     }
     once(key, val, fn) { if (this.cache[key] === val) return; this.cache[key] = val; fn(); }
+    waiting(on) { if (!this.wt) { if (!on) return; this.wt = document.createElement('div'); this.wt.id = 'wt'; this.wt.textContent = '불러오는 중…'; this.root ? this.root.append(this.wt) : document.getElementById('ui').append(this.wt); } this.wt.style.display = on ? '' : 'none'; }
     progress(n, all) { this.k.load.querySelector('.bar i').style.width = n / all * 100 + '%'; }
     loaded(failed) { if (failed.length) { this.k.load.querySelector('.er').innerHTML = '열지 못한 파일<br>' + failed.slice(0, 8).map(esc).join('<br>') + (failed.length > 8 ? `<br>그 밖에 ${failed.length - 8}개` : '') + '<br>폴더 안의 파일이 모두 있는지 확인해 주세요.'; return false; } show(this.k.load, false); return true; }
-    toast(text, icon) { const e = el('div', 'toast'), i = icon && itemIcon(icon); if (i) e.append(i); e.append(document.createTextNode(text)); this.k.toasts.append(e); while (this.k.toasts.children.length > 4) this.k.toasts.firstChild.remove(); setTimeout(() => e.remove(), 2600 + text.length * 45); }
+    toast(text, icon) { text = RW.keyText(text); const e = el('div', 'toast'), i = icon && itemIcon(icon); if (i) e.append(i); e.append(document.createTextNode(text)); this.k.toasts.append(e); while (this.k.toasts.children.length > 4) this.k.toasts.firstChild.remove(); setTimeout(() => e.remove(), 2600 + text.length * 45); }
     place(name, sub) { this.k.place.innerHTML = esc(name) + (sub ? `<small>${esc(sub)}</small>` : ''); this.k.place.classList.remove('fadeout'); this.placeT = 3; }
 
     // ---- 고르는 목록 ----
@@ -73,7 +75,7 @@
     modalKeys(pr) {
       const m = this.modal; for (const k of pr) { if (this.modal !== m) return; if ((k === 'up' || k === 'down') && m.menu.items.length === 1) { if (this.scroll) this.scroll.scrollTop += k === 'up' ? -40 : 40; } else if (k === 'up' || k === 'down') { m.menu.move(k === 'up' ? -1 : 1); this.app.sfx('ui_move'); this.paint(); } else if ((k === 'left' || k === 'right') && m.side) { m.side(m.menu.cur.id, k === 'left' ? -1 : 1); this.app.sfx('ui_move'); this.paint(); } else if (k === 'act' || k === 'space' || k === 'attack') this.pick(); else if (k === 'cancel' && m.back) { this.app.sfx('ui_cancel'); m.back(); } }
     }
-    controls(back) { this.open({ title: '조작', body: `<div class="keys">${CONTROLS.map(([a, b]) => `<span>${a.split(' / ').map(q => q === 'WASD' ? K('W', 'A', 'S', 'D') : K(q)).join('')}</span><span>${b}</span>`).join('')}</div><div style="height:6px"></div>`, width: 590, items: () => [{ id: 'ok', label: '돌아가기' }], pick: back, back }); }
+    controls(back) { this.open({ title: '조작', body: `<div class="keys">${(RW.LITE ? PADS : CONTROLS).map(([a, b]) => `<span>${a.split(' / ').map(q => q === 'WASD' ? K('W', 'A', 'S', 'D') : K(q)).join('')}</span><span>${b}</span>`).join('')}</div><div style="height:6px"></div>`, width: 590, items: () => [{ id: 'ok', label: '돌아가기' }], pick: back, back }); }
     settings(back, at) { const o = this.app.opt, pc = v => '■'.repeat(Math.round(v * 5)) + '□'.repeat(5 - Math.round(v * 5)), set = (id, v) => { o[id] = U.clamp(Math.round(v * 5) / 5, 0, 1); this.app.applyOpt(); }; this.open({ title: '설정', at, width: 280, items: () => [{ id: 'music', label: '음악', n: pc(o.music) }, { id: 'sfx', label: '효과음', n: pc(o.sfx) }, { id: 'mute', label: '모두 끄기', n: o.muted ? '켜짐' : '꺼짐' }, { id: 'keys', label: '조작 보기' }, ...(RW.Feedback ? [{ id: 'fb', label: '의견 보내기' }] : []), { id: 'ok', label: '닫기' }], side: (id, d) => { if (id === 'music' || id === 'sfx') set(id, o[id] + d / 5); else if (id === 'mute') { o.muted = !o.muted; this.app.applyOpt(); } }, pick: id => { if (id === 'ok') return back(); if (id === 'keys') return this.controls(() => this.settings(back, 3)); if (id === 'fb') { const m = this.modal; this.app.input.clear(); return RW.Feedback.open(RW.screen === 'title' ? null : RW.world, () => { this.app.input.clear(); if (this.modal === m) this.settings(back, 4); }); } if (id === 'mute') { o.muted = !o.muted; this.app.applyOpt(); } else set(id, o[id] >= 1 ? 0 : o[id] + .2); this.paint(); }, back }); }
 
     // ---- 제목 ----
@@ -104,7 +106,7 @@
 
     // ---- 놀이 중 ----
     update(w, dt) {
-      const k = this.k, d = w.dialogue, G = w.G; if (RW.Fog && w.mode === 'play' && (this.fogT = (this.fogT || 0) - dt) <= 0) { this.fogT = .4; RW.Fog.mark(G, w.map, w.player.x, w.player.y); } if (!w.menu && RW.BagView) RW.BagView.open = false; if (this.battle) this.battle.update(w, dt); const inB = w.mode === 'battle'; this.once('inB', inB, () => { for (const i of ['hud', 'boss', 'place', 'hint']) k[i].style.visibility = inB ? 'hidden' : ''; }); this.dialogue(w, d); this.menuView(w); this.placeT -= dt; if (this.placeT <= 0) k.place.classList.add('fadeout');
+      const k = this.k, d = w.dialogue, G = w.G; if (RW.LITE && d && d.text && d.kt !== d.text) d.kt = d.text = RW.keyText(d.text, true); if (RW.Fog && w.mode === 'play' && (this.fogT = (this.fogT || 0) - dt) <= 0) { this.fogT = .4; RW.Fog.mark(G, w.map, w.player.x, w.player.y); } if (!w.menu && RW.BagView) RW.BagView.open = false; if (this.battle) this.battle.update(w, dt); const inB = w.mode === 'battle'; this.once('inB', inB, () => { for (const i of ['hud', 'boss', 'place', 'hint']) k[i].style.visibility = inB ? 'hidden' : ''; }); this.dialogue(w, d); this.menuView(w); this.placeT -= dt; if (this.placeT <= 0) k.place.classList.add('fadeout');
       this.once('hp', G.hp + '/' + G.maxHp, () => { this.hudT = 3; const h = k.hud.querySelector('.hs'); h.innerHTML = ''; for (const n of L.hearts(G.hp, G.maxHp)) h.append(uiIcon('heart' + n)); }); this.once('bits', G.bits, () => { this.hudT = Math.max(this.hudT, 2.2); });
       this.hudT -= dt; const on = !w.script && !d && !w.menu && w.mode === 'play'; // 걷는 동안 생명력은 늘 보인다 k.hud.classList.toggle('fadeout', !on);
       const cd = w.acid ? Math.round(U.clamp(1 - w.slowCd / 9, 0, 1) * 20) / 20 : -1, tool = G.tool && G.items[G.tool] ? G.tool : ''; this.once('sub', [cd, G.bits, tool].join(), () => { const s = k.hud.querySelector('.sub'); s.innerHTML = `<span>비트 ${G.bits}</span>` + (cd >= 0 ? `<span>${K('Q')}<span class="cool" style="display:inline-block;vertical-align:middle"><i style="width:${cd * 100}%"></i></span></span>` : ''); if (tool) { const t = el('span', '', K('L')); const ic = itemIcon(tool); if (ic) { ic.style.verticalAlign = 'middle'; t.append(ic); } s.append(t); } });
@@ -115,7 +117,7 @@
       const f = w.G.flags, p = w.player; let h = ''; if (w.temp.train && !d) h = w.temp.train.split(' · ').map(t => t.replace(/^(K|Space) /, (m, k) => K(k))).join(' · '); else if (w.temp.hint) h = K('E') + '누르고 있기'; else if (!d && !w.script && !w.menu && w.mode === 'play') {
         if (w.map.id === 'cabin' && !f.acid_decided && !f.got_gear) h = p.stride < 90 ? K('W', 'A', 'S', 'D') + '이동' : K('E') + '살펴보기'; else if (w.map.id === 'forest' && w.hostile() && p.swings < 3) h = K('J') + '공격 &nbsp; ' + K('K') + '방어 &nbsp; ' + K('Space') + '점프';
         else if (w.ents.some(e => e.kind === 'robot' && e.exposed > 0 && !e.fixing && U.dist(e, p) < 220) && !Object.keys(f).some(q => q.startsWith('repaired_'))) h = '열린 곳에 붙어서 ' + K('E') + '를 누르고 있으면 고친다';
-      } this.once('hint', h, () => { this.k.hint.innerHTML = h ? `<span>${h}</span>` : ''; show(this.k.hint, !!h); });
+      } this.once('hint', h, () => { this.k.hint.innerHTML = h ? `<span>${RW.LITE && !h.includes('<') ? RW.keyText(h) : h}</span>` : ''; show(this.k.hint, !!h); });
     }
     dialogue(w, d) {
       const k = this.k.dlg, c = this.k.cho; show(k, !!d); if (!d) { show(c, false); this.cache.line = null; this.cache.cho = null; return; }

@@ -1,7 +1,7 @@
 // 전투의 글과 창: 공구상자 메뉴, 부위 살피기와 겨누기, 세기 맞추기, 생명력, 고치기 안내. w.battle을 읽기만 한다.
 (function (g) {
   'use strict';
-  const RW = g.RW, U = RW.U, T = RW.BVKit, el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; }, esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), show = (e, on) => e.classList.toggle('hide', !on), K = k => `<kbd>${k}</kbd>`, PER = 6;
+  const RW = g.RW, U = RW.U, T = RW.BVKit, el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h !== undefined) e.innerHTML = h; return e; }, esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])), show = (e, on) => e.classList.toggle('hide', !on), K = k => { const n = RW.keyName(k); return n && `<kbd>${n}</kbd>`; }, PER = 6;
   class BattleUI {
     constructor(root) {
       if (!document.getElementById('bt-css')) { const s = el('style'); s.id = 'bt-css'; s.textContent = T.CSS; document.head.append(s); } const r = this.r = el('div', 'hide'), dlg = root.querySelector('#dlg'); r.id = 'bt'; this.k = {}; this.c = {}; if (dlg) root.insertBefore(r, dlg); else root.append(r);

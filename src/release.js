@@ -1,2 +1,2 @@
 // 판 정보(배포할 때 자동으로 쓴다)
-(function (g) { g.RW = g.RW || {}; g.RW.RELEASE = {"version":"0.9","date":"2026-12-31","areas":["산속 오두막","메츄라 숲","친환경 로봇 마을","지하터널","바다가 보이는 출구"]}; })(globalThis);
+(function (g) { g.RW = g.RW || {}; g.RW.RELEASE = {"version":"0.10","date":"2026-12-31","areas":["메츄라 숲","바닷속 도시","비밀의 섬","하늘 도시와 공장","우주개발소","먼 별"]}; })(globalThis);
