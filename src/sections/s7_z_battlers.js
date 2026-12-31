@@ -1,0 +1,24 @@
+// 7섹션의 전투: 이름 없는 로봇, 프로그램 최종판, 트래크, 오류의 스킬더
+(function (g) {
+  'use strict';
+  const RW = g.RW, B = RW.Battle, K = RW.BattleKit, { P, T, tell } = K, D = K.define, am = (part, hint) => { const k = K.armor(part, hint); return { onStrike: k.onStrike, onEnemyEnd: k.onEnemyEnd }; };
+  // 이름 없는 로봇: 앞서 맞은 순서를 되풀이한다. 달래는 길은 필드에서 부품을 건네는 것이다
+  D('scrap', Object.assign({ hp: 50, music: 'battle',
+    parts: [P('spark', '멎지 않는 스파크', [.5, .45], '받아칠 때마다 스파크가 잦아든다.', { openText: '스파크가 잠깐 멎었다.' }), P('paper', '쥐고 있는 종이', [.25, .7], '구겨져 있다. 무엇이 적혔는지 안 보여 준다.'), P('name', '이름 자리', [.5, .2], '비어 있다. 지운 것이 아니라 처음부터 없었다.')],
+    onParry(b, w) { tell(b, w, 'spark', 1); }, *turn(b, w) { yield* T.charge(b, w, { speed: 2.2, warn: .55 }); yield* T.shots(b, w, 3, { fan: .4, speed: 2, atk: { kind: 'spark', sfx: 'electric' } }); if (b.turn > 1) yield* T.wave(b, w, { atk: { kind: 'electric_ring' } }); if (b.turn > 2) yield* T.drops(b, w, 3, { gap: .35, atk: { sfx: 'electric' } }); }, onClose(b, w, k, e) { if (k !== 'fled') return false; e.aggro = false; e.meetCd = 5; e.mem.angry = false; return true; } }, am('spark', '스파크가 튀어 손이 밀린다.')));
+  // 프로그램 최종판: 켜진 화면에서 화면으로 달아난다
+  D('program_max', Object.assign({ hp: 60, story: true, music: 'glitch',
+    parts: [P('screen', '마지막 화면', [.5, .25], '화면을 하나씩 헛치게 하면 달아날 데가 준다. 마지막 화면이 남으면 말을 걸 수 있다.', { fault: true, tight: 8, tools: ['hand', 'turn'], openText: '화면이 하나만 남았다. 더는 달아나지 않는다.' }), P('bone', '빌린 뼈', [.5, .6], '공룡의 것이다. 전시 번호가 붙어 있다.'), P('arm', '끌고 다니는 팔', [.2, .7], '다리가 없다. 만들 때 필요 없다고 했다.')],
+    *turn(b, w) { const L = yield* T.drops(b, w, 3, { gap: .45, warn: .85, atk: { r: 34, kind: 'bone', sfx: 'boss_slam', shakeBy: 7 } }), s = yield* T.sweep(b, w, { speed: 2.2, warn: .7, atk: { wide: 38, kind: 'bone_arm', sfx: 'tail' } }); if (![...L, s].some(a => a.hurt) && tell(b, w, 'screen', 2)) return; yield* T.shots(b, w, 5, { fan: .3, speed: 2, atk: { kind: 'glitch' } }); if (b.turn > 1) yield* T.line(b, w, { wide: 26, atk: { kind: 'laser', sfx: 'laser' } }); },
+    repair: [{ kind: 'hold', sec: 1.5, text: '화면에 손을 댄다. 끄지 않는다.' }, { kind: 'time', speed: 1.2, text: '깜박임이 멎는 자리에서 멈춘다.' }, { kind: 'turn', dir: 'right', n: 8, text: '헐거운 전선을 조인다.' }] }, K.ending(k => k === 'repaired' ? 's7_max_spare' : 's7_max_break')));
+  // 트래크: 만난 순서대로, 모두에게서 배운 것을 쓴다
+  const learned = [function* (b, w) { return [yield* T.charge(b, w, { speed: 2.3, warn: .5, curve: .3 }), yield* T.sweep(b, w, { body: true, speed: 2.5, warn: .45 })]; }, function* (b, w) { const L = yield* T.drops(b, w, 3, { gap: .38, atk: { sfx: 'slam', shakeBy: 5 } }); return [...L, yield* T.wave(b, w, { speed: 1.5 })]; }, function* (b, w) { const L = yield* T.shots(b, w, 3, { gap: .25, speed: 2.8, atk: { sfx: 'crossbow_shot' } }); return [...L, yield* T.line(b, w, { wide: 24, atk: { kind: 'beam', sfx: 'electric' } })]; }, function* (b, w) { return [yield* T.cone(b, w, { arc: 1.4, r: 170, warn: .65, atk: { kind: 'wind', sfx: 'wind' } }), ...(yield* T.drops(b, w, 4, { gap: .3, wide: true }))]; }];
+  D('track_final', Object.assign({ hp: 72, story: true, music: 'boss_track',
+    parts: [P('compass', '가슴의 나침반', [.5, .45], '이쪽을 가리킨 채 멈췄다. 한 사람 몫의 기술을 모두 넘기면 다음을 떠올리느라 빈다.', { openText: '다음 동작을 떠올리느라 멈췄다!' }), P('coat', '여행 외투', [.5, .65], '섬과 도시와 화성의 흙이 묻어 있다.'), P('eyes', '두 눈', [.5, .2], '울 줄 알았으면 울었을 것이다.')],
+    onParry(b, w) { tell(b, w, 'compass', 2); }, *turn(b, w) { const L = yield* learned[(b.turn - 1) % 4](b, w); if (!L.some(a => a.hurt) && tell(b, w, 'compass', 1)) return; yield* learned[b.turn % 4](b, w); if (b.foe.hp < b.foe.hpMax / 2) yield* learned[(b.turn + 1) % 4](b, w); } }, am('compass', '너무 많은 것을 배웠다. 기술을 끝까지 넘겨야 빈다.')));
+  // 오류의 스킬더: 같은 동작이 두 번 겹친다. 뒤에 오는 쪽까지 넘겨야 한다
+  D('skilder_error', Object.assign({ hp: 90, story: true, music: 'boss_skilder',
+    parts: [P('hand', '떨리는 오른손', [.25, .55], '같은 일이 두 번 일어난다. 두 번째까지 넘기면 떨림이 멎는다.', { openText: '떨림이 멎었다. 오른손이 비어 있다!' }), P('stamp', '도장', [.75, .5], '한 번도 똑바로 찍힌 적이 없다.'), P('shadow', '겹친 모습', [.6, .3], '앞의 것이 보여 주고 뒤의 것이 한다.')],
+    onParry(b, w) { tell(b, w, 'hand', 2); }, *turn(b, w) { const L = []; for (let i = 0; i < 2 + (b.turn > 2); i++) { const at = { x: b.me.x, d: b.me.d }, a = K.drop(b, w, { warn: .7, atk: { r: 40, kind: 'stamp', sfx: 'boss_slam', shakeBy: 7 } }); yield .55; const c = K.drop(b, w, { warn: .8, atk: { r: 40, kind: 'stamp', sfx: 'boss_slam', shakeBy: 7 } }); void at; yield K.until(a, c); L.push(a, c); } if (!L.some(a => a.hurt) && tell(b, w, 'hand', 1)) return; for (let i = 0; i < 2; i++) yield* T.line(b, w, { wide: 26, warn: .6, atk: { kind: 'ban', sfx: 'laser' } }); yield* T.shots(b, w, 5, { fan: .32, speed: 2 }); yield* T.wave(b, w, { speed: 1.5 }); } }, am('hand', '친 자리가 겹쳐 흐려진다. 도장을 두 번 다 피하자.')));
+  K.boss('program_max', e => e.mem.on); K.boss('track_final', e => e.mem.on); K.boss('skilder_error', e => e.mem.on); K.field('scrap', {}); void B;
+})(globalThis);

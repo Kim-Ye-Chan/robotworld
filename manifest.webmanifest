@@ -1,0 +1,11 @@
+{
+ "name": "로봇월드 · 아론과 금속 심장",
+ "short_name": "로봇월드",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#07040b",
+ "theme_color": "#1d1020",
+ "lang": "ko"
+}

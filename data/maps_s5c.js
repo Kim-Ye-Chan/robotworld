@@ -1,0 +1,24 @@
+// 인물의 공간. 제네르의 방과 복도, 플라인의 둥지와 높은 다리, 미스칩의 방. 사는 곳을 보고, 길을 걷고, 그 끝에서 마주 선다
+(function (g) {
+  'use strict'; const RW = g.RW, M = RW.Maps, U = RW.U, T = 32, look = RW.mapLook;
+  const beat = (w, k, v = .3) => { const t = w.temp; t.beat = (t.beat || 1) - RW.DT; if (t.beat <= 0) { t.beat = 1.8 - k; w.sfx('stomp', { vol: .08 + k * v, pitch: .6 }); if (k > .75) w.kick(1.3); } };
+  // ---- 제네르: 방 → 전원 앞으로만 걸은 복도 → 마당 ----
+  M.define('s3_hall', { name: '장군의 복도', w: 24, h: 46, music: null, dark: .45, onEnter: 's3_hall_in', build(b, f) {
+    b.fill('base_wall'); b.rect(9, 3, 6, 41, 'base_floor'); b.rect(2, 29, 7, 8, 'base_floor'); b.rect(8, 32, 1, 3, 'base_floor', true); b.rect(9, 3, 1, 12, 'base_wall'); b.rect(14, 3, 1, 12, 'base_wall'); RW.S3Maps.walls(b, 'base'); b.spawn('south', 11.5, 42.4, 1); b.exit(9, 3, 6, .8, 's3_base', 'yardgate');
+    // 방: 눕지 않는 침대, 테두리를 그려 넣은 거울, 부치지 않은 편지
+    b.prop('bunk', 3.6, 31.4); look(b, 3.6, 32, 'look_hall_bed', { r: 14, label: '침대' }); b.prop('desk_command', 6.4, 31); look(b, 6.4, 31.6, 'look_hall_desk', { r: 16, label: '책상' }); b.prop('radio_rack', 7.4, 36); b.prop('flag', 8.2, 30.6); b.prop('cab_calendar', 5, 29.4, { solid: null }); b.prop('cab_coat', 7.6, 31, { solid: null }); b.prop('locker', 3, 36); look(b, 3, 36.2, 'look_hall_mirror', { r: 12, label: '거울' }); b.light(5, 32, 130, '#ffd9a0');
+    for (let i = 0; i < 6; i++) { const y = 27 - i * 4.2; const n = y < 15 ? .9 : 0; b.prop('lantern_floor', 9.7 + n, y, { solid: null }); b.prop('lantern_floor', 14.3 - n, y, { solid: null }); b.ent('look', i % 2 ? (y < 17 ? 10.6 : 9.8) : (y < 17 ? 13.4 : 14.2), y - 1.6, { r: 10, label: '벽의 줄', text: ['벽에 줄이 그어져 있다. 걸음을 세던 줄이다. 전부 앞으로 난 걸음이다.', '줄 옆에 작은 글씨. 「좌우 확인 금지.」 누구에게 금지했는지는 적혀 있지 않다.', '날개 달린 그림자가 벽에 그려져 있다가 지워졌다. 지운 자리가 더 하얗다.', '「하나, 둘, 셋.」 넷은 없다. 넷이 있던 자리에 못 자국이 있다.', '바닥이 반들반들하다. 한 사람이 같은 자리를 십삼 년 동안 걸었다.', '마지막 줄. 「돌아서면 받을 수 있었나.」'][i] }); b.light(11.5, y, 80, '#ff8a6a'); }
+  }, update(w) { const k = U.clamp((40 * T - w.player.y) / (36 * T), 0, 1); if (!w.script) beat(w, k * 1.05, .4); w.map.dark = .45 + k * .15; } });
+  // ---- 플라인: 둥지 → 바람 부는 높은 다리 → 전망대 ----
+  M.define('s4_nest', { name: '플라인의 둥지', w: 62, h: 20, music: null, onEnter: 's4_nest_in', start: w => { void w; }, build(b, f) {
+    b.fill('sky'); RW.S4.sky(b); RW.S4.isle(b, 2, 5, 14, 11, 'air_floor'); b.rect(15, 9, 40, 2, 'bridge_h', true); RW.S4.isle(b, 53, 6, 7, 8, 'air_tile', 1); b.spawn('home', 11, 11.4, 2); b.exit(59.2, 8, .8, 4, 's4_midair', 'deck', { if: G => G.flags.ev_nest_asked || G.flags.ev_flyin_meet, deny: 's4_nest_deny' });
+    for (const [n, x, y] of [['laundry', 5.4, 6.6], ['mill_air', 14.4, 13.6], ['flower_pots', 12.6, 8], ['telescope', 3.4, 11], ['cab_shelf', 6.8, 7.4]]) b.prop(n, x, y); b.prop('cab_rug', 7.4, 11, { solid: null }); b.prop('bench_air', 5, 9.4); look(b, 5, 9.8, 'look_nest_bed', { r: 12, label: '잠자리' }); b.prop('cloud_lamp', 13.6, 7.4); b.prop('stall', 10, 8.6); look(b, 10, 9.2, 'look_nest_shelf', { r: 14, label: '선반' }); look(b, 4, 13.6, 'look_nest_mail', { r: 14, label: '우편함' }); b.prop('perch_pole', 11.4, 13.6, { solid: null }); look(b, 11.4, 13.8, 'look_nest_gauge', { r: 12, label: '낡은 고도계' });
+    for (const [x, t] of [[22, 'look_bridge_1'], [32, 'look_bridge_2'], [43, 'look_bridge_3']]) { b.prop('cloud_lamp', x, 9.1, { solid: null }); look(b, x, 9.6, t, { r: 10, label: '안내판' }); }
+  }, update(w) { const k = U.clamp((w.player.x - 15 * T) / (40 * T), 0, 1); if (w.script) return; if (k > 0) { beat(w, k, .3); if (w.frame % Math.round(26 - k * 16) === 0) w.fx('leaves', w.cam.x + 330, w.cam.y + (w.rng() - .5) * 300, { n: 1 }); if (w.frame % 200 === 0) { w.sfx('wind', { vol: .25 + k * .5 }); w.kick(k * 3); } } } });
+  // ---- 미스칩의 방 ----
+  M.define('s4_misroom', { name: '부공장장의 방', w: 16, h: 12, indoor: true, music: 'village', onEnter: 's4_misroom_in', build(b) {
+    b.fill('metal_wall'); b.rect(3, 3, 11, 7, 'carpet'); b.rect(8, 10, 2, 2, 'carpet', true); b.spawn('door', 8.5, 9.4, 1); b.exit(8, 11.2, 2, .8, 's4_fac_b', 'misroom'); b.prop('reason_paper', 8.6, 3.6); look(b, 8.6, 4, 'look_mis_frame', { r: 14, label: '한가운데의 액자' });
+    for (const [n, x, y] of [['toy_plate', 5.4, 4.4], ['toy_bomb', 6.2, 8.8], ['toy_ball', 11.6, 8.6], ['toy_ball', 4.4, 7.4], ['toy_glue', 12, 6.8], ['mat', 8.6, 6.6], ['cushion', 10.6, 5]]) b.prop(n, x, y, { solid: null }); b.prop('cab_shelf', 6.6, 3.9); b.prop('hang_lamp', 10.6, 3.8, { solid: null }); b.prop('flower_pots', 3.8, 9.2); b.prop('crate', 4, 5); look(b, 4, 5.4, 'look_mis_toys', { r: 14, label: '장난감 상자' }); b.prop('kid_bench', 12.8, 5); look(b, 12.8, 5.4, 'look_mis_desk', { r: 14, label: '공작 책상' }); b.prop('locker', 12.8, 8.6); look(b, 12.6, 9, 'look_mis_mirror', { r: 14, label: '연습하는 거울' }); b.light(8.5, 6, 190, '#ffe2b0'); b.light(13, 5, 90, '#ffc0d8');
+  } });
+  void T;
+})(globalThis);

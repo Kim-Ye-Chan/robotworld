@@ -1,0 +1,58 @@
+// 친환경 로봇 마을: 광장에서 다섯 갈래. 서쪽 언덕 집들(층 1·2), 북쪽 온실 단(층 1), 물길 골목과 그 위의 다리, 펄룻의 숲단(층 1), 공사장, 밭과 호수
+(function (g) {
+  'use strict';
+  const RW = g.RW, M = RW.Maps, look = RW.mapLook, note = RW.mapNote, flat = { solid: null };
+
+  M.define('village', { name: '친환경 로봇 마을', w: 76, h: 66, music: 'village', bush: 'grass', onEnter: 'village_enter', build(b, f) {
+    const live = !!f.repaired_prat, hour = RW.s1Hour({ flags: f }), night = hour === 3, eve = hour === 2, crop = live ? 'crop_green' : 'crop_dead', soil = live ? 'soil_wet' : 'soil', seek = f.seek_on && !f.seek_done, W = ['water', 'canal', 'lily'];
+    b.fill('thicket'); if (night) { b.dark = .46; b.music = 'tunnel_rest'; } else if (eve) b.dark = .18;
+    // ---- 땅 ----
+    b.rect(24, 24, 34, 24, 'grass'); b.blob(36, 36, 15, 12, 'grass', .1); b.rect(9, 48, 8, 18, 'grass'); b.blob(24, 55, 13, 7, 'grass', .14); b.blob(50, 49, 13, 7, 'grass', .1); b.blob(63, 56, 9, 5.6, 'grass', .14); b.rect(56, 16, 17, 14, 'grass'); b.blob(66, 42, 7.6, 7, 'grass', .12); b.rect(55, 33, 9, 7, 'grass');
+    b.rect(4, 15, 14, 12, 'grass'); b.rect(4, 27, 20, 13, 'grass'); b.rect(20, 10, 16, 11, 'grass'); b.rect(43, 6, 14, 11, 'grass'); b.rect(36, 3, 7, 22, 'grass'); b.rect(10, 41, 16, 6, 'grass'); b.rect(20, 22, 16, 4, 'grass');
+    // ---- 물: 수문 못 → 골목 → 밭 → 호수. 프랫을 고치기 전에는 바닥이 드러나 있다 ----
+    b.rect(37, 4, 5, 3, 'water'); b.blob(67, 42, 5.4, 4.8, 'water', .14); b.road([[40.5, 7], [40.5, 21], [44, 27], [47.6, 33], [53, 38.6], [62, 41]], 1.9, live ? 'water' : 'ditch', { wob: .2, keep: true, not: ['water'] });
+    // ---- 층 ----
+    b.raise(4, 27, 20, 12, 1, { face: 'stone' }); b.raise(4, 15, 14, 11, 2, { face: 'stone' }); b.raise(4, 26, 14, 1, 1, { face: 'stone', t: 'grass' }); b.stairs(11, 26, 2, 1); b.stairs(16, 39, 3, 1); b.stairsH(24, 33, 1, 3);
+    b.raise(20, 10, 16, 11, 1, { face: 'stone' }); b.stairs(30, 21, 3, 1); b.raise(43, 6, 14, 11, 1, { face: 'cliff' }); b.stairs(49, 17, 2, 1); b.deck('lane', 36, 12, 7, 2, 1, 'h', 'deck_wood_h');
+    if (f.repaired_construp) b.stairsH(57, 16, 1, 1); b.raise(33, 52, 6, 4, 2, { face: 'cliff', t: 'grass' });
+    // ---- 길과 광장 ----
+    b.blob(36, 36, 8, 5.4, 'plaza', .1, true); b.rect(32, 36, 4, 4, 'stage_plaza', true); const O = { not: ['plaza', 'stage_plaza', 'ditch', ...W] };
+    for (const r of [[[13, 65], [13, 52], [20, 46], [30, 38]], [[17.5, 40], [18, 46]], [[25, 34], [30, 35]], [[33, 30], [31.6, 22]], [[38, 32], [38, 22], [37.6, 8]], [[43, 33], [50, 25], [50, 18]], [[50, 26], [58, 23], [66, 17]], [[41, 39], [47, 44], [58, 53], [63, 56]], [[18, 47], [24, 53]]]) b.road(r, 2.2, 'path', O);
+    b.road([[6, 34], [22, 34]], 1.8, 'path', O); b.road([[12, 28], [12, 34]], 1.8, 'path', O); b.road([[6, 23], [16, 23]], 1.6, 'path', O); b.road([[12, 23], [12, 25]], 1.8, 'path', O); b.road([[30, 19.6], [22, 18.4]], 1.8, 'path', O); b.road([[34, 13], [35, 13]], 2, 'path', O); b.road([[43, 13], [50, 14], [50, 16]], 1.7, 'path', O);
+    b.rect(44, 29, 5, 2, 'bridge_h', true); b.rect(51, 35, 2, 5, 'bridge_v', true); b.rect(40, 23, 5, 2, 'bridge_h', true); b.rect(65, 41, 4, 2, 'grass', true); if (live) b.rect(65, 43, 1, 6, 'bridge_v', true); b.ent('chest', 67, 42.4, { id: 'islet', item: ['bio_choco', 'bent_plate'], bits: 30 });
+    // ---- 광장 ----
+    b.prop('well', 36, 35.4); look(b, 36, 36, null, { r: 12, script: 'well_down' }); b.spawn('well', 35.5, 37, 0); b.prop('stall', 30.4, 34.6); b.ent('npc', 30.4, 35.4, { sprite: 'medica', name: 'medica', float: true, talk: 'medica_talk' }); b.prop('barrel', 41.4, 38.6); look(b, 41.4, 39, 'look_vote'); b.prop('bench_sea', 37.4, 40); look(b, 37.4, 40.3, null, { label: '앉기', script: 'wait_hour', r: 4 });
+    for (const [x, y] of [[29.4, 38.8], [42.4, 34], [26, 31.6], [47.6, 26], [21.4, 36], [57, 24]]) { b.prop('lantern', x, y); if (hour >= 2) b.light(x, y - 1, 130, '#ffcf7a'); } b.prop('mail_post', 44, 37.4); note(b, 44, 37.8, '우편함이 마흔한 칸. 다 이름 대신 하는 일이 적혀 있다. 맨 끝 칸에 새 종이. 「숟가락」.', { r: 2 }); if (eve) { b.prop('campfire', 34, 39.4, { solid: [-12, -8, 24, 8] }); b.light(34, 39, 190, '#ff9a4a'); note(b, 34, 39.8, '저녁불이다. 로봇은 춥지 않다. 그래도 둘러앉는다. 자리 하나가 비워져 있다. 사람 크기로.', { r: 6 }); }
+    b.prop('house_bio', 39.4, 30); b.exit(38.8, 30, 1.2, .6, 'home_bio', 'door'); b.spawn('bio', 38.9, 31.3, 0); b.ent('sign', 35.4, 30.8, { scene: 'look_board', label: '게시판' }); b.robot('bioment', eve ? 32.6 : 42, eve ? 38.6 : 31.6);
+    b.prop('ruin_pillar', 33.4, 33.4); note(b, 33.4, 33.8, '동상 받침대. 위가 비었다. 「누구로 할지 열세 번째 투표 중」. 후보 명단에 우물도 있다.', { r: 4 }); for (const [x, y] of [[29, 32.4], [43.6, 35.6], [30.6, 40.8]]) b.prop('garden_bed', x, y, flat);
+    b.prop('house_small', 33, 46); note(b, 33, 46.4, '문패. 「접는 이, 펴는 이, 다시 접는 이」. 셋이 산다. 안에서 종이 소리가 난다.', { r: 10 }); b.prop('barn_ext', 56.4, 36.6); note(b, 56.4, 37, '씨앗 창고. 서랍마다 땅 이름이 적혀 있다. 반은 아론이 모르는 이름이고, 반은 이제 없는 이름이다.', { r: 10 }); b.prop('woodpile', 53.6, 32.6); b.prop('barrel', 48.6, 45.4); b.prop('log', 39.6, 44.6); b.prop('well_old', 60, 47.6); note(b, 60, 48, '밭 우물. 「깊음. 소리 지르면 대답함」. 아론은 작게 불러 보았다. 작게 대답했다.', { r: 10 });
+    // ---- 서쪽 언덕 (층 1: 세 로봇, 의원 / 층 2: 조용한 집, 전망) ----
+    b.prop('house_trio', 8, 32.4); b.exit(7.4, 32.4, 1.2, .6, 'trio_house', 'door'); b.spawn('trio', 7.5, 33.7, 0); b.prop('house_medica', 19, 32.4); b.exit(18.4, 32.4, 1.2, .6, 'clinic', 'door'); b.spawn('clinic', 18.5, 33.7, 0); b.prop('laundry_line', 14, 37); note(b, 14, 37.4, '빨랫줄에 걸레가 색깔별로 걸렸다. 사람 옷이 하나 있다. 빨아 둔 지 오래되어 볕 냄새만 난다.', { r: 6 }); b.prop('barrel', 5, 37.4); look(b, 5, 37.8, 'look_trashcan'); b.prop('garden_bed', 21, 37.6, flat);
+    b.prop('house_hill_a', 7, 21.4); b.exit(6.4, 21.4, 1.2, .6, 'home_quiet', 'door'); b.spawn('quiet', 6.5, 22.7, 0); b.prop('house_hill_b', 14, 21.2); note(b, 14, 21.6, night ? '창에 불이 있다. 안에서 여럿이 숫자를 세며 웃는다.' : '문에 종이. 「낮에는 밭에 있음. 밤에 오면 불 켜 놓음」.', { r: 10 }); b.prop('blossom', 16.4, 17.8); note(b, 9.4, 25, '마을에서 제일 높은 데다. 지붕마다 풀이 자라서, 집들이 그냥 언덕처럼 보인다. 숨으려고 그런 건 아니라고 한다.', { r: 10 }); b.prop('charge_post', 9.8, 24.4); b.prop('charge_post', 12.8, 18); if (night) { b.light(9.8, 23.4, 90, '#9ad0ff'); b.light(12.8, 17, 90, '#9ad0ff'); }
+    for (let x = 4; x < 10; x++) b.prop('fence_h', x + .5, 25.8); b.ent('chest', 5, 16.6, { id: 'hilltop', item: ['bio_candy', 'round_stone'], bits: 12 }); b.prop('tree_big', 9, 18.2);
+    // ---- 북쪽 온실 단 (층 1) ----
+    b.prop('greenhouse_ext', 27, 18.4); b.exit(26.4, 18.4, 1.2, .6, 'greenhouse', 'door'); b.spawn('greenhouse', 26.5, 19.7, 0); look(b, 31.6, 18.8, 'look_greenhouse', { r: 6 }); b.prop('barrel', 21.4, 17); b.prop(live ? 'sunflower' : 'pot', 33.6, 16.6); b.prop(live ? 'tomato' : 'crate', 22, 13.4); note(b, 22, 13.8, live ? '토마토가 익었다. 하나는 「먹어도 됨」, 나머지는 「아직 자고 있음」.' : '빈 모종판. 이름표만 꽂혀 있다. 「토마토. 부탁한다」.');
+    // ---- 물길 골목 (층 0)과 그 위의 다리 ----
+    b.prop(live ? 'water_gate_open' : 'water_gate', 40.4, 8.2, flat); note(b, 39, 8, live ? '수문이 열려 있다. 물이 지나갈 때마다 쇠가 노래처럼 운다.' : '수문은 열려 있는데 물이 오지 않는다. 위쪽 온실에서 잡고 있다.', { r: 6 }); b.ent('chest', 37, 9.8, { id: 'lane', item: 'milk', bits: 8 }); note(b, 37.6, 16, live ? '물길 옆 벽에 물 높이를 잰 금이 있다. 오늘 새로 그은 금이 제일 높다.' : '물길 바닥이 갈라졌다. 물고기 장난감이 하나 엎드려 있다. 태엽이다. 물을 기다린다.', { r: 4 });
+    // ---- 펄룻의 숲단 (층 1) ----
+    if (!seek) b.robot('firut', 48, 11.4); b.prop('tree_big', 53, 10); b.trigger('firut', 44, 7, 12, 8.4, 'firut_meet', { if: '!repaired_firut&!broke_firut' }); b.ent('look', 53, 10.4, { r: 16, when: 'repaired_firut&!got_firut_gift', label: '가지 위 물건', script: 'firut_reach' }); b.prop('rock_l', 45, 9); b.prop('rock_moss', 55, 14.8); if (f.repaired_firut) b.blob(48, 11.4, 3.4, 2, 'flowers', .3); if (f.broke_firut) { b.blob(48, 11.4, 3.4, 2, 'leaves', .3); note(b, 50.4, 12, '마른 잎이 쌓였다. 쓰는 이가 없으니 바람이 쓴다.'); }
+    // ---- 공사장과 터널 ----
+    b.rect(57, 12, 16, 2, 'thicket'); b.rect(57, 14, 16, 1, 'cliff_face'); b.rect(57, 15, 16, 1, 'cliff_base'); b.prop('tunnel_gate', 66, 16); b.exit(65.2, 15.9, 1.6, .7, 's1_road', 'west', { if: G => G.flags.ev_bio_supper || G.flags.bioment_test_done || G.flags.broke_bioment, deny: 'tunnel_deny' }); b.rect(65, 15, 2, 1, 'path'); b.spawn('tunnel', 65.5, 17.4, 0); b.ent('sign', 68.6, 17, { scene: 'sign_tunnel' });
+    b.robot('construp', 63, 23); b.trigger('construp', 57, 18, 15, 10, 'construp_meet', { if: '!repaired_construp&!broke_construp' }); b.prop('crate', 70.4, 19.4); b.prop('barrel', 71.6, 20.4); b.prop('machine', 69.6, 28); b.prop('pipe', 60, 28.6); note(b, 60, 29, '「터널 — 바다까지」. 완공 예정 2062년. 그 위에 줄을 긋고 2063, 2064…. 마지막 숫자는 아직 마르지 않았다.', { r: 10 }); if (f.broke_construp) b.prop('rubble_pile', 71, 25, { solid: [-50, -30, 100, 30] });
+    b.prop('workshop_ext', 55, 28.4); b.exit(54.4, 28.4, 1.2, .6, 'workshop', 'door'); b.spawn('workshop', 54.5, 29.7, 0); b.ent('bench', 58.6, 30.6, { script: 'bench' });
+    // ---- 밭과 호수 ----
+    for (const [x, y, w, h] of [[43, 47, 7, 5], [52, 45, 6, 4]]) { b.rect(x, y, w, h, soil, true); for (let j = y; j < y + h; j += 2) for (let i = x; i < x + w; i++) b.deco(i, j, crop); } if (live) { b.prop('tomato', 53, 50.6); b.prop('cabbage', 46, 53); b.prop('wheat', 57, 43.8); } look(b, 46.5, 49.5, 'look_field', { r: 40 }); b.prop('scarecrow', 50.8, 49); look(b, 50.8, 49.4, 'look_oldchair'); b.prop('windmill', 60, 38.4); look(b, 60, 38.8, 'look_waterwheel', { r: 12 }); for (const x of [43.5, 44.5, 45.5, 46.5]) b.prop('fence_h', x, 46.7);
+    // ---- 놀이터와 토이럽의 언덕 (층 2: 태엽 점프로만) ----
+    b.blob(24, 55, 6, 3.6, 'sand', .12, true); b.robot('toyrup', 24.5, 54.4); b.prop('log', 28, 57.8); b.prop('crate', 19.6, 56.8); b.prop('swing_fixed', 21, 52.4); note(b, 21, 52.8, '로봇 크기 그네다. 옆에 아주 작은 그네가 하나 더. 줄이 새것이다. 아무도 탄 적이 없어서.', { r: 6 });
+    b.spawns.hill = { x: 35.6 * 32, y: 53.6 * 32, dir: 0 }; b.ent('chest', 37.4, 53, { id: 'hill', item: 'heart_screw', bits: 10 }); look(b, 33.8, 55, null, { label: '뛰어내리기', script: 'hill_down' }); b.prop('blossom', 38, 55.6, flat);
+    // ---- 딕버의 구덩이 ----
+    b.blob(64, 57, 4.6, 3, 'soil', .2, true); b.robot('dicker', 64, 57); b.trigger('dicker', 57, 52, 14, 9, 'dicker_meet', { if: '!repaired_dicker&!broke_dicker' }); b.prop('rock_l', 69, 54.6); b.prop('rock_s2', 59, 59.4); if (f.repaired_dicker) { b.prop('drill_hole', 68, 58.6, flat); note(b, 68, 59, '딕버가 판 구멍마다 번호가 있다. 이것은 「사백십오. 아이가 지나갈 폭으로」.'); }
+    // ---- 주민의 하루 ----
+    const at = { villager_a: [[33, 40.6], [46, 45.6], [31.6, 40.4], [12.8, 18.8]], villager_b: [[46.4, 33.4], [40, 40.4], [36.4, 40.8], [9.8, 25]], villager_c: [[21, 45], [20, 36], [28.6, 40], null] }; for (const k of ['a', 'b', 'c']) { const q = at['villager_' + k][hour]; if (q) b.ent('npc', q[0], q[1], { sprite: 'villager_' + k, name: 'villager_' + k, talk: `villager_${k}_talk` }); }
+    if (f.repaired_secon && f.ev_delivery && !seek) b.ent('npc', 17.6, 50, { sprite: 'secon', name: 'secon', talk: 'secon_ride' }); if (seek) for (const [n, x, y] of [['secon', 70.6, 26], ['terby', 37, 11], ['firut', 15.4, 19.6]]) b.ent('hider', x, y, { name: n });
+    if (f.greedy_earth_done) { b.prop('blossom', 62, 20.4); note(b, 62, 20.8, '터널 앞에 처음 심은 나무. 팻말에 나무 수가 하나 늘었다. 6,205.', { r: 10 }); }
+    b.exit(9, 65.2, 8, .8, 'forest', 'north'); b.spawn('south', 12.5, 63.2, 1); b.prop('blossom', 28, 45); b.prop('blossom', 52, 34); b.place('canal', '물길로 밀기', 47, 32, 200, { prop: 'canal' });
+    b.recolor('grass', 'grass_b', .3, 5); b.recolor('grass', 'grass_c', .26, 9);
+    b.finish('grass'); b.tufts('tallgrass', .3, ['grass', 'grass_b']); b.scatter('bush', 20, { ent: {}, gap: 1.8, on: ['grass', 'grass_b'] }); b.scatter(['daisies', 'foxglove', 'lupine', 'daisies', 'rock_v3', 'rock_s2'], 66, { gap: 1.6, on: ['grass', 'grass_b', 'grass_c'] }); b.plant(['tree_a', 'tree_b', 'tree_a', 'tree_autumn', 'tree_b', 'tree_pine_c']);
+  } });
+})(globalThis);
