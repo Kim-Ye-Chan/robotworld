@@ -16,5 +16,5 @@
       if (n % 3 === 0) { yield* T.drops(b, w, 3, { gap: .5, warn: .95 * soft, atk: { r: 40, kind: 'bread_big', sfx: 'slam', shakeBy: 4 } }); yield* T.wave(b, w, { atk: { kind: 'leaf_ring' } }); return; }
       yield* bread(5, { gap: .22 }); yield* T.sweep(b, w, { warn: .8 * soft, speed: 1.7, atk: { kind: 'arm', wide: 34 } }); void PI;
     },
-    onClose(b, w, k, e) { if (k === 'broken') return false; e.aggro = false; w.run('bioment_pass', e); return true; } });
+    onClose(b, w, k, e) { if (k === 'broken') { w.set('attacked_bioment'); /* 결전장에서 부순 것도 정의 루트의 조건이다 */ return false; } e.aggro = false; w.run('bioment_pass', e); return true; } });
 })(globalThis);

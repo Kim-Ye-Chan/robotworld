@@ -19,7 +19,7 @@
   M.define('s7_dump', { name: '폐기장', w: 48, h: 34, music: 'junkyard', dark: .3, onEnter: 's7_dump_ev', start: w => RW.S7.dumpStart(w), build(b, f, G) {
     b.fill('cave_top'); b.blob(25, 16, 11.5, 8, 'rubble', .12); b.blob(8, 8, 5, 4, 'rubble', .2); b.blob(41, 8, 5, 4.4, 'cave_floor', .2); b.blob(8, 26, 5.5, 4.4, 'cave_floor', .2); b.blob(40, 27, 5.4, 4, 'rubble', .2);
     for (const r of [[[8, 8], [18, 12]], [[41, 8], [33, 12]], [[8, 26], [18, 21]], [[40, 27], [32, 21]], [[8, 8], [8, 26]]]) b.road(r, 3, 'cave_floor_b', { keep: false }); b.road([[17, 16], [33, 16]], 3, 'stone_floor', { keep: false }); b.blob(25, 16, 3, 2, 'wood_floor', .1);
-    b.rect(23, 25, 4, 6, 'cave_floor'); b.spawn('drain', 24.5, 28.4, 1); b.prop('drill_hole', 25, 30.4); const back = f.locked_world || !RW.MAPS.s2_plaza;
+    b.rect(23, 20, 4, 11, 'cave_floor'); b.spawn('drain', 24.5, 28.4, 1); b.prop('drill_hole', 25, 30.4); const back = f.locked_world || !RW.MAPS.s2_plaza;
     b.exit(23.6, 29.9, 2.8, .8, back ? 's7_empty' : 's2_plaza', back ? 'up' : { x: 42.6 * T, y: 28.6 * T, dir: 0 });
     // 지난 세계의 조각들
     for (const [x, y] of [[7.2, 5.6], [10.6, 6.2]]) b.prop('door_measure', x, y); look(b, 7.2, 5.9, 'look_dump_door', { r: 8 });
