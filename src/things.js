@@ -12,13 +12,24 @@
   D('sign', { solid: [-8, -8, 16, 8], usable: e => ({ label: e.label || '읽기', use: w => w.say(e.scene || [{ who: '', text: e.text || '…' }]) }) });
   D('look', { usable: (e, w) => w.test(e.when) ? { label: e.label || '살펴보기', r: e.r || 0, use: () => e.script ? w.run(e.script, e) : w.say(e.scene || [{ who: '', text: e.text || '…' }]) } : null });
   D('chest', { solid: [-14, -14, 28, 14], init(e, w) { e.key = 'chest_' + e.id; e.open = w.flag(e.key); }, usable: (e, w) => e.open || !w.test(e.when) ? null : { label: '열기', use: () => { e.open = true; w.set(e.key); w.sfx('item_get'); w.fx('open', e.x, e.y - 16); if (e.bits) { w.G.bits += e.bits; w.toast(`${e.bits} 비트 획득`, 'bit'); } for (const i of [].concat(e.item || [])) w.give(i); if (e.scene) w.say(e.scene); w.autosave = true; } } });
+  const collect = (e, w) => {
+    if (e.gone) return;
+    e.gone = true;
+    if (e.key) w.set(e.key);
+    if (e.item === 'bit') {
+      w.G.bits += e.n || 1; w.sfx('bit'); w.pop('+' + (e.n || 1), e.x, e.y - 14, '#ffe08a');
+    } else w.give(e.item, e.n || 1);
+  };
   D('pickup', {
+    usable: (e, w) => e.manual && !e.gone && !e.z && U.dist(e, w.player) < 31
+      ? { label: (e.item === 'bit' ? '비트' : RW.ITEMS[e.item].name) + ' 줍기', r: -9, use: () => collect(e, w) } : null,
     init(e, w) { if (e.id) { e.key = 'got_' + e.id; if (w.flag(e.key)) e.gone = true; } },
     update(e, w, dt) {
       if (e.vz !== undefined && (e.z > 0 || e.vz > 0)) { e.z += e.vz * dt; e.vz -= 420 * dt; w.move(e, (e.vx || 0) * dt, (e.vy || 0) * dt); if (e.z <= 0) { e.z = 0; e.vz = 0; e.vx = e.vy = 0; } return; }
+      if (e.manual) return;
       e.age = (e.age || 0) + dt; const p = w.player, d = U.dist(e, p);
       if (e.age > .25 && d < 54 && !e.id && d > 1) { e.x += (p.x - e.x) / d * 150 * dt; e.y += (p.y - e.y) / d * 150 * dt; }
-      if (d < 20 && (e.age > .15 || e.id)) { e.gone = true; if (e.key) w.set(e.key); if (e.item === 'bit') { w.G.bits += e.n || 1; w.sfx('bit'); w.pop('+' + (e.n || 1), e.x, e.y - 14, '#ffe08a'); } else w.give(e.item, e.n || 1); }
+      if (d < 20 && (e.age > .15 || e.id)) collect(e, w);
     },
   });
   // 베면 흩어지는 덤불. 가끔 비트나 간식
@@ -73,6 +84,7 @@
     pick(w) {
       const G = w.G, m = w.menu, r = m.rows[m.sel], i = RW.ITEMS[r.id] || {};
       if (m.type === 'bag') {
+        if (r.id === 'midair_photo') { M.close(w); w.run('s4_show_photo'); return; }
         if (RW.Tools && RW.Tools.owned(G).includes(r.id)) { G.tool = r.id; m.note = `${i.name}, L로 쓴다.`; w.sfx('ui_ok'); return; }
         if (i.kind === 'weapon' || i.kind === 'armor') { S.equip(G, r.id); m.note = i.name + ' 장착'; w.sfx('ui_ok'); }
         else if (i.kind === 'heal') { const u = S.useItem(G, r.id, w.rng); m.note = u.text; w.sfx(u.ok ? 'heal' : 'ui_cancel'); }

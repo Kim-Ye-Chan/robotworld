@@ -105,7 +105,7 @@
   const RW = g.RW;
   const CSS = `
 #bt{inset:0;overflow:hidden;pointer-events:none}#bt>*{position:absolute}
-#bt .bx{left:50%;bottom:4px;width:428px;height:70px;margin-left:-214px;transform:translateY(84px);visibility:hidden;transition:transform .18s cubic-bezier(.2,.9,.3,1.1),visibility 0s .18s;pointer-events:auto;background:#241726;border:2px solid #1d1020;border-radius:4px;box-shadow:inset 0 0 0 1px #b98a3e,inset 0 4px 0 1px #9c3b34}
+#bt .bx{left:50%;bottom:4px;width:428px;height:87px;margin-left:-214px;transform:translateY(100px);visibility:hidden;transition:transform .18s cubic-bezier(.2,.9,.3,1.1),visibility 0s .18s;pointer-events:auto;background:#241726;border:2px solid #1d1020;border-radius:4px;box-shadow:inset 0 0 0 1px #b98a3e,inset 0 4px 0 1px #9c3b34}
 #bt .bx.up{transform:none;visibility:visible;transition:transform .18s cubic-bezier(.2,.9,.3,1.1)}
 #bt .tray{position:absolute;left:8px;right:8px;top:6px;height:42px;display:flex;justify-content:center;gap:4px}
 #bt .cell{position:relative;width:64px;height:42px;display:grid;place-items:center;cursor:pointer;background:#1a1019;box-shadow:inset 0 2px 0 #120a14,inset 0 -1px 0 #4a3040;border-radius:2px}
@@ -116,9 +116,9 @@
 #bt .cell .n{position:absolute;right:4px;bottom:1px;font-size:10.5px;font-weight:700;line-height:12px;color:#ffe9b0;text-shadow:0 1px 2px #000,0 0 2px #000}
 #bt .cell .dot{position:absolute;left:4px;top:4px;width:7px;height:7px;border-radius:50%;background:#a9e6c0;border:1px solid #1d1020}#bt .cell .dot.f{background:#ff9a5c}
 #bt .ar{position:absolute;top:18px;font-size:11px;color:#ffd98a}#bt .ar.l{left:6px}#bt .ar.r{right:6px}
-#bt .ds{position:absolute;left:12px;right:12px;top:49px;font-size:12px;line-height:17px;color:#f0e2c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}#bt .ds b{color:#ffd98a;margin-right:8px}
+#bt .ds{position:absolute;left:12px;right:12px;top:49px;font-size:12px;line-height:17px;color:#f0e2c4;white-space:normal;overflow-wrap:anywhere;text-align:center}#bt .ds b{color:#ffd98a;margin-right:8px}
 #bt .me{left:12px;top:9px;display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:baseline;width:112px;font-weight:700;font-size:12px;text-shadow:0 1px 2px #000,0 0 3px #000}#bt .me .v{grid-row:1;grid-column:2;text-align:right}#bt .me .bar{grid-column:1/3}#bt .me .c{grid-column:1/3;color:#bfe6ff;font-size:11px}#bt .bar{position:relative;width:112px;height:9px;background:#1d1020;border:1px solid #0b0610;outline:1px solid #8a6a44;border-radius:2px;overflow:hidden}#bt .bar i,#bt .bar b{position:absolute;left:0;top:0;bottom:0}#bt .bar b{background:#fff0c8;transition:width .5s .15s}#bt .bar i{background:linear-gradient(#ff9a7a,#d9483c)}
-#bt .foe{right:12px;top:9px;text-align:right;font-weight:700;font-size:13.5px;color:#fff3d6;text-shadow:0 1px 2px #000,0 0 4px #000}#bt .foe .bar{width:128px;height:7px;margin:3px 0 0 auto}#bt .foe .bar i{background:linear-gradient(#ffd98a,#c98a34)}#bt .foe .kn{margin-top:5px;display:flex;gap:4px;justify-content:flex-end}#bt .kn u{width:8px;height:8px;border:1px solid #1d1020;border-radius:2px;background:#5b5064}#bt .kn u.k{background:#a9e6c0}#bt .kn u.f{background:#ff9a5c}#bt .kn u.o{background:#ffd257;box-shadow:0 0 5px #ffd257}
+#bt .foe{right:12px;top:9px;text-align:right;font-weight:700;font-size:13.5px;color:#fff3d6;text-shadow:0 1px 2px #000,0 0 4px #000}#bt .foe .bar{width:128px;height:7px;margin:3px 0 0 auto}#bt .foe .bar i{background:linear-gradient(#ffd98a,#c98a34)}#bt .foe .c{color:#bfe6ff;font-size:11px;margin-top:3px}#bt .foe .kn{margin-top:5px;display:flex;gap:4px;justify-content:flex-end}#bt .kn u{width:8px;height:8px;border:1px solid #1d1020;border-radius:2px;background:#5b5064}#bt .kn u.k{background:#a9e6c0}#bt .kn u.f{background:#ff9a5c}#bt .kn u.o{background:#ffd257;box-shadow:0 0 5px #ffd257}
 #bt .nm{left:0;right:0;top:118px;text-align:center;font-size:34px;line-height:44px;font-weight:800;letter-spacing:.12em;color:#fff3d6;text-shadow:0 3px 0 #1d1020,0 0 14px #1d1020;opacity:0}#bt .nm.on{animation:btnm 1.25s ease-out both}@keyframes btnm{0%{opacity:0;transform:scale(1.35)}18%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 #bt .ln{left:140px;right:160px;top:8px;min-height:36px;padding:6px 16px 7px;background:rgba(24,15,34,.93);border:2px solid #8a6a44;border-radius:4px;font-size:13.5px;line-height:19px;color:#fff6e0;white-space:pre-line}#bt .ln b{color:#ffd98a;margin-right:9px}#bt .ln .nx{position:absolute;right:9px;bottom:4px;font-size:10px;line-height:12px;color:#ffd98a;animation:bob .7s infinite steps(2)}
 #bt .tag{transform:translate(-50%,-100%);background:rgba(24,15,34,.94);border:1px solid #ffd98a;border-radius:3px;color:#fff3d6;font-size:12.5px;font-weight:700;line-height:17px;padding:3px 10px;white-space:nowrap;text-align:center}#bt .tag small{display:block;font-size:11px;font-weight:400;color:#d9ccb8}
@@ -130,7 +130,13 @@
     // 칸에 놓이는 그림: 전투 아이콘(48px), 아이템 그림, 주변의 소품
     pic(icon) {
       const c = document.createElement('canvas'), x = c.getContext('2d'), UI = RW.BATTLE_UI || {}, I = UI.icons || {}, cut = (src, r, k) => { const im = RW.Img.get(src); if (!im) return false; c.width = Math.max(1, Math.round(r[2] * k)); c.height = Math.max(1, Math.round(r[3] * k)); x.imageSmoothingEnabled = false; x.drawImage(im, r[0], r[1], r[2], r[3], 0, 0, c.width, c.height); return true; };
-      const d = RW.PROPS['item_' + icon] || (!I[icon] && RW.PROPS[icon]) || null; if (d && cut(d.src, d.rect, Math.max(1, Math.floor(Math.min(2, 60 / d.rect[2], 40 / d.rect[3]))))) return c; const r = I[icon] || I[RW.ITEMS[icon] ? 'item' : 'look']; if (!r || !cut(UI.src, r, 1)) { c.width = c.height = 1; c.dataset.late = 1; } return c;
+      if (icon === 'rail') {
+        const tile = RW.tileCell('rail_h', 0, 0);
+        const sheet = RW.TILES.sheetOf?.rail_h || RW.TILES.src;
+        if (tile && cut(sheet, [tile[0] * 32, tile[1] * 32, 32, 32], 1)) return c;
+      }
+      const item = RW.ITEMS[icon], base = item && (item.upgradeFrom || item.base);
+      const d = RW.PROPS['item_' + icon] || (base && RW.PROPS['item_' + base]) || (!I[icon] && RW.PROPS[icon]) || null; if (d && cut(d.src, d.rect, Math.max(1, Math.floor(Math.min(2, 60 / d.rect[2], 40 / d.rect[3]))))) return c; const r = I[icon] || I[RW.ITEMS[icon] ? 'item' : 'look']; if (!r || !cut(UI.src, r, 1)) { c.width = c.height = 1; c.dataset.late = 1; } return c;
     },
   };
 })(globalThis);

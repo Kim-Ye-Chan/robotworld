@@ -74,7 +74,7 @@
         for (let i = 0; i < n; i++) if (pr.includes('choice' + (i + 1))) { m.cursor = i; B.pick(b, w); return; }
         if (n && (pr.includes('up') || pr.includes('left'))) { m.cursor = (m.cursor + n - 1) % n; w.sfx('ui_move'); }
         if (n && (pr.includes('down') || pr.includes('right'))) { m.cursor = (m.cursor + 1) % n; w.sfx('ui_move'); }
-        if (n && ok(pr)) B.pick(b, w);
+        if (n && ok(pr.filter(key => key !== 'space' && key !== 'attack'))) B.pick(b, w);
       },
       aim(b, w, pr) {
         const a = b.aim, k = a.list.indexOf(a.part), n = a.list.length;
@@ -107,28 +107,35 @@
     next(b, w) { if (b.foe.hp <= 0) return B.breakIt(b, w); if (b.after === 'menu') B.menu(b, w); else B.enemy(b, w); },
 
     // ---- 내 차례 ----
-    menu(b, w) { B.to(b, 'menu'); b.me.pose = 'idle'; b.attacks = []; B.open(b, w, ['root']); w.sfx('ui_open'); const f = b.parts.find(p => p.fault && !p.gone), d = RW.ROBOTS[b.foe.id] || {};
+    menu(b, w) { B.to(b, 'menu'); b.me.pose = 'idle'; b.attacks = []; B.open(b, w, ['root']); w.sfx('ui_open'); const f = b.parts.find(p => p.fault && !p.gone);
       if (b.foe.state === 'exposed' && f) B.say(b, (b.parts.find(p => p.open) || f).openText || '고장 난 데가 보인다.', '', 2.2);
-      else if (b.turn >= 3 && f && f.known && !b.mem.hinted) { b.mem.hinted = true; const t = b.acid ? d.exposeHint : d.exposeHintAlone; if (t) B.say(b, t, b.acid ? '어시드' : '아론', 5); } // 세 번째 차례까지 막히면 귀띔한다
+      else if (b.turn >= 3 && f && f.known && !b.mem.hinted) { b.mem.hinted = true; const t = b.def.hint || f.hint; if (t) B.say(b, t, b.acid ? '어시드' : '아론', 5); } // 세 번째 차례까지 막히면 귀띔한다
       if (b.def.onMenu) b.def.onMenu(b, w); },
-    open(b, w, path) { const items = B.items(b, w, path[path.length - 1]); b.menu = { path, items, cursor: Math.max(0, path[path.length - 1] === 'look' && items.some(i => !i.known) ? items.findIndex(i => !i.known) : path.length === 1 && b.parts.every(p => p.gone || p.known) ? items.findIndex(i => i.id === (b.def.talk && b.foe.state !== 'exposed' && !w.flag('talked_' + b.foe.id) ? 'talk' : 'tool')) : items.findIndex(i => !i.disabled)) }; },
+    canTalk(b) { return b.def.talk && (!b.def.canTalk || b.def.canTalk(b)) && (b.foe.state !== 'exposed' || b.def.talkWhileExposed?.(b)); },
+    open(b, w, path) { const items = B.items(b, w, path[path.length - 1]); b.menu = { path, items, cursor: Math.max(0, path[path.length - 1] === 'look' && items.some(i => !i.known) ? items.findIndex(i => !i.known) : path.length === 1 && b.parts.every(p => p.gone || p.known) ? items.findIndex(i => i.id === (B.canTalk(b) && !w.flag('talked_' + b.foe.id) ? 'talk' : 'tool')) : items.findIndex(i => !i.disabled)) }; },
     items(b, w, at) {
       const G = w.G, own = k => Object.keys(G.items).filter(i => RW.ITEMS[i] && RW.ITEMS[i].kind === k), name = p => p.known ? p.name : p.vague || p.name;
+      if (at === 'flee') return [{ id: 'stay', label: '계속 맞선다', icon: 'guard', desc: '지금 싸움을 이어 간다.' }, { id: 'confirm_flee', label: '물러난다', icon: 'flee', desc: '거리를 두고 탐험 화면으로 돌아간다.' }];
       if (at === 'look') return b.parts.filter(p => !p.gone).map(p => ({ id: p.id, label: name(p), icon: p.known ? 'known' : 'look', desc: p.known ? '다시 들여다본다. 차례를 쓰지 않는다.' : '들여다본다.', known: p.known }));
-      if (at === 'tool') return [...(b.def.tools ? b.def.tools(b, w) : []), ...own('weapon').flatMap(id => { const i = RW.ITEMS[id], k = WORK[id] || WORK[i.base] || (i.special === 'repair' ? WORK.wrench : null); return [k && { id: id + ':work', label: `${i.name} · ${k[1]}`, icon: id, desc: k[2] }, { id: id + ':hit', label: `${i.name} · 두드리기`, icon: id, desc: i.upgraded ? '날이 뜨겁다. 고칠 수는 없다.' : '세게 친다.' }]; }).filter(Boolean), { id: 'hand:work', label: '맨손 · 손대기', icon: 'hand', desc: '어디든 만질 수 있다. 대신 손이 더 간다.' }];
-      if (at === 'item') { const u = b.def.items || {}; return [...Object.keys(u).filter(id => S.count(G, id)).map(id => ({ id, label: RW.ITEMS[id].name, icon: id, desc: u[id].desc, n: G.items[id] })), ...own('heal').map(id => ({ id, label: RW.ITEMS[id].name, icon: id, desc: RW.ITEMS[id].desc, n: G.items[id], disabled: G.hp >= G.maxHp }))]; }
+      if (at === 'tool') return [...(b.def.tools ? b.def.tools(b, w) : []), ...own('weapon').flatMap(id => { const i = RW.ITEMS[id], k = WORK[id] || WORK[i.base] || (i.special === 'repair' ? WORK.wrench : null); return [k && { id: id + ':work', label: `${i.name} · ${k[1]}`, icon: id, desc: k[2] }, { id: id + ':hit', label: `${i.name} · 두드리기`, icon: id, desc: i.upgraded ? '공격한다. 강화 도구로 부수면 되살릴 수 없다.' : '공격한다. 상대의 생명력이 0이 되면 부서진다.' }]; }).filter(Boolean), { id: 'hand:work', label: '맨손 · 손대기', icon: 'hand', desc: '어디든 만질 수 있다. 대신 손이 더 간다.' }];
+      if (at === 'item') { const u = b.def.items || {}; return [...Object.keys(u).filter(id => S.count(G, id)).map(id => ({ id, label: RW.ITEMS[id].name, icon: id, desc: u[id].desc, n: G.items[id] })), ...own('heal').map(id => ({ id, label: RW.ITEMS[id].name + ' ' + (Array.isArray(RW.ITEMS[id].heal) ? '+' + RW.ITEMS[id].heal.join('~') : '+' + S.healAmount(G, id)), icon: id, desc: RW.ITEMS[id].desc, n: G.items[id], disabled: G.hp >= G.maxHp }))]; }
       if (at === 'place') return b.place.map(p => ({ id: p.id, label: p.label, icon: p.prop, desc: p.desc || '', disabled: !!p.used }));
       if (at === 'acid') { const off = !b.acid.ready; return [{ id: 'slow', label: '늦추기', icon: 'slow', desc: '다음 로봇 차례가 느려진다.', disabled: off }, { id: 'shield', label: '막아 주기', icon: 'shield', desc: '한 번 대신 막는다.', disabled: off }, { id: 'light', label: '비추기', icon: 'light', desc: '아직 모르는 곳을 비춘다.', disabled: off || b.parts.every(p => p.known) }]; }
       const empty = k => !B.items(b, w, k).some(i => !i.disabled);
       return [{ id: 'look', label: '살피기', icon: 'look', desc: b.acid ? '둘이 함께 본다. 한 차례에 두 곳.' : '한 곳을 들여다본다.' }, { id: 'tool', label: '공구', icon: 'tool', desc: '때리거나, 돌리거나, 편다.' },
         { id: 'item', label: '물건', icon: 'item', desc: '먹거나 던진다.', disabled: empty('item') }, { id: 'place', label: '주변', icon: 'place', desc: b.place.length ? '여기 있는 것을 쓴다.' : '쓸 만한 것이 없다.', disabled: empty('place') },
-        { id: 'acid', label: b.acid ? '어시드' : '빈 칸', icon: 'acid', desc: b.acid ? (b.acid.ready ? '차례를 쓰지 않는다.' : '숨을 고르는 중이다.') : '먼지가 앉아 있다.', disabled: !b.acid || !b.acid.ready }, b.def.talk ? { id: 'talk', label: '말하기', icon: 'talk', desc: b.foe.state === 'exposed' ? '지금은 손이 먼저다. 고장이 드러나 있다.' : b.def.talkText || '공구를 내리고 말을 건다.', disabled: b.foe.state === 'exposed' } : { id: 'flee', label: '물러나기', icon: 'flee', desc: b.story ? '물러날 데가 없다.' : '눈을 떼지 않고 물러난다.', disabled: b.story }];
+        { id: 'acid', label: b.acid ? '어시드' : '빈 칸', icon: 'acid', desc: b.acid ? (b.acid.ready ? '차례를 쓰지 않는다.' : '숨을 고르는 중이다.') : '먼지가 앉아 있다.', disabled: !b.acid || !b.acid.ready }, b.def.talk ? { id: 'talk', label: '말하기', icon: 'talk', desc: B.canTalk(b) ? b.def.talkText || '공구를 내리고 말을 건다.' : b.def.canTalk && !b.def.canTalk(b) ? '아까 들은 말 뒤에 침묵이 남았다.' : '지금은 손이 먼저다. 고장이 드러나 있다.', disabled: !B.canTalk(b) } : { id: 'flee', label: '물러나기', icon: 'flee', desc: b.story ? '물러날 데가 없다.' : '눈을 떼지 않고 물러난다.', disabled: b.story }];
     },
     pick(b, w) {
       const m = b.menu, i = m.items[m.cursor], at = m.path[m.path.length - 1]; if (!i) return; if (i.disabled) { w.sfx('ui_cancel'); if (i.id === 'flee') { const l = B.lines(w, b.foe.id, 'fled')[0]; B.say(b, l ? l.text : i.desc, l ? l.who : '', 2); } return; } w.sfx('ui_ok');
-      if (at === 'root') { if (i.id === 'talk') { B.act(b, w, b.def.talk(b, w), 'enemy'); return; } if (i.id === 'flee') { b.menu = null; B.to(b, 'flee'); w.sfx('step_grass'); } else B.open(b, w, ['root', i.id]); return; }
+      if (at === 'root') { if (i.id === 'talk') { B.act(b, w, b.def.talk(b, w), 'enemy'); return; } B.open(b, w, ['root', i.id]); return; }
+      if (at === 'flee') {
+        if (i.id === 'confirm_flee') { b.menu = null; B.to(b, 'flee'); w.sfx('step_grass'); }
+        else B.open(b, w, ['root']);
+        return;
+      }
       if (at === 'look') { const p = B.part(b, i.id); if (p.known) { B.say(b, p.hint || p.text); w.sfx('ui_move'); } else B.act(b, w, B.look(b, w, p), ++b.looks < (b.acid ? 2 : 1) && b.parts.some(q => q !== p && !q.known) ? 'menu' : 'enemy'); return; }
-      if (at === 'tool') { const [tool, verb] = i.id.split(':'), list = b.parts.filter(p => !p.gone && B.reaches(b, p) && (!b.def.reach || b.def.reach(b, p, tool))).map(p => p.id), pre = b.parts.find(p => p.open) || b.parts.find(p => p.known && p.fault) || b.parts[0]; if (!list.length) { B.say(b, '여기서는 손이 닿는 데가 없다. 자리를 옮기자.', '', 1.8); return; } b.menu = null; b.aim = { tool, verb, list, part: list.includes(pre.id) ? pre.id : list[0], stage: 'part', meter: 0, sweet: .5, zone: .24, speed: 1.35, t: 0 }; B.to(b, 'aim'); return; }
+      if (at === 'tool' && i.use) { B.act(b, w, i.use(b, w), 'enemy'); return; } if (at === 'tool') { const [tool, verb] = i.id.split(':'), list = b.parts.filter(p => !p.gone && B.reaches(b, p) && (!b.def.reach || b.def.reach(b, p, tool))).map(p => p.id), pre = b.parts.find(p => p.open) || b.parts.find(p => p.known && p.fault) || b.parts[0]; if (!list.length) { B.say(b, '여기서는 손이 닿는 데가 없다. 자리를 옮기자.', '', 1.8); return; } b.menu = null; b.aim = { tool, verb, list, part: list.includes(pre.id) ? pre.id : list[0], stage: 'part', meter: 0, sweet: .5, zone: .24, speed: 1.35, t: 0 }; B.to(b, 'aim'); return; }
       if (at === 'item') { const u = (b.def.items || {})[i.id]; if (u) B.act(b, w, u.use(b, w), u.free ? 'menu' : 'enemy'); else B.act(b, w, B.eat(b, w, i.id), 'enemy'); return; }
       if (at === 'place') { const p = b.place.find(q => q.id === i.id); p.used = !p.again; B.act(b, w, p.use(b, w, p), p.free ? 'menu' : 'enemy'); return; }
       if (at === 'acid') { b.acid.ready = false; b.acid.cd = 2; B.act(b, w, B.help(b, w, i.id), 'menu'); }
@@ -158,7 +165,7 @@
       if (a.verb === 'hit') { yield* B.strike(b, w, p, a.tool, power, q); return; }
       const v = (WORK[a.tool] || WORK.wrench)[0], own = b.def.onWork && b.def.onWork(b, w, p, v, q); w.sfx('repair_tick', { pitch: .7 + q * .2 }); B.fx(b, w, 'spark', { part: p.id, n: 5 });
       if (own) { if (typeof own === 'string') { B.say(b, own); yield 'ok'; } else if (own.next) yield* own; }
-      else if (p.fault && (v === 'hand' || (p.tools || ['turn']).includes(v))) { B.know(b, w, p); p.loose += v === 'hand' ? Math.max(1, q) : 1 + q; if (p.loose >= (p.tight || 4)) { w.sfx('clunk'); B.expose(b, w, p.id, p.openText); yield .5; } else { B.say(b, p.looseText || `${p.name}, 조금 움직였다. 한 번 더 하면 드러나겠다.`); yield 'ok'; } }
+      else if (p.fault && (v === 'hand' || (p.tools || ['turn']).includes(v))) { B.know(b, w, p); p.loose += v === 'hand' ? Math.max(1, q) : 1 + q; if (p.loose >= (p.tight || 4)) { w.sfx('clunk'); B.expose(b, w, p.id, p.openText); yield .5; } else { B.say(b, (Array.isArray(p.looseText) ? p.looseText[Math.min(p.looseText.length - 1, Math.floor((p.loose - 1) / Math.max(1, (p.tight || 4) / p.looseText.length)))] : p.looseText) || `${p.name}, 조금 움직였다. 한 번 더 하면 드러나겠다.`); yield 'ok'; } }
       else { B.say(b, p.fault ? '이 공구로는 물리지 않는다.' : p.fine || '여기는 멀쩡하다.'); yield 'ok'; }
       b.line = null; me.pose = 'idle';
     },

@@ -8,7 +8,7 @@
     const X0 = w.temp; if (X0.fuel === undefined) X0.fuel = FUEL; const max = ST.count(w.G, 'super_jetpack') ? FUEL * 1.5 : FUEL; p.jet = false;
     if (S.canFly(w) && !X0.grab && !X0.pilot) {
       p.wearJet = true; const up = w.ents.some(e => e.kind === 's4_updraft' && S.draftOn(e, w) && Math.abs(p.x - e.x) < 46 && Math.abs(p.y - e.y) < 38);
-      if (p.z > 0 && inp.held.space && X0.fuel > 0 && (p.jetting || p.vz < 60)) { p.jetting = p.jet = true; X0.fuel = up ? Math.min(max, X0.fuel + RW.DT * 3) : X0.fuel - RW.DT; p.vz = U.clamp((26 + Math.sin(w.time * 6) * 2 - p.z) * 7, -70, 110); if (w.frame % 5 === 0) w.fx('dust', p.x, p.y - p.z + 4, { n: 1 }); if (w.frame % 12 === 0) w.sfx('wind', { vol: .16 }); if (X0.fuel <= 0) w.sfx('power_down', { vol: .4 }); }
+      if (p.z > 0 && inp.held.space && X0.fuel > 0 && (p.jetting || p.vz < 60)) { p.jetting = p.jet = true; X0.fuel = up ? Math.min(max, X0.fuel + RW.DT * 3) : Math.max(0, X0.fuel - RW.DT); p.vz = U.clamp((26 + Math.sin(w.time * 6) * 2 - p.z) * 7, -70, 110); if (w.frame % 5 === 0) w.fx('dust', p.x, p.y - p.z + 4, { n: 1 }); if (w.frame % 12 === 0) w.sfx('wind', { vol: .16 }); if (X0.fuel <= 0) w.sfx('power_down', { vol: .4 }); }
       else if (p.z <= 0) { p.jetting = false; if (!p.fall) X0.fuel = Math.min(max, X0.fuel + RW.DT * max); }
       X0.gauge = X0.fuel < max ? { label: '연료', k: X0.fuel / max } : null; if (!X0.pilot && !X0.boss) X0.hint = X0.fuel < max ? '연료 ' + '■'.repeat(Math.ceil(X0.fuel / max * 6)).padEnd(6, '□') : X0.hint && X0.hint.startsWith('연료') ? null : X0.hint;
     } else p.wearJet = false;
@@ -35,8 +35,16 @@
     const p = w.player; s.t += dt; let vx = 0;
     if (s.mode === 'lead') {
       const f = fly(w); if (!f) { s.mode = 'gust'; return; } f.z = 22 + Math.sin(w.time * 9) * 3; const q = PTS[s.i], d = U.dist(f, p);
+      if (d > 86 && p.x < f.x) {
+        f.dir = 2; f.face = Math.PI;
+        if (!s.waiting) w.bubble(f, '기다릴게. 내 뒤로 와!', 1.65);
+        s.waiting = true;
+        S.toward(f, Math.min(f.x, p.x + 58), p.y - 6, 68, dt);
+        return;
+      }
+      s.waiting = false;
       if (s.hold > 0) { s.hold -= dt; s.deb -= dt; if (s.deb <= 0) { s.deb = 2.1; S.debris(w, p.y); } } else if (q && d < 140) { if (S.toward(f, q.x, q.y, 34, dt) < 3) { s.i++; if (s.i === 2 || s.i === 4 || s.i === 6) { s.hold = 6.6; s.deb = .6; w.bubble(f, '난간! 난간 꽉!', 1.4); if (s.i === 4 && !w.flag('ev_s4_shout')) { w.set('ev_s4_shout'); w.run('s4_storm_shout'); } } } } f.face = 0; f.dir = 3;
-      s.safe = d < 88 && p.x < f.x + 16; vx = s.safe ? -10 : -96;
+      s.safe = d < 88 && p.x < f.x + 16; vx = s.safe ? -10 : -64;
     } else { // 바람이 숨을 고르는 동안 다음 기둥까지 달린다
       const c = s.t % 6.2; s.safe = w.ents.some(b => b.kind === 's4_break' && p.x < b.x && b.x - p.x < 58 && Math.abs(p.y - b.y) < 22); if (c > 2.6 && s.warned !== Math.floor(s.t / 6.2)) { s.warned = Math.floor(s.t / 6.2); w.sfx('wind'); w.kick(2); w.temp.hint = '바람이 온다'; } if (c < .1) w.temp.hint = null; s.blow = c > 3.4; if (s.blow && !s.safe) vx = -200; if (s.blow && c > 4 && s.deb !== s.warned) { s.deb = s.warned; if (!s.safe) S.debris(w, p.y); }
     }

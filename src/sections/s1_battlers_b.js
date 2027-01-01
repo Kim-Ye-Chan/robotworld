@@ -57,7 +57,7 @@
       }
       f.pose = 'warn'; w.sfx('toy_wind'); const p = B.attack(b, w, { kind: 'poke', x: b.me.x, w: .3, warnT: .65, liveT: .18, sfx: 'throw', follow: (q, _, dt) => { q.x = U.approach(q.x, b.me.x, 1.4 * dt); }, onLive: () => { f.pose = 'attack'; } }); yield* watch(p); f.pose = 'mimic'; yield* wait(.9);
     },
-    repair: [{ kind: 'hold', sec: .9, text: '간지럽다고 버둥거린다. 어깨를 가만히 잡는다.' }, { kind: 'turn', dir: 'right', n: 10, text: '태엽을 오른쪽으로 끝까지 감는다.' }, { kind: 'time', speed: 1.4, text: '딱 소리가 나는 자리에서 손을 놓는다.' }],
+    repair: [{ kind: 'hold', sec: .9, art: false, work: [313, 127], span: 116, text: '간지럽다고 버둥거린다. 어깨를 가만히 잡는다.' }, { kind: 'turn', dir: 'right', n: 10, text: '태엽을 오른쪽으로 끝까지 감는다.' }, { kind: 'time', speed: 1.4, text: '딱 소리가 나는 자리에서 손을 놓는다.' }],
   });
 
   // 프랫: 뿌리박힌 채 말랐다. 물길 밸브 둘을 열면 화분 바닥의 소금 덩이가 뜬다. 우유 한 병도 물 한 모금이다
@@ -98,7 +98,7 @@
     ],
     intro(b, w) { w.sfx('grind'); w.kick(5); },
     place: [around('right', '오른쪽으로 돌기', '녀석의 오른편으로 크게 돈다.'), around('left', '왼쪽으로 돌기', '녀석의 왼편으로 크게 돈다.')],
-    onMenu(b) { if (b.mem.go === 'right') { b.mem.behind = true; b.foe.back = true; B.say(b, '등 뒤다. 축이 보인다!', '', 1.8); } else if (b.mem.go === 'left') B.say(b, '같은 쪽으로 돌아 버렸다. 또 정면이다.', '', 1.8); b.mem.go = null; },
+    onMenu(b) { if (b.mem.go === 'right') { b.mem.behind = true; b.foe.back = true; B.say(b, '등 뒤다. 축이 보인다!', '', 1.8); } else if (b.mem.go === 'left') { b.mem.behind = false; b.foe.back = false; B.say(b, '같은 쪽으로 돌아 버렸다. 또 정면이다.', '', 1.8); } b.mem.go = null; },
     onStrike(b, w, p) { if (b.mem.behind) return p.id === 'axis' ? { dmg: (2 + RW.State.atk(w.G)) * 1.5 } : null; return p.hard || p.id === 'axis' ? { block: true, text: p.hard ? '세 장을 겹친 철판이다. 손목이 저리다.' : '정면에서는 가슴판에 막힌다.' } : null; },
     onWork(b, w, p) { return p.id === 'axis' && !b.mem.behind && b.foe.state !== 'exposed' ? '손이 닿지 않는다. 뒤로 돌아가야 한다.' : null; },
     *turn(b, w) {

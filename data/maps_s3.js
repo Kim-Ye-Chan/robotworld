@@ -15,14 +15,19 @@
     for (let y = 11; y < 20; y++) for (let x = 23; x < 37; x++) b.mark(x, y);
     b.prop('sub_wrecked', 9, 26.6); b.prop('mast_wreck', 5.4, 22.4); look(b, 9, 27, 'look_s3_debris', { r: 50 }); look(b, 16, 24.4, 'look_s3_sand');
     if (f.has_hook) { b.ent('hook_ring', 12.6, 22.4, { lx: 12.6, ly: 22.8 }); } b.ent('chest', 5.4, 23.4, { id: 's3_mast', item: 'heart_screw', when: 'has_hook' });
-    b.ent('sos_marks', 29, 12, {}); b.prop('sos_s', 25.8, 16); b.prop('sos_s', 33.4, 16); b.rect(25, 0, 0, 0, 'jungle'); for (const [x, y, n] of RW.S3Maps.logs) b.ent('sos_log', x + .5, y + 1, { name: n, if: '!sos_done' }); look(b, 25.5, 15.5, null, { label: '처음부터 다시', script: 's3_sos_reset', when: '!sos_done' });
+    b.ent('sos_marks', 29, 12, {}); b.prop('sos_s', 25.8, 16); b.prop('sos_s', 33.4, 16); b.rect(25, 0, 0, 0, 'jungle'); if (f.sos_done) {
+      for (const [x, y] of RW.S3Maps.slots) b.prop('sos_log', x + .5, y + 1);
+    } else {
+      for (const [x, y, n] of RW.S3Maps.logs) b.ent('sos_log', x + .5, y + 1, { name: n });
+      b.trigger('sos_notice', 23, 11, 13, 9, 's3_sos_start', { if: '!ev_s3_sos_read&!sos_done' });
+    } look(b, 25.5, 15.5, null, { label: '처음부터 다시', script: 's3_sos_reset', when: '!sos_done' });
     b.ent('look', 20.5, 9.6, { id: 'shade', r: 8, label: '내려놓기', script: 's3_shade', when: 's3_carry&!s3_shade' }); b.prop('palm_c', 20, 8.6); b.prop('palm_a', 22, 8.2); b.prop('rest_stone', 41, 9); for (const [n, x, y] of [['palm_b', 12, 9], ['palm_a', 5, 11], ['palm_c', 38.6, 7.6], ['palm_a', 54, 10], ['palm_b', 51.6, 17], ['palm_fallen', 17, 15.4], ['palm_stump', 44, 13], ['leaf_plant', 26, 7.4], ['fern_a', 14, 6.6], ['rock_l', 47, 19.4], ['rock_moss', 7, 14], ['palm_c', 56, 21], ['fern_b', 31, 6.8]]) b.prop(n, x, y);
     for (const [n, x, y] of [['wreckage_1', 14, 21.6], ['wreckage_2', 21.4, 26.4], ['wreckage_3', 38, 25.4], ['wreckage_4', 49.6, 23], ['crate_s', 43.6, 24.6], ['wreckage_4', 6, 18], ['wreckage_1', 53, 26]]) b.prop(n, x, y);
     b.spawn('wreck', 12, 24, 0); b.spawn('north', 47, 2.4, 0); b.exit(45, 0, 5, .9, 's3_jungle', 'south', { if: 's3_escaped', deny: 's3_beach_deny' });
     b.scatter(['rock_s', 'rock_v2', 'rock_v3', 'rock_s2'], 12, { on: ['sand_dry'], gap: 2.6 }); b.scatter(['fern_a', 'fern_b', 'leaf_plant'], 10, { on: ['jungle'], gap: 1.8 }); b.plant(['jungle_tree_a', 'palm_c', 'jungle_tree_b', 'palm_a'], 2);
   } });
 
-  M.define('s3_jungle', { name: '발자국 숲', w: 64, h: 46, music: 'island', bush: 'jungle', noAcid: G => !G.flags.s3_acid_up, onEnter: 's3_jungle_enter', update: (w, dt) => { RW.Stealth.update(w, dt); }, build(b, f) {
+  M.define('s3_jungle', { name: '발자국 숲', w: 64, h: 46, music: 'island', bush: 'jungle', noAcid: G => !G.flags.s3_acid_up, onEnter: 's3_jungle_enter', start: w => { if (w.flag('s3_food_done') && !w.flag('s3_night_past')) w.temp.sunset = .66; }, update: (w, dt) => { RW.Stealth.update(w, dt); }, build(b, f) {
     b.fill('thicket'); b.blob(30, 38, 12, 6, 'jungle', .2); b.blob(14, 28, 9, 7, 'jungle', .2); b.blob(34, 23, 13, 7, 'jungle', .16); b.blob(50, 32, 8, 7, 'jungle', .2); b.blob(12, 11, 7, 5, 'jungle', .2); b.blob(53, 11, 7, 6, 'jungle', .2);
     for (const [a, wd] of [[[[30, 45], [30, 38], [16, 30], [13, 12], [9, 8]], 4], [[[30, 38], [34, 24], [51, 12], [55, 3]], 4], [[[34, 24], [50, 32], [32, 38]], 4], [[[16, 28], [34, 23]], 4]]) b.road(a, wd, 'jungle', { keep: false });
     b.road([[0, 20], [12, 21], [24, 28], [38, 31], [50, 26], [64, 27]], 2.6, 'stream', { wob: .7, keep: false }); for (const [x, y, w, h] of [[20, 24, 4, 6], [32, 28, 4, 5], [47, 24, 4, 6], [12, 18, 4, 6]]) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (b.get(i, j) === 'stream') b.set(i, j, 'mud');
@@ -34,13 +39,13 @@
     b.robot('sentry', 34, 22, { many: true, path: [[28, 22.4], [42, 21]] }); b.robot('sentry', 50, 31, { many: true, path: [[45, 32.6], [54, 32]] });
     // 먹을 것: 야자 다섯, 물고기 둘
     for (const [n, x, y] of [[1, 36.5, 40.4], [2, 24.6, 42], [3, 11.4, 31.4], [4, 47, 35.4], [5, 40, 26.6]]) b.ent('palm', x, y, { id: 'palm' + n }); b.ent('fish_spot', 24.6, 27.8, { id: 'fish1' }); b.ent('fish_spot', 42.5, 29, { id: 'fish2' });
-    b.prop('rest_stone', 36, 19.4); look(b, 36, 19.8, null, { r: 10, label: '앉아서 쉬기', script: 's3_rest', when: 's3_night_past&!s3_taken' }); b.ent('chest', 57.6, 28.6, { id: 's3_stream', item: 'heart_screw' }); b.rect(55, 27, 4, 3, 'jungle'); b.road([[51, 30], [57, 28.5]], 2.6, 'jungle', { keep: false });
+    b.ent('s3_rest_rock', 36, 19.5, {}); b.trigger('capture', 53, 1.9, 5, 3, 's3_capture', { if: 's3_night_past&!s3_taken' }); look(b, 36, 19.8, null, { r: 10, label: '앉아서 쉬기', script: 's3_rest', when: 's3_night_past&!s3_taken' }); b.ent('chest', 57.6, 28.6, { id: 's3_stream', item: 'heart_screw' }); b.rect(55, 27, 4, 3, 'jungle'); b.road([[51, 30], [57, 28.5]], 2.6, 'jungle', { keep: false });
     b.ent('chest', 52, 36, { id: 's3_glade', item: ['coconut', 'coconut'], bits: 30 }); for (const [n, x, y] of [['jungle_tree_a', 27, 18.4], ['rock_moss', 40, 18.6], ['log', 52, 28], ['rock_l', 16, 9.4], ['ruin_block', 47, 9.6]]) b.prop(n, x, y);
-    b.scatter(['rock_s', 'fern_a', 'fern_b', 'leaf_plant', 'fern_a', 'rock_v2'], 44, { gap: 2, on: ['jungle'] }); b.scatter('bush', 14, { ent: {}, gap: 2, on: ['jungle'] }); b.plant(['jungle_tree_a', 'jungle_tree_b', 'palm_a', 'jungle_tree_a', 'palm_c'], 1.9); void f;
+    b.scatter(['rock_s', 'fern_a', 'fern_b', 'leaf_plant', 'fern_a', 'rock_v2'], 44, { gap: 2, on: ['jungle'] }); b.scatter('bush', 14, { ent: {}, gap: 2, on: ['jungle'] }); b.plant(['jungle_tree_a', 'jungle_tree_b', 'jungle_tree_a'], 1.9); void f;
   } });
 
-  M.define('s3_cave', { name: '파도 소리 나는 동굴', w: 20, h: 14, music: 'tunnel_rest', dark: .5, noAcid: G => !G.flags.s3_acid_up, onEnter: 's3_cave_enter', build(b) {
+  M.define('s3_cave', { name: '파도 소리 나는 동굴', w: 20, h: 14, music: 'tunnel_rest', dark: .5, start: w => { if (w.flag('s3_night_past')) w.map.dark = .18; }, noAcid: G => !G.flags.s3_acid_up, onEnter: 's3_cave_enter', build(b) {
     b.fill('grotto_wall'); b.blob(10, 7, 6.5, 4.2, 'grotto_floor', .15); b.rect(9, 10, 3, 4, 'grotto_floor'); walls(b, 'grotto'); b.exit(9, 13.2, 3, .8, 's3_jungle', 'cave'); b.spawn('door', 10, 11.6, 1);
-    b.ent('look', 10, 7.4, { r: 12, label: '밤을 보낸다', script: 's3_night_go', when: '!s3_night_past' }); b.light(10, 7, 120, '#b8ff8a'); b.prop('campfire_off', 10, 8.6); b.prop('rock_cave_s', 13.6, 6); b.prop('fern_cave', 14, 9);
+    b.ent('look', 10, 7.4, { r: 12, label: '밤을 보낸다', script: 's3_night_go', when: '!s3_night_past' }); b.ent('s3_cave_hearth', 10.2, 8.2); b.prop('rock_cave_s', 13.6, 6); b.prop('fern_cave', 14, 9);
   } });
 })(globalThis);

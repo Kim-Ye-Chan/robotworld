@@ -215,6 +215,7 @@ g.RW.PROPS=Object.assign(g.RW.PROPS||{},{
   "ship_door":{"src":"assets/ext/ps2_small.png","rect":[634,0,40,48],"anchor":[20,46],"solid":[-19,-10,38,10]},
   "lifeboat":{"src":"assets/ext/ps2_small.png","rect":[153,105,70,29],"anchor":[35,24],"solid":[-31,-20,62,20]},
   "life_vest":{"src":"assets/ext/ps2_small.png","rect":[587,105,18,18],"anchor":[9,16],"solid":null},
+  "joini_cabin_porthole":{"src":"assets/ext/joini_cabin_porthole.png","rect":[0,0,82,124],"anchor":[41,120],"solid":[-23,-18,46,18]},
   "clock_stop":{"src":"assets/ext/ps2_small.png","rect":[592,0,24,51],"anchor":[12,48],"solid":[-10,-10,20,10]},
   "grandpa_desk":{"src":"assets/ext/ps2_small.png","rect":[802,0,54,42],"anchor":[27,37],"solid":[-27,-18,54,18]},
   "chair_window":{"src":"assets/ext/ps2_small.png","rect":[135,0,36,60],"anchor":[18,55],"solid":[-12,-14,24,14]},

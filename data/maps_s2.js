@@ -57,13 +57,14 @@
     b.ent('npc', 12.6, 13.6, { sprite: 'villager_a', name: 's2_va', talk: 's2_villager_a' }); b.ent('npc', 43, 19, { sprite: 'villager_b', name: 's2_vb', talk: 's2_villager_b' });
     b.ent('chest', 3.4, 5, { id: 's2_plaza_nw', item: 'ice_dog', bits: 30 }); b.ent('chest', 52.4, 30.6, { id: 's2_plaza_se', item: 'brick_cookie', bits: 24 }); b.ent('crate', 51, 29, {}); b.ent('crate', 52, 28.6, {}); b.ent('crate', 3.4, 14, {}); b.ent('crate', 12.4, 23, {});
     look(b, 42.6, 27, null, { label: '배수구', script: 's2_drain' }); b.prop('drill_hole', 42.6, 26.9);
+    b.prop('watch_tower', 33.4, 8.7, { solid: null }); b.ent('s2_plaza_sea', 28, 12, {});
     b.ent('s2_shadow', 28, 17, {}); b.trigger('glass', 21, 12.6, 14, 9, 's2_glass', { if: '!met_track&!s2_gone' });
     if (f.hostile) for (const [n, x, y] of [[1, 37.4, 17.7], [2, 40.6, 15.2], [3, 44, 17.7]]) { b.prop('journal_page', x, y, { solid: null }); look(b, x, y + .3, 'look_card_' + n, { r: 10, label: '엽서' }); } b.trigger('block', 46, 12, 8, 10, 's2_block', { if: 'hostile&!broke_track&!s2_block_seen' }); if (f.hostile && !f.met_track || f.broke_track) b.robot('track', 52, 17);
     for (const [x, y, n] of [[13.6, 4.6, 'planter'], [24.6, 4.6, 'planter'], [31.4, 4.6, 'planter'], [42.4, 4.6, 'planter'], [12.4, 9, 'coral_a'], [43.2, 13.4, 'coral_a'], [3.2, 22.4, 'coral_a'], [52.6, 12.6, 'planter'], [52.6, 21.4, 'planter'], [21, 30.8, 'planter'], [34.6, 30.8, 'planter']]) H.prop(b, n, x, y);
     b.scatter(['coral_b', 'coral_c'], 14, { on: ['city_floor'], gap: 2, opts: { solid: null } });
   } });
 
-  H.define('s2_tubes', { name: '53번 수중 통로', w: 60, h: 40, music: 'undersea', onEnter: 's2_tubes_enter', build(b, f) {
+  H.define('s2_tubes', { name: '53번 수중 통로', jumpPriority: true, w: 60, h: 40, music: 'undersea', onEnter: 's2_tubes_enter', build(b, f) {
     const F = (x, y, w, h) => b.rect(x, y, w, h, 'tube_floor', true); b.fill('deep');
     F(0, 4, 32, 3); F(20, 7, 3, 11); F(28, 7, 3, 4); F(28, 11, 28, 3); F(4, 18, 50, 3); F(10, 21, 3, 4); F(4, 25, 38, 3); F(32, 21, 3, 4); F(24, 21, 7, 3); F(36, 21, 6, 3); F(48, 21, 3, 9); F(42, 30, 16, 7); F(4, 32, 38, 3);
     b.rect(32, 23, 3, 1, 'maint_gap'); b.rect(32, 14, 4, 4, 'water'); H.glass(b);
@@ -71,9 +72,9 @@
     const gate = (c, x, y, v) => b.ent('s2_gate', x, y, { color: c, gw: v ? 22 : 96, gh: v ? 96 : 20, art: 'gate_' + c + (v ? '_v' : '') });
     gate('blue', 21.5, 10); gate('blue', 29.5, 9); gate('yellow', 11.5, 23.6); gate('red', 43.5, 21, true);
     for (const [c, x, y] of [['blue', 9, 4.8], ['blue', 26, 18.8], ['yellow', 8, 18.8], ['red', 39.4, 25.8]]) b.ent('s2_switch', x, y, { color: c, art: 'lever_' + c });
-    b.ent('lever', 33.6, 22.8, { name: 'hatch', flag: 's2_hatch' }); b.ent('gate', 33.5, 21.9, { name: 'hatch', gw: 96, gh: 18, openIf: 's2_hatch', art: 'gate_iron' });
+    b.ent('lever', 34.56, 22.42, { name: 'hatch', flag: 's2_hatch', noblock: true }); b.ent('gate', 33.5, 21.9, { name: 'hatch', gw: 96, gh: 18, openIf: 's2_hatch', art: 'gate_iron' });
     b.robot('fin', 33.8, 19.3, { key: 's2_tubes#fin', dirTo: 1, waterY: 17.4 * 32 });
-    if (f.acid_repaired && !f.acid_found) { const P = [[4, 5.6], [8, 5.7], [12, 5.5], [16, 5.7], [20.6, 6], [21.6, 9], [21.5, 13], [21.4, 17], [18, 19.6], [14, 19.7], [11.6, 20.6], [11.5, 24], [15, 26.6], [20, 26.7], [25, 26.5], [30, 26.7], [33.4, 25.4], [33.4, 21.4], [38, 19.7], [42, 19.6], [46, 19.7], [49.5, 22], [49.5, 26], [50, 31]]; for (const [x, y] of P) b.ent('s2_step', x, y, { art: 'footprint' }); }
+    if (f.acid_repaired && !f.acid_found) { const P = [[4, 5.6], [8, 5.7], [12, 5.5], [16, 5.7], [20.6, 6], [21.6, 9], [21.5, 13], [21.4, 17], [18, 19.6], [14, 19.7], [11.6, 20.6], [11.5, 24], [15, 26.6], [20, 26.7], [25, 26.5], [30, 26.7], [33.4, 25.4], [33.4, 21.4], [38, 19.7], [42, 19.6], [46, 19.7], [49.5, 22], [49.5, 26], [50, 31]]; P.forEach(([x, y], i) => { const [nx, ny] = P[i + 1] || [x + x - P[i - 1][0], y + y - P[i - 1][1]]; b.ent('s2_step', x, y, { angle: Math.atan2(ny - y, nx - x) }); }); }
     look(b, 14, 4.6, 's2_tubes_alone', { label: '표지판 읽기' }); b.prop('sign', 14, 4.5); b.trigger('gap', 31, 24, 5, 2.4, 's2_tubes_gap', { if: 'acid_repaired&!acid_found' });
     b.ent('s2_lens', 24, 12, { art: 'lens_post', ang: 1.57, r: 120, noblock: true, path: [[21.5, 11], [21.5, 16]] }); b.ent('s2_lens', 20, 19.4, { ang: 0, r: 130, path: [[14, 19.4], [24, 19.4]], art: 'lens_post', noblock: true }); b.ent('s2_lens', 20, 33.4, { ang: 0, r: 130, path: [[12, 33.4], [34, 33.4]], art: 'lens_post', noblock: true });
     b.ent('chest', 54.6, 12.4, { id: 's2_tube52', item: 'pressure_valve', bits: 30 }); b.ent('chest', 5.4, 33.6, { id: 's2_tube55', item: ['pi_pie', 'hot_scream'], bits: 40 }); b.ent('chest', 5.4, 26.4, { id: 's2_tube54', item: 'tube_donut', bits: 14 });

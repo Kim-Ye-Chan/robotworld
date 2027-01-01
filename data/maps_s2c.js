@@ -9,7 +9,7 @@
     b.blob(28, 22, 5.4, 3.4, 'city_mosaic', .1, true); b.blob(14, 26, 3.4, 2.2, 'flowers', .3); b.blob(41, 15, 3, 2, 'flowers', .3);
     // 역, 정비소 길, 물문
     b.rect(0, 19, 9, 4, 'tube_floor', true); b.exit(0, 19, .8, 4, 's2_joini', 'station'); b.spawn('station', 3, 20.6, 3); b.rect(46, 20, 10, 3, 'tube_floor', true); b.exit(55.2, 20, .8, 3, 's2_repair', 'west'); b.spawn('east', 53, 21, 2);
-    b.rect(38, 0, 5, 7, 'seabed', true); b.exit(38, 0, 5, .8, 's2_opensea', 'village'); b.spawn('gate', 40, 5.6, 0); b.ent('gate', 40.5, 4.2, { name: 'watergate', gw: 160, gh: 24, openIf: 's2_wheel', art: 'gate_iron' }); b.ent('s2_wheel', 36.4, 8.6, { art: 'water_wheel' });
+    b.rect(38, 0, 5, 7, 'seabed', true); b.exit(38, 0, 5, .8, 's2_opensea', 'village'); b.spawn('gate', 40, 5.6, 0); b.ent('gate', 40.5, 4.2, { name: 'watergate', gw: 160, gh: 24, openIf: 's2_wheel|s2_gate_unlatched', art: 'gate_iron' }); b.ent('s2_wheel', 36.4, 8.6, { art: 'water_wheel' });
     b.ent('s2_taxi', 20, 34, { art: 'taxi_sub', stop: 'bubble' }); b.spawn('taxi', 21.6, 33.4, 1);
     for (const [n, x, y] of [['sea_house_b', 14, 13.2], ['sea_house_a', 22.6, 11], ['sea_house_c', 30, 10.4], ['sea_house_a', 41, 18.6], ['sea_house_b', 13, 31], ['sea_house_a', 28.6, 32.6], ['sea_house_c', 43, 28]]) H.prop(b, n, x, y);
     // 가게와 사람들
@@ -24,14 +24,14 @@
 
   H.define('s2_opensea', { name: '먼바다', w: 72, h: 52, music: 'sea', onEnter: 's2_sea_enter', build(b, f) {
     b.fill('reef'); b.blob(37, 28, 32, 21, 'seabed', .1); b.road([[2, 46], [10, 43], [20, 37]], 5, 'seabed', { keep: false }); b.road([[18, 15], [10, 8]], 4.4, 'seabed', { keep: false }); b.blob(9, 7.6, 5, 3.6, 'seabed', .1); b.road([[48, 18], [57, 12], [62, 11.6]], 5.4, 'seabed', { keep: false }); b.blob(62, 12, 5, 3, 'seabed', .1);
-    b.rect(0, 44, 3, 4, 'seabed'); b.exit(0, 44, .8, 4, 's2_bubble', 'gate'); b.spawn('village', 2.4, 45.4, 3); b.ent('s2_taxi', 10, 42, { art: 'taxi_sub', stop: 'sea' }); b.spawn('taxi', 11, 43.2, 3);
-    for (const [x, y, w, h] of [[18, 29, 4, 3], [28, 13, 4, 2.4], [45, 14, 3.4, 2.4], [54, 33, 4, 3], [27, 41, 4, 2], [60, 23, 2.4, 3], [44, 41, 3, 2], [25, 21, 2, 2]]) b.blob(x, y, w, h, 'reef', .3);
+    b.rect(0, 44, 3, 4, 'seabed'); b.exit(0, 44, .8, 4, 's2_bubble', 'gate', { script: 's2_watergate_return' }); b.spawn('village', 2.4, 45.4, 3); b.ent('s2_taxi', 10, 42, { art: 'taxi_sub', stop: 'sea' }); b.spawn('taxi', 11, 43.2, 3);
+    for (const [x, y, w, h] of [[18, 29, 4, 3], [28, 13, 4, 2.4], [45, 14, 3.4, 2.4], [54, 33, 4, 3], [27, 41, 4, 2], [62, 23, 2.4, 3], [44, 41, 3, 2], [25, 21, 2, 2]]) b.blob(x, y, w, h, 'reef', .3);
     b.blob(40, 36, 6, 3.4, 'seabed_b', .3); b.blob(31, 24, 4, 3, 'seabed_b', .3); b.blob(51, 24, 4, 3, 'seabed_b', .3); b.blob(16, 36, 4, 3, 'seabed_b', .3);
     H.current(b, 9, 24, 13, 3, 70, 0); H.current(b, 32, 9, 3, 9, 0, 80); H.current(b, 45, 20, 13, 3, 80, 0); H.current(b, 30, 37, 12, 3, -80, 0);
     // 검문소
     H.prop(b, 'checkpoint_ext', 37, 28, { solid: [-86, -72, 172, 72] }); b.exit(36.4, 28, 1.2, .6, 's2_checkpoint', 'door'); b.spawn('check', 36.5, 29.8, 0); b.light(37, 26, 180, '#bfe6ff');
     // 가라앉은 배
-    H.prop(b, 'wreck_hull', 62, 11, { solid: [-80, -40, 160, 40] }); b.exit(61.4, 11, 1.2, .6, 's2_wreck', 'hole', { if: 'has_suit', deny: 's2_wreck_deny' }); b.spawn('wreck', 61.5, 12.8, 0);
+    b.ent('s2_wreck_hull', 62, 11); b.exit(61.4, 11, 1.2, .6, 's2_wreck', 'hole', { if: 'has_suit', deny: 's2_wreck_deny' }); b.spawn('wreck', 61.5, 12.8, 0);
     // 부표와 소용돌이
     b.ent('look', 9, 7.1, { r: 8, label: '부표', script: 's2_buoy_ev' }); b.prop('buoy', 9, 6.9, { solid: [-12, -10, 24, 10] }); if (!f.repaired_dolphit_antbee && !f.broke_dolphit_antbee) b.ent('s2_whirl', 14, 11.6, {}); b.robot('dolphit_antbee', 20, 19);
     b.trigger('lw1', 40, 20, 8, 10, 's2_log_walk1', { if: 'ev_log_home&!plate_done&!ev_log_walk1' }); b.trigger('lw2', 50, 14, 7, 9, 's2_log_walk2', { if: 'ev_log_home&!plate_done&!ev_log_walk2' }); b.trigger('lline', 57, 9.6, 10, 6.4, 's2_log_line', { if: 'ev_log_home&!plate_done&!ev_log_line' });

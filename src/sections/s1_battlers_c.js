@@ -30,9 +30,28 @@
   });
 
   // 천장에서 그림자로 내려오는 대결(스파너들이 함께 쓴다). 진짜는 다리 하나가 짧아 그림자가 절뚝인다
-  const rails = (w, r = 210) => { const p = w.player, T = RW.TILE, i0 = Math.floor(p.x / T), j0 = Math.floor(p.y / T), n = Math.ceil(r / T); for (let j = j0 - n; j <= j0 + n; j++) for (let i = i0 - n; i <= i0 + n; i++) if (i >= 0 && j >= 0 && i < w.map.w && j < w.map.h && /^rail/.test(w.map.over[j * w.map.w + i] || '')) return true; return false; };
-  const RAIL = { id: 'rail', prop: 'rail', if: (b, w) => rails(w), label: '선로 위에 서기', desc: '침목 사이가 발 하나 너비다. 여기로 떨어지게 하자.', again: true, *use(b, w) { b.mem.rail = true; b.me.pose = 'step'; w.sfx('step_stone'); B.say(b, '선로를 밟고 선다. 떨어지는 그림자를 끝까지 보고 비킨다.', '', 1.8); yield 1; b.me.pose = 'idle'; } };
-  const fall = (b, w, o = {}) => B.attack(b, w, { kind: o.real ? 'drop_real' : 'drop_web', limp: !!o.real, real: !!o.real, x: o.x ?? b.me.x, w: o.real ? .42 : .34, dd: .6, warnT: o.warn || .95, liveT: .13, dmg: o.real ? b.foe.atk : b.foe.atk - 2, sfx: 'drop', shakeBy: o.real ? 6 : 2, silent: !o.real, follow: (q, _, dt) => { const to = U.clamp(b.me.x + (o.dx || 0), -1, 1), v = o.real ? (Math.sin(q.t * 14) > -.2 ? 2 : .3) : 1.3; q.x = U.approach(q.x, to, v * dt); if (o.real) b.foe.x = q.x; }, onLive: o.onLive });
+  const rails = (b, w) => {
+    const G = K.G, T = RW.TILE, center = G.px(b, b.me);
+    let nearest = null, distance = Infinity;
+    for (let y = Math.floor((b.arena.y - G.H * G.DMAX) / T); y <= Math.floor(b.arena.y / T); y++) {
+      for (let x = Math.floor((b.arena.x - G.W / 2) / T); x <= Math.floor((b.arena.x + G.W / 2) / T); x++) {
+        if (x < 0 || y < 0 || x >= w.map.w || y >= w.map.h || !/^rail/.test(w.map.over[y * w.map.w + x] || '')) continue;
+        const target = { x: (x + .5) * T, y: (y + .5) * T };
+        const at = G.at(b, target.x, target.y), d = U.dist(target, center);
+        if (d < distance && !G.hits(b, w, at)) { nearest = at; distance = d; }
+      }
+    }
+    return nearest;
+  };
+  const RAIL = { id: 'rail', prop: 'rail', if: (b, w) => !!rails(b, w), label: '선로 위에 서기', desc: '침목 사이가 발 하나 너비다. 여기로 떨어지게 하자.', again: true, *use(b, w) {
+    b.mem.rail = rails(b, w);
+    if (!b.mem.rail) return;
+    b.me.pose = 'step'; w.sfx('step_stone'); yield .35;
+    Object.assign(b.me, b.mem.rail, { vx: 0, vy: 0 });
+    B.say(b, '선로를 밟고 섰다. 그림자가 멈추면 옆으로 비키자.', '', 2.5);
+    yield .6; b.me.pose = 'idle';
+  } };
+  const fall = (b, w, o = {}) => B.attack(b, w, { kind: o.real ? 'drop_real' : 'drop_web', limp: !!o.real, real: !!o.real, x: o.pin?.x ?? o.x ?? b.me.x, ...(o.pin ? { d: o.pin.d } : {}), w: o.real ? .42 : .34, dd: .6, warnT: o.warn || .95, liveT: .13, dmg: o.real ? b.foe.atk : b.foe.atk - 2, sfx: 'drop', shakeBy: o.real ? 6 : 2, silent: !o.real, follow: (q, _, dt) => { const to = o.pin?.x ?? U.clamp(b.me.x + (o.dx || 0), -1, 1), v = o.real ? (Math.sin(q.t * 14) > -.2 ? 2 : .3) : 1.3; q.x = U.approach(q.x, to, v * dt); if (o.real) b.foe.x = q.x; }, onLive: o.onLive });
   const web = (b, w) => K.shot(b, w, { speed: 1.6, atk: { kind: 'web', w: .26, warnT: .55, dmg: 1, sfx: 'throw', onHit: () => { b.mem.drag = .4; b.mem.webT = 1.3; } } });
   const webTick = b => { const m = b.mem; if (m.webT > 0 && (m.webT -= RW.DT) <= 0) m.drag = 1; };
 
@@ -43,12 +62,12 @@
       { id: 'eye', art: 'eyes', name: '겹눈', at: [.52, .34], text: '여덟 개가 저마다 다른 문을 본다. 나갈 문을 고르는 눈이다.', fine: '눈은 전부 멀쩡하다. 여덟 번 확인했다.' },
       { id: 'spool', art: 'disc', name: '줄 주머니', at: [.7, .6], text: '빈 그물 뭉치를 잔뜩 매달아 두었다. 그림자가 여럿인 까닭이다.', fine: '줄은 질기고 깨끗하다.' },
     ],
-    intro(b, w) { b.foe.z = 1.4; w.sfx('skitter'); }, onMenu(b) { b.foe.z = 0; },
+    intro(b, w) { b.foe.z = .62; w.sfx('skitter'); }, onMenu(b) { b.foe.z = 0; },
     place: [RAIL, { id: 'lamp', re: /^lantern/, r: 320, label: '등불 돌려 비추기', desc: '빈 그물에는 다리가 없다. 다음 차례에 가짜 그림자가 옅어진다.', *use(b, w) { b.mem.lamp = true; b.me.pose = 'step'; w.sfx('lever'); yield .7; b.me.pose = 'idle'; } }],
     onMove: webTick, onEnemyEnd(b) { Object.assign(b.mem, { rail: false, lamp: false, drag: 1, webT: 0 }); },
     *turn(b, w) {
       const f = b.foe, m = b.mem, n = Math.min(4, 2 + b.turn), real = 1 + Math.floor(w.rng() * (n - 1)); f.pose = 'climb'; w.sfx('skitter'); let t = 0; yield dt => { t += dt; f.z = t * 3; return t > .45; }; f.hidden = true;
-      for (let i = 0; i < n; i++) { const isReal = i === real, side = (i % 2 ? 1 : -1) * (w.rng() < .5 ? 0 : .28); fall(b, w, isReal ? { real: true, warn: 1.05, onLive: () => { f.hidden = false; f.z = 0; f.d = .35; f.pose = 'land'; } } : { x: U.clamp(b.me.x + side * 2, -1, 1), dx: side, warn: m.lamp ? 1.15 : .95 }); if (m.lamp && !isReal) b.attacks[b.attacks.length - 1].faint = true; yield .62; if (isReal) { const a = b.attacks.find(q => q.real); yield () => !a || a.done; if (m.rail && a && !a.hurt) { w.sfx('clunk'); B.expose(b, w, 'leg'); yield .1; return; } f.d = 1; f.pose = 'warn'; } }
+      for (let i = 0; i < n; i++) { const isReal = i === real, side = (i % 2 ? 1 : -1) * (w.rng() < .5 ? 0 : .28); fall(b, w, isReal ? { real: true, pin: m.rail, warn: 1.05, onLive: () => { f.hidden = false; f.z = 0; f.d = m.rail?.d ?? .35; f.pose = 'land'; } } : { x: U.clamp(b.me.x + side * 2, -1, 1), dx: side, warn: m.lamp ? 1.15 : .95 }); if (m.lamp && !isReal) b.attacks[b.attacks.length - 1].faint = true; yield .62; if (isReal) { const a = b.attacks.find(q => q.real); yield () => !a || a.done; if (m.rail && a && !a.hurt) { w.sfx('clunk'); B.expose(b, w, 'leg'); yield .1; return; } f.d = 1; f.pose = 'warn'; } }
       yield K.until(...b.attacks); f.hidden = false; f.z = 0; f.d = 1; f.pose = 'warn'; web(b, w); yield .5; if (b.turn > 1) { web(b, w); yield .3; } yield K.until(...b.attacks);
       if (b.turn > 2) { w.sfx('skitter'); yield* K.sweep(b, w, { body: true, warn: .5, speed: 1.9, atk: { kind: 'scuttle', w: .4 } }); }
     },

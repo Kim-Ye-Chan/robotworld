@@ -2,6 +2,30 @@
 (function (g) {
   'use strict';
   const RW = g.RW, U = RW.U, R = RW.Robots, X = RW.Scripts, Z = RW.S3, T = 32, say = id => ({ say: id });
+  RW.Things.define('ash_trace', { init(e) { e.draw = (b, q) => {
+    const x = Math.round(q.x), y = Math.round(q.y), i = q.trace;
+    if (i === 2) {
+      b.fillStyle = '#2f2530'; b.fillRect(x - 18, y - 28, 35, 26);
+      b.fillStyle = '#795746'; b.fillRect(x - 17, y - 28, 33, 15);
+      b.fillStyle = '#281d24'; b.fillRect(x - 15, y - 21, 28, 14);
+      b.fillStyle = '#987254'; b.fillRect(x - 18, y - 8, 35, 5);
+      b.fillRect(x - 16, y - 32, 31, 3);
+      b.fillStyle = '#432e30';
+      for (let n = -11; n < 10; n += 5) b.fillRect(x + n, y - 19, 1, 6 - (n % 3));
+      b.fillStyle = '#ae947d'; b.fillRect(x + 4, y - 7, 9, 2);
+    } else if (i === 1) {
+      for (let n = 0; n < 3; n++) {
+        const xx = x + n * 6 - 6, yy = y - 22 + n * 3;
+        b.fillStyle = ['#3c3135', '#2e292f', '#201f2b'][n]; b.fillRect(xx - 2, yy + 4, 8, 6);
+        [5, 7, 8, 5].forEach((h, k) => b.fillRect(xx - 3 + k * 2, yy + 5 - h, 1, h));
+        b.fillRect(xx + 5, yy + 6, 3, 2);
+      }
+    } else {
+      b.fillStyle = '#46383a'; b.fillRect(x - 11, y - 23, 25, 16);
+      b.fillStyle = '#a08c73'; b.fillRect(x - 10, y - 22, 20, i === 3 ? 9 : 13);
+      b.fillStyle = '#655548'; b.fillRect(x - 7, y - 19, 11, 1); b.fillRect(x - 6, y - 16, i === 4 ? 6 : 12, 1);
+    }
+  }; } });
   const SPOTS = [[7, 6], [19, 6], [12, 10], [8, 11], [18, 11], [14, 6]], Y0 = 4.6 * T, Y1 = 12.4 * T;
   const boxes = w => w.ents.filter(e => e.kind === 'ironbox' && e.fuel && !e.gone);
   // 연료동에서 잠근 관만큼 연료 상자가 줄어든다
@@ -35,10 +59,32 @@
   });
   Z.fireStart = w => { if (!w.flag('s3_fire_over') && !(w.flag('hostile') && !w.flag('titan_done'))) { const e = w.spawn('greedy_fire', 13 * T, 6 * T); e.hidden = true; } };
   const begin = (w, e) => { e.hidden = false; e.aggro = true; R.to(e, 'idle'); wave(w, 0); };
-  X.s3_incin_enter = function* (w) { const e = w.robots('greedy_fire')[0]; if (!e || e.aggro) return; const p = w.player; w.look(13 * T, 7 * T, 1.1); w.sfx('boss_rumble'); w.kick(8); yield* w.walk(p, 7 * T, 10 * T, 130, 3); w.fx('explode', e.x, e.y - 20); e.hidden = false; yield .7; yield say('s3_fire_intro'); w.toast('불은 때려도 소용없다. 연료 상자를 L로 끌거나 밀어 물길에 빠뜨린다.'); begin(w, e); };
+  X.s3_incin_enter = function* (w) { const e = w.robots('greedy_fire')[0]; if (!e || e.aggro) return; const p = w.player; w.look(13 * T, 7 * T, 1.05);
+    if (w.flag('repaired_jener')) {
+      w.add({ kind: 's2_deco', sprite: 'jener', x: 16 * T, y: 9.4 * T, dir: 0 });
+      w.add({ kind: 's2_deco', sprite: 'sentry', x: 17.1 * T, y: 10.4 * T, dir: 1 });
+      w.add({ kind: 's2_deco', sprite: 'sentry', x: 18.1 * T, y: 10.5 * T, dir: 1 });
+    }
+    w.sfx('boss_rumble'); w.kick(8); yield* w.walk(p, 7 * T, 10 * T, 130, 3); w.fx('explode', e.x, e.y - 20); e.hidden = false; yield .7; yield say('s3_fire_intro'); w.camTo = null; begin(w, e); };
   X.s3_incin_retry = function* (w) { const e = w.robots('greedy_fire')[0]; if (!e) return; w.player.x = 7 * T; w.player.y = 10 * T; yield .4; begin(w, e); };
   X.s3_fire_end_go = function* (w, e) {
-    w.look(e.x, e.y - 10, 1.3); w.sfx('water_flow'); w.fx('splash', e.x, e.y); yield .8; yield say('s3_fire_end'); w.set('greedy_fire_done'); w.set('s3_fire_over'); e.hidden = true; e.gone = true; w.sfx('capsule'); if (w.flag('hostile')) { yield say('s3_hand_end'); w.set('greedy_hand_refused'); }
+    w.look(e.x, e.y - 26, 1.15);
+    w.sfx('water_flow');
+    const sluice = w.map.props.find(p => p.name === 'sluice');
+    if (sluice && RW.PROPS.sluice_open) { sluice.name = 'sluice_open'; sluice.d = RW.PROPS.sluice_open; }
+    for (let i = 0; i < 5; i++) {
+      w.fx('splash', e.x + (i - 2) * 24, e.y + 14, { n: 7 });
+      w.fx('smoke', e.x + (i - 2) * 11, e.y - 37, { n: 6 });
+      yield .17;
+    }
+    e.gone = true;
+    const core = w.add({ kind: 's2_deco', art: 'capsule_sea', x: e.x, y: e.y + 6, z: 6 });
+    yield say('s3_fire_end');
+    w.set('greedy_fire_done'); w.set('s3_fire_over'); w.sfx('capsule');
+    let flight = 0;
+    yield () => { flight += RW.DT; core.y -= 78 * RW.DT; core.z += 112 * RW.DT; return flight > 1.1; };
+    core.gone = true;
+    w.camTo = null; if (w.flag('hostile')) { yield say('s3_hand_end'); w.set('greedy_hand_refused'); }
     for (const q of w.ents) if (q.kind === 'barrier' || (q.kind === 'ironbox' && q.fuel)) { q.gone = true; w.unblock(q); } w.drop('bit', e.x, e.y + 10, (RW.ROBOTS.greedy_fire || {}).bits || 150); w.drop('heat_plate', e.x + 10, e.y + 10); w.G.hp = w.G.maxHp; w.toast('동쪽 군항으로 나간다.');
   };
 })(globalThis);

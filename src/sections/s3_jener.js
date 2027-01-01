@@ -23,9 +23,30 @@
     onFix(e, w) { const m = e.mem; m.fix++; m.heat = 0; m.blocks = 0; if (m.fix >= 3) return false; if (m.fix === 1) { w.toast('한쪽 열판을 닫았다. 아직 붉은 눈이 이쪽을 본다.'); R.to(e, 'rest'); } else { w.hazards = []; w.run(function* () { w.look(e.x, e.y - 10, 1.4); yield .5; e.dir = 1; e.face = -PI / 2; yield say('s3_jener_kneel'); m.kneel = true; w.expose(e, 90); }); } return true; },
     onRecover(e) { R.to(e, 'rest'); }, friend(e, w, dt) { if (w.near(e, 90)) R.face(e, w, 4, dt); },
   });
-  X.s3_jener_intro = function* (w) { const e = w.robots('jener')[0]; if (!e || e.aggro || e.repaired || e.broken) return; w.look(e.x, e.y + 30, 1.2); w.sfx('stomp'); yield .6; if (!w.flag('ev_s3_jener')) { w.set('ev_s3_jener'); yield say('s3_jener_intro'); } e.aggro = true; e.t = 0; w.toast('레이저를 맞기 직전에 K. 또는 달아오른 방패를 L로 벗긴다.'); };
+  X.s3_jener_intro = function* (w) { const e = w.robots('jener')[0]; if (!e || e.aggro || e.repaired || e.broken) return; w.look(e.x, e.y + 30, 1.2); w.sfx('stomp'); yield .6; if (!w.flag('ev_s3_jener')) { w.set('ev_s3_jener'); yield say('s3_jener_intro'); if (w.flag('s3_read_telegram')) { const pick = yield* RW.S2.ask(w, '아론', '주머니 안에서 접힌 종이가 만져졌다.', ['전문을 건넨다', '그대로 둔다']); if (!pick) yield say('s3_jener_telegram'); } } e.aggro = true; e.t = 0; w.toast('레이저를 맞기 직전에 K. 또는 달아오른 방패를 L로 벗긴다.'); };
   const over = function* (w) { w.set('s3_jener_over'); w.autosave = true; yield .8; w.sfx('boss_rumble'); w.kick(7); yield { say: [{ who: '', text: '바닥이 뜨겁다. 서쪽 소각로가 저 혼자 울린다.' }] }; };
-  X['fixed:jener'] = function* (w) { yield say('s3_jener_end'); yield* over(w); }; X['broke:jener'] = function* (w) { yield say('s3_jener_broke'); yield* over(w); };
+  X['fixed:jener'] = function* (w, e) {
+    const p = w.player;
+    if (e) {
+      const spots = [[-56, 12], [56, 12], [0, 60]];
+      const spot = spots.find(([dx, dy]) => !w.blocked(e.x + dx, e.y + dy, p.hw, p.hh, true));
+      if (spot && U.dist(e, p) > 128) {
+        const [dx, dy] = spot;
+        yield* w.walk(p, e.x + dx, e.y + dy, 175, 3);
+      }
+      e.dir = 0;
+      p.dir = U.dir4(e.x - p.x, e.y - p.y);
+      w.look((p.x + e.x) / 2, (p.y + e.y) / 2 - 26, 1.15);
+      yield .55;
+    }
+    if (mates(w) && !w.flag('ev_s3_refuse')) {
+      w.set('ev_s3_refuse');
+      yield say('s3_jener_refuse');
+    }
+    yield say('s3_jener_end');
+    w.camTo = null;
+    yield* over(w);
+  }; X['broke:jener'] = function* (w) { yield say('s3_jener_broke'); yield* over(w); };
 
   // ---- 거인기: 붉게 단 관절만 물러진다 ----
   const J = [['어깨', -58, 30], ['왼무릎', -26, 40], ['오른무릎', 26, 40], ['가슴', 0, 34]];

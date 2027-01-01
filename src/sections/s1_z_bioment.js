@@ -7,10 +7,22 @@
   K.define('bioment', { hp: 44, story: true, music: 'greedy_final', noCircle: true, energy: 'bio', talkText: '공구를 내리고, 왜 떠나는지 말한다.',
     parts: [P('shoulder', '왼쪽 어깨', [.3, .3], '이끼가 말라 있다. 빵 바구니를 오른손으로만 들던 까닭이다. 던질 때마다 어깨가 삐걱거린다.'), P('eyes', '눈', [.5, .18], '화난 눈이 아니다. 문이 아니라 나를 보고 있다. 말을 걸면 들을 것 같다.'), P('hand', '큰 손', [.7, .65], '힘을 주지 않으려고 손가락을 다 펴고 있다. 다치게 할 생각이 없다.')],
     init(b) { b.foe.atk = 4; }, gentle(b, w) { b.gen = null; b.wait = null; b.attacks = []; b.mem.push = 0; w.sfx('heal'); w.G.hp = Math.ceil(w.G.maxHp * .5); b.mem.soft = true; B.say(b, '아이고, 다쳤니. …숨 좀 돌리렴. 급할 것 없잖니.', '바이오먼트', 2.6); },
-    *talk(b, w) { const m = b.mem, n = Math.min(4, m.said || 0); m.said = n + 1; b.me.pose = 'look'; B.say(b, SAY[n][1], SAY[n][0]); yield 'ok'; B.say(b, BACK[n], '바이오먼트'); yield 'ok'; b.line = null; b.me.pose = 'idle'; if (n >= 4) B.finishTo(b, w, 'truce'); },
+    *talk(b, w) { const m = b.mem, n = Math.min(4, m.said || 0); m.said = n + 1; b.me.pose = 'look'; B.pose(b, n >= 3 ? 'bow' : n >= 1 ? 'unsure' : 'idle'); B.say(b, SAY[n][1], SAY[n][0]); yield 'ok'; B.say(b, BACK[n], '바이오먼트'); yield 'ok'; b.line = null; b.me.pose = 'idle'; if (n >= 4) B.finishTo(b, w, 'truce'); },
     onStrike(b, w, p) { b.mem.struck = true; return p.id === 'shoulder' ? { text: '마른 이끼가 부스러졌다. 바이오먼트는 막지 않았다.' } : null; },
     *turn(b, w) {
-      const n = b.turn, soft = b.mem.soft ? 1.25 : 1, bread = (k, o = {}) => T.shots(b, w, k, Object.assign({ gap: .3, speed: 1.5, atk: { kind: 'bread', r: 12, warnT: .5 * soft, sfx: 'throw' } }, o));
+      const n = b.turn, soft = b.mem.soft ? 1.25 : 1, f = b.foe;
+      function* bread(count, { gap = .3, fan = 0 } = {}) {
+        const shots = [], origin = { x: f.x + .17, d: f.d - .04 };
+        for (let i = 0; i < count; i++) {
+          B.pose(b, 'warn');
+          shots.push(K.shot(b, w, {
+            from: origin, speed: 1.5, ang: (i - (count - 1) / 2) * fan,
+            atk: { kind: 'bread', r: 12, warnT: .5 * soft, sfx: 'throw', fromHand: true, onLive: () => B.pose(b, 'attack', .18) }
+          }));
+          if (gap) yield gap;
+        }
+        yield K.until(...shots); B.pose(b, 'idle');
+      }
       if (n === 1) { yield* bread(3); return; }
       if (n % 3 === 2) { for (let i = 0; i < 3; i++) { K.line(b, w, { warn: .8 * soft, wide: 26, atk: { kind: 'root', sfx: 'rubble' } }); yield .55; } yield K.until(...b.attacks); yield* bread(3, { gap: 0, fan: .45 }); return; }
       if (n % 3 === 0) { yield* T.drops(b, w, 3, { gap: .5, warn: .95 * soft, atk: { r: 40, kind: 'bread_big', sfx: 'slam', shakeBy: 4 } }); yield* T.wave(b, w, { atk: { kind: 'leaf_ring' } }); return; }

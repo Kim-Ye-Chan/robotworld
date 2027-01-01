@@ -164,7 +164,7 @@
       if (!m.calm) { e.aggro = true; this.combatT = 5; }
       const cx = e.x - Math.cos(ang) * 8, cy = e.y - 16 - e.z;
       if (r.block) { this.sfx('clang'); this.fx('spark', cx, cy, { n: 5 }); this.stop(.04); this.player.kx = -Math.cos(ang) * 130; this.player.ky = -Math.sin(ang) * 130; return true; }
-      if (r.dmg > 0) { r.dmg = Math.max(1, r.dmg - (e.exposed > 0 ? 0 : e.def || 0)); e.hp = Math.max(0, e.hp - r.dmg); this.pop(r.dmg, e.x, e.y - 40 - e.z, '#ffe9a8'); }
+      if (r.dmg > 0) { r.dmg = Math.max(1, r.dmg - (e.exposed > 0 ? 0 : e.def || 0)); e.hp = Math.max(0, e.hp - r.dmg); this.pop(r.pop ?? r.dmg, e.x, e.y - 40 - e.z, '#ffe9a8'); }
       e.flash = .12; const k = (o.knock ?? 150) / (e.mass || 1); if (!r.still) { e.kx = Math.cos(ang) * k; e.ky = Math.sin(ang) * k; }
       this.sfx(r.sfx || (m.soil ? 'hit_soft' : 'hit')); this.fx(m.soil ? 'dirt' : 'spark', cx, cy, { n: 9 }); this.stop(e.hp <= 0 ? .13 : .065); this.kick(e.hp <= 0 ? 6 : 2.5);
       if (e.hp <= 0) this.breakRobot(e); else if (r.expose) this.expose(e, r.expose);
@@ -177,18 +177,20 @@
       if (m.soil) { this.fx('dirt', e.x, e.y - 8, { n: 22 }); this.sfx('clod_break'); if (this.rng() < .45) this.drop('bit', e.x, e.y, 1 + Math.floor(this.rng() * 3)); this.remove(e); if (m.onBroken) m.onBroken(e, this); return; }
       const d = RW.ROBOTS[e.id] || {}; e.broken = true; e.aggro = false; e.exposed = 0; e.act = 'broken'; e.brokeAt = this.time; if (this.player.fixing === e) this.player.fixing = null;
       const up = S.onBreak(this.G, e.key); this.sfx('robot_break'); this.fx('explode', e.x, e.y - 16);
-      this.drop('bit', e.x, e.y, d.bits ?? 10); for (const id of d.drops || []) if (RW.ITEMS[id]) this.drop(id, e.x, e.y);
+      const manual = ['secon', 'terby', 'toyrup', 'dicker'].includes(e.id);
+      this.drop('bit', e.x, e.y, d.bits ?? 10).manual = manual;
+      for (const id of d.drops || []) if (RW.ITEMS[id]) this.drop(id, e.x, e.y).manual = manual;
       if (up) this.toast(`LV ${this.G.lv} · 최대 생명력 ${this.G.maxHp}`);
       if (m.onBroken) m.onBroken(e, this); this.after('broke', e);
     }
-    repairRobot(e) {
+    repairRobot(e, { mending = false } = {}) {
       const m = RW.Robots.get(e.id); this.dropHazards(e);
       Object.assign(e, { repaired: true, aggro: false, exposed: 0, fix: 1, fixing: false, act: null, stun: 0, hp: e.maxHp, state: 'idle', t: 0 }); this.player.fixing = null;
-      this.set('repaired_' + e.key); this.set('broke_' + e.key, false); this.sfx('repair_done'); this.fx('repaired', e.x, e.y - 20); this.stop(.1); const d = RW.ROBOTS[e.id] || {}; this.drop('bit', e.x, e.y + 6, d.bits ?? 10); const got = (d.drops || []).find(i => RW.ITEMS[i] && RW.ITEMS[i].kind !== 'weapon'); if (got) this.drop(got, e.x, e.y);
-      if (m.initRepaired) m.initRepaired(e, this); if (m.onRepaired) m.onRepaired(e, this); this.after('fixed', e);
+      this.set('repaired_' + e.key); this.set('broke_' + e.key, false); this.sfx('repair_done'); this.fx('repaired', e.x, e.y - 20); this.stop(.1); if (!mending) { const d = RW.ROBOTS[e.id] || {}; this.drop('bit', e.x, e.y + 6, d.bits ?? 10); const got = (d.drops || []).find(i => RW.ITEMS[i] && RW.ITEMS[i].kind !== 'weapon'); if (got) this.drop(got, e.x, e.y); }
+      if (m.initRepaired) m.initRepaired(e, this); if (m.onRepaired) m.onRepaired(e, this); if (mending) this.autosave = true; else this.after('fixed', e);
     }
     // 잔해를 되살린다. mended_가 남아 '처음부터 고친 로봇'과 구별된다
-    mend(e) { if (!e.broken) return false; e.broken = false; this.repairRobot(e); this.set('mended_' + e.key); return true; }
+    mend(e) { if (!e.broken) return false; e.broken = false; this.set('mended_' + e.key); this.repairRobot(e, { mending: true }); return true; }
     // 고치거나 부순 직후의 장면: Scripts['fixed:<id>'] 또는 대사 <id>_fixed / <id>_broke
     after(what, e) {
       const s = RW.Scripts[what + ':' + e.id], id = e.id + '_' + what;
@@ -206,9 +208,9 @@
       this.nextLine();
     }
     nextLine() {
-      const d = this.dialogue; let l;
+      const d = this.dialogue; if (d) { d.choiceAge = 0; d.choiceMoved = false; } let l;
       do { l = d.lines[++d.i]; } while (l && !this.test(l.if));
-      if (!l) { this.dialogue = null; this.player.buf = {}; if (d.done) d.done(); return; }
+      if (!l) { this.dialogue = null; if (d.id === 'secon_fixed') this.temp.seconFixDialogueEnd = this.time; this.player.buf = {}; if (d.done) d.done(); return; }
       if (l.set) this.applySet(l.set);
       if (l.goto && !l.text) { this.jump(l.goto); return; }
       d.line = l; d.who = l.who || ''; d.text = l.text || ''; d.t = 0; d.sel = 0; d.choices = l.choices ? l.choices.filter(c => this.test(c.if)) : null; d.img = l.img || d.img;
@@ -221,11 +223,11 @@
       if (now !== was && now <= d.text.length && now % 3 === 0) this.sfx('talk', { who: d.who });
       const ok = pr.includes('act') || pr.includes('space') || pr.includes('attack');
       if (d.choices && this.lineDone) {
-        const n = d.choices.length;
-        if (pr.includes('up') || pr.includes('left')) { d.sel = (d.sel + n - 1) % n; this.sfx('ui_move'); }
-        if (pr.includes('down') || pr.includes('right')) { d.sel = (d.sel + 1) % n; this.sfx('ui_move'); }
+        const n = d.choices.length; d.choiceAge = (d.choiceAge || 0) + DT;
+        if (pr.includes('up') || pr.includes('left')) { d.sel = (d.sel + n - 1) % n; d.choiceMoved = true; this.sfx('ui_move'); }
+        if (pr.includes('down') || pr.includes('right')) { d.sel = (d.sel + 1) % n; d.choiceMoved = true; this.sfx('ui_move'); }
         for (let i = 0; i < n; i++) if (pr.includes('choice' + (i + 1))) { d.sel = i; this.choose(); return; }
-        if (ok) this.choose(); return;
+        if (ok && (d.choiceMoved || d.choiceAge >= .4)) this.choose(); return;
       }
       if (pr.includes('cancel')) { while (this.dialogue === d && !d.choices) this.nextLine(); if (this.dialogue === d) d.t = 99; return; } // 선택지까지 건너뛰기
       if (ok) { if (!this.lineDone) d.t = 99; else { this.sfx('ui_ok'); this.nextLine(); } }

@@ -5,7 +5,7 @@
   class BattleUI {
     constructor(root) {
       if (!document.getElementById('bt-css')) { const s = el('style'); s.id = 'bt-css'; s.textContent = T.CSS; document.head.append(s); } const r = this.r = el('div', 'hide'), dlg = root.querySelector('#dlg'); r.id = 'bt'; this.k = {}; this.c = {}; if (dlg) root.insertBefore(r, dlg); else root.append(r);
-      const add = (n, c, h) => { const e = el('div', c, h); r.append(e); this.k[n] = e; }; add('foe', 'foe', '<div class="n"></div><div class="bar"><b></b><i></i></div><div class="kn"></div>'); add('me', 'me', '<span>아론</span><div class="bar"><b></b><i></i></div><span class="v"></span><span class="c"></span>'); add('nm', 'nm'); add('ln', 'ln hide'); add('tag', 'tag hide'); add('aim', 'aim hide', '<canvas width="330" height="34"></canvas><div></div>'); add('rp', 'rp hide'); add('hp', 'hp hide'); add('bx', 'bx', '<div class="tray"></div><span class="ar l">◀</span><span class="ar r">▶</span><div class="ds"></div>');
+      const add = (n, c, h) => { const e = el('div', c, h); r.append(e); this.k[n] = e; }; add('foe', 'foe', '<div class="n"></div><div class="bar"><b></b><i></i></div><div class="kn"></div><div class="c"></div>'); add('me', 'me', '<span>아론</span><div class="bar"><b></b><i></i></div><span class="v"></span><span class="c"></span>'); add('nm', 'nm'); add('ln', 'ln hide'); add('tag', 'tag hide'); add('aim', 'aim hide', '<canvas width="330" height="34"></canvas><div></div>'); add('rp', 'rp hide'); add('hp', 'hp hide'); add('bx', 'bx', '<div class="tray"></div><span class="ar l">◀</span><span class="ar r">▶</span><div class="ds"></div>');
     }
     once(k, v, f) { if (this.c[k] !== v) { this.c[k] = v; f(); } }
     hide() { this.on = null; show(this.r, false); this.c = {}; this.k.bx.classList.remove('up'); this.k.nm.classList.remove('on'); }
@@ -13,10 +13,11 @@
       const B = w && w.mode === 'battle' && w.battle, V = RW.BattleView, k = this.k; if (!B) { if (this.on) this.hide(); return; } if (this.on !== B) { this.hide(); this.on = B; } show(this.r, true);
       const f = B.foe, ph = B.phase, G = w.G, talk = !!w.dialogue, quiet = talk || /intro|outro|repair|break|down/.test(ph), wide = (e, r) => { for (const q of e.querySelectorAll('.bar>*')) q.style.width = U.clamp(r, 0, 1) * 100 + '%'; }; k.me.style.opacity = quiet ? 0 : 1; k.foe.style.opacity = quiet || ph === 'enemy' ? 0 : 1;
       const name = f.name || (RW.ROBOTS[f.id] || {}).name || f.id; if (ph === 'intro' && B.t > (B.short ? .34 : .56)) this.once('nm', 1, () => { k.nm.textContent = name; k.nm.classList.add('on'); });
-      this.once('hp', G.hp + '/' + G.maxHp, () => { wide(k.me, G.hp / G.maxHp); k.me.querySelector('.v').textContent = `${Math.max(0, G.hp)}/${G.maxHp}`; }); this.once('stt', [B.cover, B.shield, B.slow].join(), () => { k.me.querySelector('.c').textContent = [B.cover > 0 && '몸을 숨김', B.shield > 0 && '어시드가 막음', B.slow > 0 && '느려짐'].filter(Boolean).join(' · '); });
+      this.once('hp', G.hp + '/' + G.maxHp, () => { wide(k.me, G.hp / G.maxHp); k.me.querySelector('.v').textContent = `${Math.max(0, G.hp)}/${G.maxHp}`; }); this.once('stt', [B.cover, B.shield].join(), () => { k.me.querySelector('.c').textContent = [B.cover > 0 && '몸을 숨김', B.shield > 0 && '어시드가 막음'].filter(Boolean).join(' · '); });
+      this.once('foeState', B.slow > 0, () => { k.foe.querySelector('.c').textContent = B.slow > 0 ? '느려짐' : ''; });
       const parts = (B.parts || []).filter(p => !p.gone); this.once('foe', [name, f.hp, f.hpMax].join(), () => { k.foe.querySelector('.n').textContent = name; wide(k.foe, f.hp / f.hpMax); }); this.once('kn', parts.map(p => p.id + p.known + p.open).join(), () => { k.foe.querySelector('.kn').innerHTML = parts.map(p => `<u class="${p.open ? 'o' : p.known ? p.fault ? 'f' : 'k' : ''}"></u>`).join(''); });
       this.box(w, B, ph === 'menu' && !talk); this.line(B, ph, talk); this.tag(B, V, ph, talk); this.aim(B, ph); this.repair(B, ph);
-      const h = ph === 'enemy' && B.turn === 1 && !B.line ? K('W') + K('A') + K('S') + K('D') + '움직이기 &nbsp; ' + K('Space') + '뛰기 &nbsp; ' + K('K') + '막기' : ''; this.once('hint', h, () => { k.hp.innerHTML = h && `<span>${h}</span>`; show(k.hp, !!h); });
+      const h = ph === 'enemy' && B.foe.id === 'dinosor' && B.watch != null ? '움직이지 않으면 다가온다' : ph === 'enemy' && B.turn === 1 && !B.line ? K('W') + K('A') + K('S') + K('D') + '움직이기 &nbsp; ' + K('Space') + '뛰기 &nbsp; ' + K('K') + '막기' : ''; this.once('hint', h, () => { k.hp.innerHTML = h && `<span>${h}</span>`; show(k.hp, !!h); });
     }
     // 한 줄짜리 공구상자. 고른 칸의 이름과 설명만 아래 한 줄에 보인다. 여섯 칸이 넘으면 옆으로 넘긴다
     box(w, B, on) {
@@ -35,7 +36,7 @@
     }
     repair(B, ph) {
       const r = ph === 'repair' && B.repair, e = this.k.rp; show(e, !!r); if (!r) return; const n = r.need, ar = { up: '↑', down: '↓', left: '←', right: '→' }, hit = (k, t) => `<kbd class="hit">${k}</kbd>${t}`; let ky;
-      if (n.kind === 'turn') { const ring = n.dir === 'left' ? ['up', 'left', 'down', 'right'] : ['up', 'right', 'down', 'left'], nx = r.at === null || r.at === undefined ? 0 : (r.at + 1) % 4; ky = ring.map((d, i) => i === nx ? hit(ar[d], '') : K(ar[d])).join('') + '차례로 돌린다'; } else ky = n.kind === 'push' ? hit(ar[n.dir] || '↑', '누르고 있기') : n.kind === 'pull' ? hit(ar[n.dir] || '↓', '거듭 당기기') : n.kind === 'hold' ? hit('E', '누르고 있기') : hit('E', '빈 곳에 왔을 때');
+      if (n.kind === 'turn') { const ring = n.dir === 'left' ? ['up', 'left', 'down', 'right'] : ['up', 'right', 'down', 'left'], nx = r.at === null || r.at === undefined ? 0 : (r.at + 1) % 4; ky = ring.map((d, i) => i === nx ? hit(ar[d], '') : K(ar[d])).join('') + '차례로 돌린다'; } else ky = n.kind === 'push' ? hit(ar[n.dir] || '↑', '누르고 있기') + (RW.LITE ? ' · ' + K('E') + '를 길게 눌러도 된다' : '') : n.kind === 'pull' ? (hit(ar[n.dir] || '↓', '거듭 당기기') + ' · ' + K('E') + '를 길게 눌러도 된다') : n.kind === 'hold' ? hit('E', '누르고 있기') : hit('E', '빈 곳에 왔을 때');
       this.once('rp', r.step + r.text + ky, () => { e.innerHTML = `<div class="st">${Array.from({ length: r.steps }, (_, i) => `<u><i style="width:${i < r.step ? 100 : 0}%"></i></u>`).join('')}</div>${esc(r.text)}<div class="ky">${ky}</div>`; }); const u = e.querySelectorAll('.st i')[r.step]; if (u) u.style.width = (n.kind === 'time' ? 0 : U.clamp(r.prog, 0, 1)) * 100 + '%';
     }
   }

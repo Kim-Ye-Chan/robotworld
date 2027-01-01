@@ -6,8 +6,8 @@
   const PIECES = ['용수철', '질긴 줄', '받침쇠'], ARM = 10, HEAD = 4;
 
   X.greedy_enter = function* (w) {
-    if (w.flag('greedy_earth_done')) return; const e = w.robots('greedy_earth')[0], p = w.player; w.sfx('boss_rumble'); w.kick(6); yield* w.walk(p, 8 * 32, 11 * 32, 110, 3); p.dir = 3; e.mem.rise = w.time; w.look(e.x, e.y + 20, 1.05); w.kick(9); w.fx('dirt', e.x, e.y, { n: 40 }); yield 1.2;
-    yield { say: 'greedy_intro' }; yield* fight(w, e);
+    if (w.flag('greedy_earth_done')) return; const e = w.robots('greedy_earth')[0], p = w.player; w.sfx('boss_rumble'); w.kick(6); yield* w.walk(p, 8 * 32, 11 * 32, 110, 3); p.dir = 3; e.mem.rise = w.time; w.look(e.x, e.y - 82, .95); w.kick(9); w.fx('dirt', e.x, e.y, { n: 40 }); yield 1.2;
+    w.temp.dialogueBottom = true; yield { say: 'greedy_intro' }; w.temp.dialogueBottom = false; yield* fight(w, e);
   };
   // 져도 다다른 단계부터 다시 한다. 부순 팔은 도로 붙지 않는다
   X.greedy_retry = function* (w) { const e = w.robots('greedy_earth')[0]; if (!e) return; w.G.flags.ev_greedy_lost = (w.G.flags.ev_greedy_lost || 0) + 1; yield { say: 'greedy_lose' }; w.player.x = 6 * 32; w.player.y = 11 * 32; yield* fight(w, e); };
@@ -47,8 +47,8 @@
       const fist = function* (warn, wd) { f.pose = 'raise'; w.sfx('boss_rumble'); const a = K.drop(b, w, { atk: { kind: 'fist', w: wd || .6, warnT: warn, sfx: 'boss_slam', shakeBy: 10, dmg, onLive: q => { f.pose = 'slam'; m.fx = q.x; B.fx(b, w, 'dirt', { x: q.x, d: .15, n: 24 }); } } }); yield () => a.done; K.wave(b, w, { speed: 1.35, atk: { kind: 'quake', x: 0, warnT: .22, dmg: dmg - 2, silent: true } }); yield K.until(...b.attacks); };
       const spikes = function* (n) { f.pose = 'quake'; w.sfx('boss_rumble'); for (let i = 0; i < n; i++) { K.drop(b, w, { atk: { kind: 'spike', w: .32, warnT: .68, sfx: 'erupt', shakeBy: 3, dmg: dmg - 1 } }); yield .46; } yield K.until(...b.attacks); };
       if (m.stage === 1) {
-        if (m.stuck) { m.stuck = false; f.pose = 'raise'; w.sfx('rubble'); w.kick(5); yield .5; } if (b.turn % 3 === 0) yield* spikes(3); else if (b.turn > 1) yield* fist(.95, .56); yield .2; yield* fist(1.1);
-        m.stuck = true; f.pose = 'stuck'; w.sfx('clunk'); yield .4; if (!w.flag('ev_greedy_arm')) { w.set('ev_greedy_arm'); yield* B.talk(w, 'greedy_arm'); if (w.flag('repaired_spanner')) { w.sfx('throw'); yield* B.talk(w, 'greedy_bind'); m.bind = true; } } else if (!m.spoke) { m.spoke = true; const l = B.lines(w, 'greedy_earth', 'exposed')[0]; if (l) B.say(b, l.text, l.who, 2.2); } return;
+        if (m.stuck) { m.stuck = false; m.supportReleased = true; m.bind = false; f.pose = 'raise'; w.sfx('rubble'); w.kick(5); yield .5; } if (b.turn % 3 === 0) yield* spikes(3); else if (b.turn > 1) yield* fist(.95, .56); yield .2; yield* fist(1.1);
+        m.stuck = true; f.pose = 'stuck'; w.sfx('clunk'); yield .4; if (!w.flag('ev_greedy_arm')) { w.set('ev_greedy_arm'); yield* B.talk(w, 'greedy_arm'); if (w.flag('repaired_spanner')) { m.supportAt = w.time; w.sfx('throw'); yield .45; m.bind = true; yield* B.talk(w, 'greedy_bind'); m.supportLeaving = w.time; } } else if (!m.spoke) { m.spoke = true; const l = B.lines(w, 'greedy_earth', 'exposed')[0]; if (l) B.say(b, l.text, l.who, 2.2); } return;
       }
       if (m.stage === 2) { // 남은 팔로 부서진 팔을 던진다. 부서진 자리에 조각이 구른다. 피하다가 밟으면 줍는다
         for (let i = 0; i < 3; i++) { f.pose = 'throw'; w.sfx('boss_throw'); const x = U.clamp(b.me.x + (i === 1 ? (b.me.x > 0 ? -.35 : .35) : 0), -.85, .85); const a = K.drop(b, w, { fixed: true, atk: { kind: 'arm_throw', x, w: .46, warnT: .9 - Math.min(.15, b.turn * .03), sfx: 'boss_slam', shakeBy: 7, dmg, onEnd: q => { if (m.stage === 2 && m.pieces + m.loot.length < 3) m.loot.push({ x: U.clamp(q.x, -.8, .8), d: .15, name: PIECES[m.pieces + m.loot.length] }); } } }); yield .7; void a; } yield K.until(...b.attacks); f.pose = 'idle'; let t = 0; yield dt => { t += dt; return t > 1 || !m.loot.length; }; return;
@@ -73,7 +73,7 @@
   });
 
   function* armBroken(b, w) {
-    const m = b.mem, f = b.foe; m.stuck = false; B.part(b, 'fist').gone = true; f.hp = 6 + HEAD; f.pose = 'hurt'; w.kick(12); w.stop(.16); w.sfx('robot_break'); B.fx(b, w, 'rockhit', { part: 'fist', n: 40 }); yield .7; enter(b, w, 2); f.pose = 'rip'; yield* B.talk(w, 'greedy_throw'); f.pose = 'throw'; w.sfx('boss_throw'); yield .5;
+    const m = b.mem, f = b.foe; m.stuck = false; m.bind = false; B.part(b, 'fist').gone = true; f.hp = 6 + HEAD; f.pose = 'hurt'; w.kick(12); w.stop(.16); w.sfx('robot_break'); B.fx(b, w, 'rockhit', { part: 'fist', n: 40 }); yield .7; enter(b, w, 2); f.pose = 'rip'; yield* B.talk(w, 'greedy_throw'); f.pose = 'throw'; m.firstThrow = { t: w.time, x: b.me.x, d: b.me.d }; w.sfx('boss_throw'); yield .5; m.firstThrow = null;
     w.kick(9); w.stop(.1); if (b.acid) { b.acid.pose = 'shield'; b.acid.poseT = 1; w.sfx('shield'); B.fx(b, w, 'parry', { on: 'me' }); yield .9; b.acid.pose = 'down'; b.acid.poseT = 0; b.acid.ready = false; b.acid.cd = 99; b.acid.hurt = true; piece(b, w); } else { w.sfx('boss_slam'); b.me.pose = 'hit'; yield .4; b.me.pose = 'idle'; }
     f.pose = 'idle'; B.say(b, '팔이 부서진 자리에 뭔가 굴러다닌다. 조각이 셋이면 무언가 만들 수 있겠다.'); yield 'ok'; b.line = null;
   }
@@ -89,7 +89,13 @@
   function* ending(w, e) {
     e.rowAnim = 'fall'; e.aggro = false; e.fallAt = w.time; for (let i = 0; i < 7; i++) { w.kick(8); w.sfx('rubble'); w.fx('dirt', e.x + (w.rng() - .5) * 110, e.y - w.rng() * 90, { n: 16 }); yield .2; } w.look(e.x, e.y - 30, 1.35); const c = w.add({ kind: 'capsule', x: e.x - 10, y: e.y - 4, z: 40 }); w.sfx('capsule'); yield .8; yield { say: 'greedy_end' };
     w.set('greedy_earth_done'); w.set('ev_greedy_stage', false); w.set('ev_greedy_lost', false); c.fly = true; for (let i = 0; i < 2; i++) { yield .5; w.sfx('bonk'); w.kick(3); } yield .7; c.gone = true; w.camTo = null;
-    if (w.acid) { const A = w.acid, p = w.player; A.form = 'hurt'; A.x = p.x + 30; A.y = p.y - 6; yield* w.walk(p, A.x - 26, A.y + 6, 110, 4); p.dir = 3; w.look(A.x, A.y - 6, 1.6); for (let i = 0; i < 5; i++) { w.sfx('repair_tick', { pitch: .8 + i * .15 }); w.fx('spark', A.x, A.y - 12, { n: 4 }); yield .25; } w.sfx('repair_done'); A.form = 'walk'; A.trail = []; yield { say: 'greedy_after_acid' }; } else yield { say: 'greedy_after_alone' };
+    if (w.acid) { const A = w.acid, p = w.player; A.form = 'hurt'; A.sceneTilt = -.85; A.x = p.x + 30; A.y = p.y - 6; yield* w.walk(p, A.x - 26, A.y + 6, 110, 4); p.dir = 3; w.look(A.x, A.y - 16, 1.6);
+      A.sceneBolt = 0; yield { say: 'greedy_acid_bolt' };
+      p.sceneRepair = true;
+      for (let i = 0; i < 5; i++) {
+        A.sceneBolt = (i + 1) / 5; w.sfx('repair_tick', { pitch: .8 + i * .15 }); w.fx('spark', A.x + 8, A.y - 11, { n: 4 }); yield .25;
+      }
+      p.sceneRepair = false; delete A.sceneBolt; w.sfx('repair_done'); A.form = 'walk'; A.sceneTilt = 0; A.trail = []; yield { say: 'greedy_after_acid' }; } else yield { say: 'greedy_after_alone' };
     w.sfx('skitter'); yield { say: 'antbee_hint' };
     w.drop('bit', e.x, e.y + 20, (RW.ROBOTS.greedy_earth || {}).bits || 60); w.drop('arm_spring', e.x + 20, e.y + 24); for (const q of w.ents) if (q.kind === 'barrier') { w.fx('dirt', q.x, q.y - 30, { n: 30 }); q.gone = true; w.unblock(q); } w.sfx('rubble'); w.kick(8); e.done = true; w.emit({ music: 'tunnel_rest' });
   }

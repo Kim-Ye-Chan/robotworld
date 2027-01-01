@@ -5,21 +5,53 @@
   const dive = function* (b, w, n, part, need, o = {}) { const f = b.foe; for (let i = 0; i < n; i++) { let t = 0; f.pose = 'climb'; yield dt => { t += dt; f.z = Math.min(1, t * 2.5); return t > .4; }; const a = K.drop(b, w, { warn: o.warn || .8, atk: { r: o.r || 30, kind: 'dive', sfx: 'wind', shakeBy: 4 } }); yield () => { f.x = a.x; f.d = a.d; return a.done; }; f.z = 0; f.pose = 'land'; if (!a.hurt && tell(b, w, part, need)) return true; yield .3; } yield* K.home(b, w); return false; };
   // 패론: 내려앉을 데가 없다. 내리꽂히는 것을 세 번 비키면 졸음이 이긴다
   D('parron', { hp: 26,
+    place: [{ id: 'roost', re: /s4_perch|perch_pole/, r: 250, label: '줄 쪽으로 비키기',
+      desc: '졸기 시작한 패론이 앉을 자리를 비켜 준다.', *use(b, w, place) {
+        const at = G.at(b, place.at.x, place.at.y);
+        const perch = { x: U.clamp(at.x, -.86, .86), d: U.clamp(at.d, .16, 1.16) };
+        b.mem.roost = perch;
+        const side = b.me.x < perch.x ? -1 : 1;
+        b.me.pose = 'step';
+        let elapsed = 0;
+        yield dt => {
+          elapsed += dt;
+          G.slide(b, w, b.me, side * dt * .46, 0);
+          return elapsed >= .45;
+        };
+        b.me.pose = 'idle'; B.say(b, '줄이 흔들렸다. 패론이 그쪽으로 내려온다.', '', 2);
+      } }],
     parts: [P('gear', '착지 장치', [.5, .88], '한쪽이 부러졌다. 열이틀째 앉지 못했다. 계속 헛치게 하면 졸음을 못 이길 것이다.', { vague: '다리', fault: true, openText: '꾸벅, 하고 내려앉았다. 부러진 다리가 보인다.' }), P('wing', '날개', [.2, .4], '끝이 떨린다. 힘든 것이지 화난 것이 아니다.'), P('eye', '눈', [.55, .2], '반쯤 감겨 있다가 화들짝 뜬다.')],
-    *turn(b, w) { if (yield* dive(b, w, 2 + (b.turn > 1), 'gear', 3)) return; yield* T.cone(b, w, { arc: 1.1, r: 140, atk: { kind: 'wind', sfx: 'wind' } }); },
-    repair: [{ kind: 'hold', sec: 1.4, text: '깨지 않게 몸을 받친다.' }, { kind: 'push', dir: 'up', sec: 1.1, text: '접힌 다리를 밀어 편다.' }, { kind: 'turn', dir: 'right', n: 7, text: '부러진 자리에 나사를 새로 박는다.' }] });
+    *turn(b, w) {
+      if (b.mem.roost) {
+        const perch = b.mem.roost, f = b.foe;
+        const from = { x: f.x, d: f.d, z: Math.max(f.z, .67) };
+        b.mem.roost = null; f.pose = 'climb';
+        let elapsed = 0;
+        yield dt => {
+          elapsed += dt;
+          const t = U.clamp(elapsed / .85, 0, 1);
+          f.x = from.x + (perch.x - from.x) * t;
+          f.d = from.d + (perch.d - from.d) * t;
+          f.z = from.z * (1 - t) + .18 * Math.sin(t * Math.PI);
+          if (t > .72) f.pose = 'land';
+          return t === 1;
+        };
+        f.z = 0; w.sfx('land'); if (tell(b, w, 'gear', 1)) return;
+      }
+      if (yield* dive(b, w, 2 + (b.turn > 1), 'gear', 3)) return; yield* T.cone(b, w, { arc: 1.1, r: 140, atk: { kind: 'wind', sfx: 'wind' } }); },
+    repair: [{ kind: 'hold', sec: 1.4, text: '깨지 않게 몸을 받친다.' }, { kind: 'push', art: 'leg', dir: 'up', sec: 1.1, text: '접힌 다리를 밀어 편다.' }, { kind: 'turn', dir: 'right', n: 7, text: '부러진 자리에 나사를 새로 박는다.' }] });
   // 체이플랜: 바람은 앞뒤로만 분다. 옆으로 돌아 꼬리 핀을 친다
   D('chaiplan', { hp: 28, spin: .7,
     parts: [P('pin', '꼬리의 핀', [.12, .5], '하나가 안 빠졌다. 옆에는 바람이 없다. 바람이 부는 동안 옆으로 돌아 쳐 보자(J).', { vague: '꼬리 쪽', fault: true, openText: '핀이 튀어나왔다! 프로펠러가 멎었다.' }), P('prop', '프로펠러', [.85, .4], '겁이 나면 돌린다. 지금은 아주 세게 돈다.'), P('wheel', '바퀴', [.5, .9], '활주로에 자국이 없다. 한 번도 못 달려 봤다.')],
     onMove(b, w) { const m = b.mem; if (m.gust && b.side === 'front' && b.me.z <= 0) { const a = b.foe.face; G.slide(b, w, b.me, Math.cos(a) * 70 * RW.DT / (G.W / 2), -Math.sin(a) * 70 * RW.DT / G.H); } }, onSwing(b, w) { if (b.mem.gust && b.side !== 'front' && G.dist(b.me, b.foe) < 92) { w.sfx('clang'); tell(b, w, 'pin', 2); } },
     *turn(b, w) { b.mem.gust = true; w.sfx('wind'); for (let i = 0; i < 3; i++) yield* T.cone(b, w, { ang: b.foe.face, arc: .9, r: 170, warn: .7, atk: { kind: 'wind' } }); if (b.turn > 1) yield* T.shots(b, w, 4, { fan: .4, speed: 2, atk: { kind: 'debris' } }); yield 1; b.mem.gust = false; },
-    repair: [{ kind: 'pull', dir: 'left', n: 7, text: '녹슨 핀을 뽑는다.' }, { kind: 'push', dir: 'up', sec: 1.3, text: '반만 펴진 날개를 마저 편다.' }] });
+    repair: [{ kind: 'pull', art: 'pin_rust', socket: true, work: [370, 201], dir: 'left', n: 7, text: '녹슨 핀을 뽑는다.' }, { kind: 'push', work: [440, 173], dir: 'up', sec: 1.3, text: '반만 펴진 날개를 마저 편다.' }] });
   // 체이카: 뒤로만 온다. 세 번 이어 달리고 나면 시동이 꺼진다. 그때 친다
   D('chaicar', { hp: 28,
     parts: [P('gearbox', '변속기', [.45, .75], '후진에 걸려 빠지지 않는다. 뒤를 못 보니 부딪히게 하거나, 멈춘 틈에 쳐 보자(J).', { vague: '배 밑', fault: true, openText: '시동이 꺼졌다! 변속기 덮개가 열렸다.' }), P('horn', '경고음', [.8, .4], '삐, 삐, 삐. 비켜 달라는 뜻이다.'), P('mirror', '뒷거울', [.25, .3], '깨져 있다. 그러니 뒤를 못 보지.')],
     onSwing(b, w) { if (b.mem.stall && G.dist(b.me, b.foe) < 80) { w.sfx('clang'); tell(b, w, 'gearbox', 2); } },
-    *turn(b, w) { for (let i = 0; i < 3; i++) { w.sfx('alarm', { vol: .4 }); const a = yield* T.charge(b, w, { speed: 2 + i * .25, warn: .5, back: 0 }); if (a.crash && tell(b, w, 'gearbox', 1)) return; b.foe.x = U.clamp(b.foe.x, -1, 1); b.foe.d = U.clamp(b.foe.d, 0, 1.3); } b.mem.stall = true; b.foe.lock = true; w.sfx('power_down'); B.pose(b, 'stuck', 1.6); yield 1.6; b.mem.stall = false; b.foe.lock = false; yield* K.home(b, w); },
-    repair: [{ kind: 'push', dir: 'left', sec: 1, text: '기어 막대를 밀어 뺀다.' }, { kind: 'time', speed: 1.4, text: '맞물리는 순간에 넣는다.' }, { kind: 'turn', dir: 'right', n: 7, text: '덮개를 조인다.' }] });
+    *turn(b, w) { for (let i = 0; i < 3; i++) { w.sfx('alarm', { vol: .4 }); b.foe.reversing = true; const a = yield* T.charge(b, w, { speed: 2 + i * .25, warn: .5, back: 0 }); b.foe.reversing = false; if (a.crash && tell(b, w, 'gearbox', 1)) return; b.foe.x = U.clamp(b.foe.x, -1, 1); b.foe.d = U.clamp(b.foe.d, 0, 1.3); } b.mem.stall = true; b.foe.lock = true; w.sfx('power_down'); B.pose(b, 'stuck', 1.6); yield 1.6; b.mem.stall = false; b.foe.lock = false; yield* K.home(b, w); },
+    repair: [{ kind: 'push', dir: 'left', sec: 1, text: 'R에 걸린 기어 막대를 왼쪽으로 밀어 뺀다.' }, { kind: 'time', speed: 1.4, text: '톱니가 맞물리는 순간 1단에 넣는다.' }, { kind: 'turn', dir: 'right', n: 7, needsInput: true, text: '변속기 덮개를 조인다.' }] });
   D('parron_antbee', { hp: 44, story: true, music: 'boss_track',
     parts: [P('lamp', '대장의 등', [.5, .15], '대장이 졸면 떼가 함께 가라앉는다. 네 번 헛치게 하면 더는 못 버틴다.', { fault: true, tight: 7, openText: '떼가 한꺼번에 내려앉았다. 대장의 등이 깜박인다.' }), P('row', '줄지은 날개', [.5, .5], '앞이 처지면 뒤도 처진다.'), P('seat', '빈 자리', [.8, .7], '대장이 쉴 자리다. 아무도 말해 주지 않았다.')],
     *turn(b, w) { if (yield* dive(b, w, 3, 'lamp', 4, { warn: .7 })) return; const f = b.foe; f.pose = 'warn'; yield* T.shots(b, w, 5, { fan: .3, speed: 2, atk: { kind: 'feather' } }); if (b.turn > 1) yield* T.sweep(b, w, { speed: 2.4, atk: { kind: 'wind', wide: 34, sfx: 'wind' } }); },

@@ -8,7 +8,7 @@
 
   R.define('greedy_water', {
     shape: { rad: 34, hw: 26, hh: 14, mass: 999 }, ghost: true,
-    init(e) { Object.assign(e.mem, { stage: 0, n: 0, hits: 0, win: 0, tug: 0, made: 0 }); e.size = 2; },
+    init(e) { Object.assign(e.mem, { stage: 0, n: 0, hits: 0, win: 0, tug: 0, made: 0 }); e.size = 0; e.hidden = true; },
     sprite(e) { return ['greedy_water_s', 'greedy_water_m', 'greedy_water'][e.size]; },
     // 캡슐이 바닥에 닿았을 때만 먹힌다. 석궁은 세 대 몫
     onHit(e, w, h) {
@@ -53,12 +53,24 @@
   const init0 = R.get('greedy_water').init;
   R.get('greedy_water').init = function (e, w) { init0.call(this, e, w); e.floorDraw = (b, q, w2) => { if (q.state === 'whirl') { b.strokeStyle = 'rgba(190,235,255,.45)'; b.lineWidth = 3; for (let i = 0; i < 9; i++) { const r = 60 + i * 26, a = w2.time * (2.6 - i * .15) + i; b.beginPath(); b.ellipse(q.x, q.y, r, r * .8, 0, a, a + 4); b.stroke(); } } if (q.state === 'drink') { const p = w2.player, k = U.clamp(q.tug || 0, 0, 1), x = U.lerp(p.x, q.x, .5 - k * .4), y = U.lerp(p.y, q.y, .5 - k * .4); b.lineWidth = 9; b.strokeStyle = 'rgba(90,170,235,.75)'; b.beginPath(); b.moveTo(p.x, p.y - 12); b.lineTo(q.x, q.y - 20); b.stroke(); b.fillStyle = '#fff'; b.fillRect(Math.round(x) - 4, Math.round(y) - 20, 8, 8); } }; };
 
-  const begin = (w, e) => { e.aggro = true; e.mem.stage = 1; e.mem.made = 0; for (const [x, y] of [[9, 9], [21, 9], [15, 15]]) R.get('greedy_water').pool(w, { x: x * 32, y: y * 32 }, e); R.to(e, 'idle'); };
+  const begin = (w, e) => { e.aggro = true; e.hidden = false; e.sinkUnder = 0; w.temp.pierLight = w.flag("ev_log_dive"); e.mem.stage = 1; e.mem.made = 0; for (const [x, y] of [[9, 9], [21, 9], [15, 15]]) R.get('greedy_water').pool(w, { x: x * 32, y: y * 32 }, e); R.to(e, 'idle'); };
   X.s2_greedy_begin = function* (w) { const e = w.robots('greedy_water')[0]; if (e) begin(w, e); };
   X.s2_pier_retry = function* (w) { const e = w.robots('greedy_water')[0]; w.temp.flood = false; if (e) begin(w, e); };
   X.s2_greedy_win = function* (w, e) {
     e.aggro = false; e.mem.stage = 0; w.hazards = []; w.look(e.x, e.y - 10, 1.3); for (let i = 0; i < 7; i++) { w.sfx('water_flow', { vol: .6 }); w.fx('splash', e.x + (w.rng() - .5) * 200, e.y + (w.rng() - .5) * 120); w.kick(5); yield .16; } w.temp.flood = false; w.player.z = 0; w.player.fl = null; w.emit({ music: 'sea' });
-    yield { say: 's2_greedy_end' }; w.set('broke_greedy_water', false); w.sfx('capsule'); w.fx('spark', e.x, e.y - 20, { n: 16 }); e.gone = true; yield .6; w.camTo = null; yield { say: 's2_greedy_after' }; if (w.flag('ev_log_dive')) yield { say: 's2_log_after' };
+    for (const q of pools(w)) q.gone = true;
+    w.temp.pierLight = false;
+    e.gone = true;
+    const core = w.add({ kind: 's2_deco', art: 'capsule_sea', x: e.x, y: e.y, z: 12 });
+    yield { say: 's2_greedy_end' };
+    w.set('broke_greedy_water', false);
+    w.sfx('capsule');
+    let flight = 0;
+    yield () => { flight += RW.DT; core.x += 135 * RW.DT; core.z += 98 * RW.DT; return flight >= 1.15; };
+    core.gone = true;
+    yield* X.s2_log_surface(w, e);
+    yield { say: 's2_greedy_after' }; if (w.flag('ev_log_dive')) yield { say: 's2_log_board' };
+    w.camTo = null;
     const d = RW.ROBOTS.greedy_water; w.set('greedy_water_done'); w.G.hp = w.G.maxHp; w.reload(); w.drop('bit', e.x, e.y, d.bits || 60); for (const id of d.drops || []) if (RW.ITEMS[id]) w.drop(id, e.x + 20, e.y + 16); w.autosave = true;
   };
   void S;

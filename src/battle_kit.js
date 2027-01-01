@@ -45,7 +45,7 @@
         repair: [{ kind: 'hold', sec: 1.2, text: '흔들리는 곳을 붙잡는다.' }, { kind: 'turn', dir: 'right', n: 8, text: '이음매를 조인다.' }] }; RW.Battlers.define(id, def); return def;
     },
     // ---- 주변: 필드에 실제로 있는 것만 ----
-    COVER: [[/^rock_flat|^rock_l|^rock_moss|^rock_cave_l|^boulder/, '바위'], [/^log/, '통나무'], [/^tree_big|^blossom/, '큰 나무'], [/^ruin/, '허물어진 담'], [/^minecart/, '광차'], [/^train_car/, '전동차'], [/^barrel/, '물통'], [/^crate/, '나무 상자'], [/^stump/, '그루터기'], [/^machine/, '멈춘 기계'], [/^stalagmite$/, '돌기둥'], [/^pillar/, '버팀목']],
+    COVER: [[/^rock_flat|^rock_l|^rock_moss|^rock_cave_l|^boulder/, '바위'], [/^log/, '통나무'], [/^tree_big|^blossom/, '큰 나무'], [/^ruin/, '허물어진 담'], [/^minecart/, '광차'], [/^train_car/, '전동차'], [/^fuel_(barrel|drum)|^barrel_(red|yellow|black)/, '연료통'], [/^barrel/, '물통'], [/^army_crate|^base_crate|^crate_mil/, '철제 상자'], [/^crate/, '나무 상자'], [/^stump/, '그루터기'], [/^machine/, '멈춘 기계'], [/^stalagmite$/, '돌기둥'], [/^pillar/, '버팀목']],
     near(b, w, re, r = 240) { const e = b.foe.ent, p = w.player, hit = q => re.test(q.name || q.kind || '') && !q.wall && !q.gone && Math.min(U.dist(q, p), U.dist(q, e)) < r; return [...w.map.props.filter(hit), ...w.ents.filter(q => q.kind !== 'robot' && q.kind !== 'npc' && hit(q))].sort((a, c) => U.dist(a, p) - U.dist(c, p))[0] || null; },
     nameOf: q => (K.COVER.find(([re]) => re.test(q.name || q.prop || q.kind || '')) || [0, '그것'])[1],
     // 둘레의 소품이 땅 밖에 있으면 가장자리 안쪽으로 끌어와 장애물로 세운다

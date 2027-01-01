@@ -39,7 +39,7 @@
   R.define('toyrup', {
     shape: { rad: 12 }, exp: 6,
     onJump(e, w) { if (!e.broken && w.near(e, 170) && !e.mem.hop) e.mem.hop = .42; },
-    update(e, w, dt) { const m = e.mem; if (m.hop > 0 && (m.hop -= dt) <= 0) { m.hop = 0; m.vz = 170; e.z = .1; w.sfx('toy_wind', { vol: .5 }); } if (e.z > 0) { e.z = Math.max(0, e.z + m.vz * dt); m.vz -= 560 * dt; } if (!e.aggro) { R.roam(e, w, dt, 24, 50); return; } if (e.t > .9) chase(e, w, dt, e.speed, 6); },
+    update(e, w, dt) { const m = e.mem; if (m.hop > 0 && (m.hop -= dt) <= 0) { m.hop = 0; m.vz = 170; e.z = .1; w.sfx('toy_wind', { vol: .5 }); } if (e.z > 0) { e.z = Math.max(0, e.z + m.vz * dt); m.vz -= 560 * dt; } if (!e.aggro) { if (w.near(e, 58)) { R.face(e, w, 7, dt); return; } R.roam(e, w, dt, 24, 50); return; } if (e.t > .9) chase(e, w, dt, e.speed, 6); },
     talk(e, w) { if (!e.repaired && !e.broken && !e.aggro) return { label: '말 걸기', use: () => w.run('toyrup_meet', e) }; if (e.repaired) return { label: w.flag('chest_hill') ? '말 걸기' : '올라타기', use: () => w.run('toyrup_friend', e) }; return undefined; },
     initRepaired(e) { e.z = 0; }, friend(e, w, dt) { e.z = Math.abs(Math.sin(w.time * 3)) * 5; R.roam(e, w, dt, 20, 40); },
   });
@@ -56,7 +56,19 @@
   // 콘스트럽: 허리가 한쪽으로만 돈다. 오른쪽으로 비켜서면 왼쪽으로 한 바퀴를 돌아 온다
   R.define('construp', {
     shape: { rad: 22, hw: 18, hh: 12, mass: 5 }, exp: 9, init(e) { e.face = PI / 2; e.holdDir = true; },
-    update(e, w, dt) { const m = e.mem, off = U.adiff(e.face, U.ang(e, w.player)); if (!alert(e, w, 180)) return; e.dir = U.dir4(Math.cos(e.face), Math.sin(e.face)); if (Math.abs(off) > .5) { e.face -= 1.5 * dt; m.g = (m.g || 0) + dt; if (m.g > .3) { m.g = 0; w.sfx('grind', { vol: .4 }); w.fx('spark', e.x, e.y - 30, { n: 1 }); } } else R.go(e, w, e.face, e.speed * 1.3, dt); lose(e, w); },
+    update(e, w, dt) { const m = e.mem, off = U.adiff(e.face, U.ang(e, w.player));
+      const away = U.dist(e.home, w.player) > 185;
+      if (away || m.returning) {
+        e.aggro = false;
+        m.returning = U.dist(e, e.home) > 10;
+        if (m.returning) {
+          const heading = U.ang(e, e.home);
+          R.go(e, w, heading, e.speed, dt);
+          e.dir = U.dir4(Math.cos(heading), Math.sin(heading));
+        }
+        return;
+      }
+      if (!alert(e, w, 180)) return; e.dir = U.dir4(Math.cos(e.face), Math.sin(e.face)); if (Math.abs(off) > .5) { e.face -= 1.5 * dt; m.g = (m.g || 0) + dt; if (m.g > .3) { m.g = 0; w.sfx('grind', { vol: .4 }); w.fx('spark', e.x, e.y - 30, { n: 1 }); } } else R.go(e, w, e.face, e.speed * 1.3, dt); lose(e, w); },
     friend(e, w) { if (w.near(e, 70)) R.face(e, w); },
   });
 
@@ -91,13 +103,13 @@
   // 흙덩이: 로봇이 아니라 고칠 것도 없고, 싸움도 아니다. 무엇이든 붙이려 해서 발에 달라붙는다. 걸음이 무거워진다. 치거나 뛰어서 턴다
   R.define('clod', {
     shape: { rad: 11, hw: 9, hh: 7, mass: .7 }, soil: true, ghost: true, init(e) { e.state = 'sleep'; },
-    onHit: e => e.state === 'cling' ? { dmg: 99 } : null, // 붙은 것은 한 번에 털린다
+    onHit: e => e.state === 'cling' ? { dmg: e.hp + (e.def || 0), pop: '털어냈다' } : null, // 붙은 것은 한 번에 털린다
     update(e, w, dt) {
       const p = w.player, m = e.mem, d = U.dist(e, p); if (e.state === 'idle') R.to(e, e.aggro ? 'rest' : 'sleep');
       if (e.state === 'sleep') { if (w.sees(e, e.roll ? 165 : 120)) { e.aggro = true; R.to(e, 'rest'); w.fx('dirt', e.x, e.y, { n: 6 }); w.sfx('clod_hop'); } return; }
       if (e.state === 'cling') { p.clingN = (p.clingN || 0) + 1; const a = m.slot; e.x = p.x + Math.cos(a) * 11; e.y = p.y + 3 + Math.sin(a) * 6; e.z = p.z; if (p.z > 0) m.air = true; else if (m.air) { m.air = false; m.hops = (m.hops || 0) + 1; if (m.hops >= 2) { m.hops = 0; e.kx = Math.cos(a) * 260; e.ky = Math.sin(a) * 200; e.stun = 1.6; R.to(e, 'rest'); w.fx('dirt', e.x, e.y, { n: 8 }); w.sfx('clod_hop'); } } return; }
       if (d > 330) { e.aggro = false; R.to(e, 'sleep'); return; }
-      const stick = () => { if (d > 17 || p.z > 6 || p.fall) return false; if (w.robots('clod').filter(q => q.state === 'cling').length >= 4) return false; m.slot = w.rng() * 6.283; m.hops = 0; e.act = null; R.to(e, 'cling'); w.sfx('clod_hop', { pitch: .7 }); w.fx('dirt', p.x, p.y, { n: 6 }); if (!w.flag('ev_cling')) { w.set('ev_cling'); w.toast('흙덩이는 로봇이 아니다. J로 털거나 두 번 뛰어서 떼어 낸다.'); } return true; };
+      const stick = () => { if (d > 17 || p.z > 6 || p.fall) return false; if (w.robots('clod').filter(q => q.state === 'cling').length >= 4) return false; m.slot = w.rng() * 6.283; m.hops = 0; e.act = null; R.to(e, 'cling'); w.sfx('clod_hop', { pitch: .7 }); w.fx('dirt', p.x, p.y, { n: 6 }); if (!w.flag('ev_cling')) { w.set('ev_cling'); w.toast('흙덩이가 붙으면 걸음이 느려진다. J로 털거나 두 번 뛰어 떼어 낸다.'); } return true; };
       if (e.state === 'rest') { e.z = 0; e.face = U.ang(e, p); if (e.t > (e.roll ? .9 : .5)) { R.to(e, e.roll ? 'aim' : 'hop'); m.vz = 120; m.a = e.face + (w.rng() - .5) * .5; if (e.roll) e.act = 'warn'; else w.sfx('clod_hop'); } }
       else if (e.state === 'hop') { e.z = Math.max(0, e.z + m.vz * dt); m.vz -= 460 * dt; R.go(e, w, m.a, e.speed * 2.1, dt); if (stick()) return; if (e.z <= 0 && e.t > .1) { R.to(e, 'rest'); w.fx('dust', e.x, e.y, { n: 3 }); } }
       else if (e.state === 'aim') { if (Math.floor(e.t * 16) % 2) w.fx('dust', e.x, e.y, { n: 1 }); if (e.t > .5) { R.to(e, 'roll'); m.a = U.ang(e, p); e.face = m.a; e.act = 'attack'; } }
@@ -109,7 +121,7 @@
   R.define('bioment', {
     shape: { rad: 16, mass: 9 }, calm: true, exp: 10,
     init(e) { e.hp = e.maxHp = 60; },
-    onHit(e, w) { w.set('attacked_bioment'); e.mem.hits = (e.mem.hits || 0) + 1; if (e.mem.hits >= 3) return { dmg: 999, still: true }; w.run(function* () { yield .3; yield { say: 'bioment_hit' }; }); return { dmg: 1, still: true }; },
+    onHit(e, w) { w.set('attacked_bioment'); e.mem.hits = (e.mem.hits || 0) + 1; if (e.mem.hits >= 3) return { dmg: 999, still: true }; w.run(function* () { yield .2; e.flash = 0; if (e.mem.hits === 2) { const a = U.ang(w.player, e); for (let i = 0; i < 4; i++) { w.move(e, Math.cos(a) * 14, Math.sin(a) * 14, { pits: true }); w.sfx('step_metal'); yield .2; } } yield { say: 'bioment_hit' }; }); return { dmg: 1, still: true }; },
     update(e, w, dt) { if (w.near(e, 90)) R.face(e, w, 5, dt); },
     talk(e, w) { return w.find('bread_test') ? null : { label: '말 걸기', r: 6, use: () => w.run('bioment_talk', e) }; },
     friend(e, w, dt) { if (w.near(e, 90)) R.face(e, w, 5, dt); },

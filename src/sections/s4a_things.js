@@ -35,6 +35,19 @@
   // 빨래: 갈고리가 있으면 멀리서 당기고, 없으면 집게를 하나씩 푼다
   D('s4_laundry', { init(e) { e.rad = 26; e.pins = 3; }, usable: (e, w) => { const h = ST.count(w.G, 'hook') > 0; return { label: h ? '갈고리로 줄 당기기' : `집게 풀기 (${e.pins})`, r: h ? 90 : 12, use: () => S.pull(w, e, h ? 3 : 1) }; }, hit(e, w) { S.pull(w, e, 1); } });
   S.pull = (w, e, n) => { e.pins -= n; w.sfx('clunk'); w.fx('leaves', e.x, e.y - 14, { n: 6 }); if (e.pins > 0) return; w.set('s4_laundry'); w.sfx('wind'); w.fx('web', e.x, e.y - 20); w.toast('빨래가 걷혔다. 바람개비가 돌기 시작한다.'); w.remove(e); w.autosave = true; };
+  D('s4_distant_house', { init(e) {
+    e.floorDraw = (b, q) => {
+      const x = Math.round(q.x), y = Math.round(q.y);
+      const paint = (c, dx, dy, w, h) => { b.fillStyle = c; b.fillRect(x + dx, y + dy, w, h); };
+      paint('#9abccd', -24, -2, 47, 5); paint('#789ea9', -16, 3, 33, 3);
+      paint('#adc9cc', -20, -3, 38, 2); paint('#b39591', -16, -12, 19, 11);
+      paint('#796c81', -18, -15, 23, 4); paint('#8d788a', -13, -18, 15, 3);
+      paint('#eed0a1', -12, -9, 4, 4); paint('#e0bc9c', -5, -8, 4, 3);
+      paint('#6e7788', 7, -13, 1, 11); paint('#6e7788', 22, -13, 1, 11);
+      paint('#817e94', 7, -12, 15, 1); paint('#ddd3b7', 10, -12, 4, 3);
+      paint('#b97879', 16, -12, 4, 4);
+    };
+  } });
   D('s4_perch', { init(e) { e.r2 = 0; } }); // 패론이 앉을 수 있는 줄
   D('s4_block', { update(e, w) { const on = !!w.temp.duel; if (on && !e.block) solidIn(w, e, e.gw, e.gh); else if (!on && e.block) w.unblock(e); }, init(e) { e.floorDraw = (b, q, w) => { if (e.block) { b.fillStyle = 'rgba(255,255,255,.25)'; b.fillRect(e.x - e.gw / 2, e.y - e.gh, e.gw, e.gh); streaks(b, w, e.x - e.gw / 2, e.y - e.gh, e.gw, e.gh, 200, 0, 8); } }; } });
   D('s4_break', { solid: [-10, -14, 20, 14], init(e) { e.rad = 12; } });
@@ -53,15 +66,60 @@
   S.shut = w => w.temp.s4Alarm > 0;
 
   // ---- 조종기와 빈 드론 ---- L로 옮겨 타고, 다시 L로 돌아온다. 최대 8초
-  D('s4_drone', { init(e) { e.home = { x: e.x, y: e.y }; e.z = 10; e.hw = 8; e.hh = 6; }, update(e, w, dt) { const T = w.temp; if (T.pilot !== e) { e.z = 8 + Math.sin(e.t * 2) * 2; const d = U.dist(e, e.home); if (d > 2) { const k = Math.min(1, 160 * dt / d); e.x += (e.home.x - e.x) * k; e.y += (e.home.y - e.y) * k; } return; } const h = w.input.held, dx = (h.right ? 1 : 0) - (h.left ? 1 : 0), dy = (h.down ? 1 : 0) - (h.up ? 1 : 0), l = Math.hypot(dx, dy) || 1; e.z = 22; e.x = U.clamp(e.x + dx / l * 130 * dt, 20, w.map.w * 32 - 20); e.y = U.clamp(e.y + dy / l * 130 * dt, 20, w.map.h * 32 - 20); w.camTo = { x: e.x, y: e.y - 10, zoom: 1 }; T.pilotT -= dt; T.hint = `드론 ${Math.ceil(T.pilotT)}초 · L로 돌아오기`; for (const q of w.ents) if (q.kind === 's4_switch' && !q.on && U.dist(q, e) < 26) S.press(w, q); if (T.pilotT <= 0 || w.player.hurtT > 0) S.unpilot(w); } });
-  S.unpilot = w => { w.temp.pilot = null; w.camTo = null; w.temp.speed = w.temp.speed0; w.temp.hint = null; w.sfx('power_down', { vol: .4 }); };
+  D('s4_drone', { init(e) { e.home = { x: e.x, y: e.y }; e.z = 10; e.hw = 8; e.hh = 6; }, update(e, w, dt) { const T = w.temp; if (T.pilot !== e) { e.z = 8 + Math.sin(e.t * 2) * 2; const d = U.dist(e, e.home); if (d > 2) { const k = Math.min(1, 160 * dt / d); e.x += (e.home.x - e.x) * k; e.y += (e.home.y - e.y) * k; } return; } const h = w.input.held, dx = (h.right ? 1 : 0) - (h.left ? 1 : 0), dy = (h.down ? 1 : 0) - (h.up ? 1 : 0), l = Math.hypot(dx, dy) || 1; e.z = 22; e.x = U.clamp(e.x + dx / l * 130 * dt, 20, w.map.w * 32 - 20); e.y = U.clamp(e.y + dy / l * 130 * dt, 20, w.map.h * 32 - 20); w.camTo = { x: e.x, y: e.y - 10, zoom: 1 }; T.pilotT -= dt; T.hint = `드론 ${Math.max(0, Math.ceil(T.pilotT))}초 · L로 돌아오기`; for (const q of w.ents) if (q.kind === 's4_switch' && !q.on && U.dist(q, e) < 26) S.press(w, q); if (T.pilotT <= 0 || w.player.hurtT > 0) S.unpilot(w); } });
+  S.unpilot = w => { w.temp.pilot = null; w.temp.pilotResumeAt = w.time + 1; w.toast('아론에게 돌아왔다.'); w.camTo = null; w.temp.speed = w.temp.speed0; w.temp.hint = null; w.sfx('power_down', { vol: .4 }); };
   D('s4_switch', { init(e, w) { e.flag = e.flag || 's4_cover'; e.on = w.flag(e.flag); if (e.on) e.art = 'drone_switch_on'; } });
   S.press = (w, q) => { q.on = true; q.art = 'drone_switch_on'; w.set(q.flag); w.sfx('lever'); w.fx('open', q.x, q.y - 10); for (const e of w.ents) if (e.kind === 'barrier' && e.goneIf && w.test(e.goneIf)) { w.remove(e); w.fx('dust', e.x, e.y, { n: 12 }); w.sfx('gate_open'); } w.toast('덮개가 열리는 소리가 났다.'); w.autosave = true; };
-  RW.Tools.define('controller', { use(w, p) { p.toolCd = .4; const T = w.temp; if (T.pilot) { S.unpilot(w); return; } let best = null; for (const e of w.ents) if (e.kind === 's4_drone' && U.dist(e, p) < 200 && (!best || U.dist(e, p) < U.dist(best, p))) best = e; if (best) { T.pilot = best; T.pilotT = 8; T.speed0 = T.speed; T.speed = .0001; w.sfx('acid_beep'); return; } // 빈 드론이 없으면 나는 로봇에게 '내려와'
+  RW.Tools.define('controller', { use(w, p) { p.toolCd = .4; const T = w.temp; if (T.pilot) { S.unpilot(w); return; } if (w.time < (T.pilotResumeAt || 0)) return; let best = null; for (const e of w.ents) if (e.kind === 's4_drone' && U.dist(e, p) < 200 && (!best || U.dist(e, p) < U.dist(best, p))) best = e; if (best) { T.pilot = best; T.pilotT = 8; T.speed0 = T.speed; T.speed = .0001; w.sfx('acid_beep'); return; } // 빈 드론이 없으면 나는 로봇에게 '내려와'
     const f = w.robots().find(e => e.z > 20 && !e.repaired && !e.broken && e.landable && U.dist(e, p) < 200); if (f && !(w.temp.landCd > w.time)) { w.temp.landCd = w.time + 6; f.landT = 1.5; w.sfx('acid_beep'); w.bubble(f, '내려…갑니다', 1.2); } else w.toast('부를 드론이 없다.'); } });
 
   // ---- 짐 나르기 ---- 밀면 천천히 밀린다
-  D('s4_box', { init(e) { e.hw = 13; e.hh = 9; e.rad = 14; e.block = { x: e.x - 13, y: e.y - 18, w: 26, h: 18 }; }, update(e, w, dt) { const p = w.player, b = p.pushed; if (e.done || !p.moving || !b || b.owner !== e) return; const v = U.dirVec(p.dir), old = { x: e.x, y: e.y }, q = { x: e.x, y: e.y - 9, hw: 12, hh: 8 }; w.unblock(e); const b0 = p.x; void b0; const h = w.blocked(q.x + v[0] * 56 * dt, q.y + v[1] * 56 * dt, 12, 8, true); if (!h) { e.x += v[0] * 56 * dt; e.y += v[1] * 56 * dt; if (w.frame % 14 === 0) w.sfx('step_wood', { pitch: .6 }); } void old; e.block = { x: e.x - 13, y: e.y - 18, w: 26, h: 18, owner: e }; w.addBlock(e.block); if (w.tileAt(e.x, e.y - 9) === 'load_floor') { e.done = true; w.sfx('pickup'); w.fx('dust', e.x, e.y, { n: 6 }); w.temp.boxes = (w.temp.boxes || 0) + 1; w.toast(`짐 ${w.temp.boxes}/6`); if (w.temp.boxes >= 6) w.run('s4_cargo_done'); } } });
+  D('s4_box', { init(e) { e.hw = 13; e.hh = 9; e.rad = 14; e.block = { x: e.x - 13, y: e.y - 18, w: 26, h: 18 }; }, update(e, w, dt) { const p = w.player, b = p.pushed; if (e.done || !p.moving || !b || b.owner !== e) return; const v = U.dirVec(p.dir), old = { x: e.x, y: e.y }, q = { x: e.x, y: e.y - 9, hw: 12, hh: 8 }; w.unblock(e); const b0 = p.x; void b0; const h = w.blocked(q.x + v[0] * 56 * dt, q.y + v[1] * 56 * dt, 12, 8, true); if (!h) { e.x += v[0] * 56 * dt; e.y += v[1] * 56 * dt; if (w.frame % 14 === 0) w.sfx('step_wood', { pitch: .6 }); } void old; e.block = { x: e.x - 13, y: e.y - 18, w: 26, h: 18, owner: e }; w.addBlock(e.block); if ([-12, 12].every(dx => [-16, -2].every(dy => w.tileAt(e.x + dx, e.y + dy) === 'load_floor'))) { e.done = true; w.sfx('pickup'); w.fx('dust', e.x, e.y, { n: 6 }); w.temp.boxes = (w.temp.boxes || 0) + 1; w.toast(`짐 ${w.temp.boxes}/6`); if (w.temp.boxes >= 6) w.run('s4_cargo_done'); } } });
+  D('nest_detail', { init(e) {
+    e.draw = (b, q, w) => {
+      const x = Math.round(q.x), y = Math.round(q.y);
+      if (q.detail === 'bed') {
+        b.fillStyle = '#574753'; b.fillRect(x - 27, y - 26, 54, 24);
+        b.fillStyle = '#c7b095'; b.fillRect(x - 25, y - 26, 50, 17);
+        b.fillStyle = '#a1adab'; b.fillRect(x - 23, y - 20, 37, 15);
+        b.fillStyle = '#eee0bd'; b.fillRect(x + 13, y - 23, 10, 7);
+        for (const side of [-1, 1]) for (const top of [-25, -7]) {
+          b.fillStyle = '#664f48'; b.fillRect(x + side * 28 - 2, y + top, 5, 2);
+          b.fillStyle = '#dfbf7f'; b.fillRect(x + side * 24 - 2, y + top - 2, 6, 1);
+        }
+      } else if (q.detail === 'ledger') {
+        b.fillStyle = '#c9994e'; b.fillRect(x - 12, y - 38, 6, 6);
+        b.fillStyle = '#ede0bb'; b.fillRect(x + 1, y - 38, 13, 7);
+        b.fillStyle = '#ac8c66'; b.fillRect(x + 6, y - 38, 1, 7);
+        if (w.flag('ev_nest_asked')) b.fillRect(x + 8, y - 36, 5, 1);
+      } else if (q.detail === 'mail') {
+        b.fillStyle = '#464253'; b.fillRect(x - 2, y - 21, 4, 20);
+        b.fillStyle = '#64586a'; b.fillRect(x - 12, y - 35, 24, 17);
+        b.fillStyle = '#ae9690'; b.fillRect(x - 11, y - 36, 22, 4);
+        b.fillStyle = '#312d3d'; b.fillRect(x - 7, y - 26, 14, 2);
+        b.fillStyle = '#d3b4a1'; b.fillRect(x - 8, y - 24, 16, 1);
+      } else if (q.detail === 'gauge') {
+        b.fillStyle = '#343244'; b.fillRect(x - 13, y - 32, 26, 27); b.fillRect(x - 4, y - 6, 8, 6);
+        b.fillStyle = '#9bb1b0'; b.beginPath(); b.arc(x, y - 20, 10, 0, 7); b.fill();
+        b.fillStyle = '#4d484f'; b.font = '7px sans-serif'; b.fillText('0', x - 2, y - 22);
+        b.fillStyle = '#c17562'; b.fillRect(x - 1, y - 21, 2, 8);
+        b.fillStyle = '#cfaa69'; for (let i = 0; i < 4; i++) b.fillRect(x - 12 + i, y - 16 + i * 2, 20, 1);
+      } else {
+        b.fillStyle = '#68536a'; b.fillRect(x - 34, y - 24, 68, 4); b.fillRect(x - 34, y - 14, 68, 3);
+        b.fillStyle = '#b1968f'; b.fillRect(x - 34, y - 25, 68, 1);
+        for (const dx of [-31, 0, 31]) b.fillRect(x + dx, y - 24, 2, 24);
+      }
+    };
+  } });
+  D('s4_load_zone', { init(e) {
+    e.floorDraw = (b, q) => {
+      const x = Math.round(q.x - 5.5 * 32), y = Math.round(q.y - 32);
+      b.fillStyle = 'rgba(202,157,56,.3)'; b.fillRect(x, y, 352, 64);
+      b.fillStyle = '#d6ab4f'; b.fillRect(x, y, 352, 3); b.fillRect(x, y + 61, 352, 3);
+      b.fillRect(x, y, 3, 64); b.fillRect(x + 349, y, 3, 64);
+      for (let i = 1; i < 11; i++) b.fillRect(x + i * 32, y + 30, 14, 2);
+    };
+  } });
   D('s4_bus', { solid: [-80, -26, 160, 26], usable: (e, w) => ({ label: '스카이버스 타기', r: 60, use: () => w.run('s4_board', e) }) });
   D('s4_letter', { usable: (e, w) => ({ label: '글자 조각 줍기', use: () => { w.set('s4_letter_' + e.id); w.sfx('pickup'); w.remove(e); w.toast('간판 글자 조각. 받침 하나, 이응 하나, 아니면 둘 다 아닌 것.'); } }) });
 

@@ -48,8 +48,8 @@
       // 방어
       const g0 = p.guard; p.guard = !!h.guard && !p.atk && p.z <= 0 && p.hurtT <= 0; p.guardT = p.guard ? (g0 ? p.guardT + DT : 0) : 9;
 
-      // 상호작용과 수리. Space는 적이 없을 때만 상호작용
-      if (tgt && !tgt.fix && p.z <= 0 && !p.atk && (p.buf.act > 0 || (p.buf.space > 0 && !w.hostile()))) {
+      // 발판을 건너는 맵에서는 Space를 점프에 남겨 둔다.
+      if (tgt && !tgt.fix && (tgt.e.id !== 'secon' || w.time - (w.temp.seconFixDialogueEnd ?? -1) >= .28) && p.z <= 0 && !p.atk && (p.buf.act > 0 || (p.buf.space > 0 && !w.map.def.jumpPriority && !w.hostile()))) {
         p.buf.act = p.buf.space = 0; const a = Math.atan2(tgt.e.y + (tgt.e.useY || 0) - p.y, tgt.e.x + (tgt.e.useX || 0) - p.x); p.aim = a; p.dir = U.dir4(Math.cos(a), Math.sin(a)); tgt.use(w, tgt.e); return;
       }
       if (tgt && tgt.fix && h.act && p.z <= 0 && !p.atk && p.hurtT <= 0) { if (p.fixing && p.fixing !== tgt.e) p.fixing.fixing = false; P.repair(p, w, tgt.e); return; }

@@ -3,7 +3,7 @@
   'use strict';
   const RW = g.RW, U = RW.U;
   // ---- 계산 ----
-  let names = null; const EXTRA = { '아론': 'aaron', '어시드': 'acid', '그리디': 'greedy', '아버지': null };
+  let names = null; const EXTRA = { '아론': 'aaron', '어시드': 'acid', '그리디': 'greedy', '아버지': null, '메디카': 'medica' };
   class Menu { // off인 항목은 건너뛴다
     constructor(items, i = 0) { this.items = items; this.i = i; if (items.length && items[this.i].off) this.move(1); }
     get cur() { return this.items[this.i]; }
@@ -13,7 +13,8 @@
     Menu,
     typed(text, t) { const n = Math.min(text.length, Math.floor(t * 46 + 1e-6)); return [text.slice(0, n), text.slice(n)]; },
     portrait(who, scene) {
-      if (!who) return null; if (who === '주민' && RW.PORTRAITS[String(scene).replace(/\d$/, '')]) return String(scene).replace(/\d$/, ''); if (who in EXTRA) return EXTRA[who];
+      if (scene === 'village_arrive_neighbors' && who === '주민 로봇') return 'villager_a';
+      if (!who || scene === 's1_prices_end' && who === '그리디') return null; if (who === '주민' && RW.PORTRAITS[String(scene).replace(/\d$/, '')]) return String(scene).replace(/\d$/, ''); if (who in EXTRA) return EXTRA[who];
       if (!names) { names = {}; for (const [id, r] of Object.entries(RW.ROBOTS)) if (r.name && RW.PORTRAITS[id] && !names[r.name]) names[r.name] = id; } return names[who] || null;
     },
     hearts(hp, max) { const n = Math.ceil(max / 4), a = []; for (let i = 0; i < n; i++) a.push(U.clamp(Math.ceil(hp) - i * 4, 0, 4)); return a; },
@@ -33,7 +34,12 @@
   const uiIcon = n => { const r = RW.UI.icons[n], e = el('i', 'ic'); if (r) bg(e, RW.UI.src, ...r); return e; };
   const itemIcon = id => { const e = el('i', 'ic'), d = RW.PROPS['item_' + id]; if (d) bg(e, d.src, ...d.rect); else if (RW.PORTRAITS[id]) { e.style.backgroundImage = `url("${RW.PORTRAITS[id].src}")`; e.style.backgroundSize = '24px 24px'; } else return null; return e; };
   // 화면 전체 그림. 정수 배로 키운 캔버스를 깔아 도트 굵기를 고르게 한다
-  function cover(e, src) { let c = e.querySelector(':scope>.cv'); if (!c) { c = el('canvas', 'cv'); e.prepend(c); } c.dataset.want = src || ''; if (c.dataset.s === src) return; const i = src && RW.Img.get(src); if (src && !i) setTimeout(() => { if (c.dataset.want === src) cover(e, src); }, 150); const S = Math.min(4, Math.ceil(g.innerWidth * (g.devicePixelRatio || 1) / RW.VIEW_W - .05)) || 1, q = c.getContext('2d'); c.dataset.s = i ? src : ''; c.width = RW.VIEW_W * S; c.height = RW.VIEW_H * S; q.imageSmoothingEnabled = false; if (i) q.drawImage(i, 0, 0, c.width, c.height); }
+  function cover(e, src, fitHeight) { let c = e.querySelector(':scope>.cv'); if (!c) { c = el('canvas', 'cv'); e.prepend(c); } c.dataset.want = src || ''; if (c.dataset.s === src) return; const i = src && RW.Img.get(src); if (src && !i) setTimeout(() => { if (c.dataset.want === src) cover(e, src, fitHeight); }, 150); const S = Math.min(4, Math.ceil(g.innerWidth * (g.devicePixelRatio || 1) / RW.VIEW_W - .05)) || 1, q = c.getContext('2d'); c.dataset.s = i ? src : ''; c.width = RW.VIEW_W * S; c.height = RW.VIEW_H * S; q.imageSmoothingEnabled = false; if (!i) return;
+    if (!fitHeight) { q.drawImage(i, 0, 0, c.width, c.height); return; }
+    const scale = Math.min(c.width / i.width, fitHeight * S / i.height);
+    const width = Math.round(i.width * scale), height = Math.round(i.height * scale);
+    q.drawImage(i, Math.floor((c.width - width) / 2), Math.floor((fitHeight * S - height) / 2), width, height);
+  }
   // 9분할 창. 1px 그림을 그대로 늘리지 않고 필요한 크기로 이어 그린다
   function frame(box, name) {
     let c = box.querySelector(':scope>.fr'); if (!c) { c = el('canvas', 'fr'); box.prepend(c); } const w = box.offsetWidth, h = box.offsetHeight, i = RW.Img.get(RW.UI.src), r = RW.UI.icons[name]; if (!w || !i || (c.width === w * PX && c.height === h * PX && c.dataset.n === name)) return;
@@ -51,10 +57,26 @@
     constructor(root, app) {
       this.root = root; this.app = app; this.k = {}; root.innerHTML = '';
       const add = (id, cls, html) => { const e = el('div', cls, html); e.id = id; root.append(e); return this.k[id] = e; };
-      add('hud', 'fadeout', '<div class="hs"></div><div class="sub"></div>'); add('boss', 'hide', '<div class="nm"></div><div class="g"><canvas width="260" height="12"></canvas></div>'); add('place', 'fadeout'); add('hint', 'hide'); add('dead', 'hide', '쓰러졌다');
+      add('lowhp', 'hide'); add('hud', 'fadeout', '<div class="hs"></div><div class="sub"></div>'); add('boss', 'hide', '<div class="nm"></div><div class="g"><canvas width="260" height="12"></canvas></div>'); add('place', 'fadeout'); add('hint', 'hide'); add('dead', 'hide', '쓰러졌다');
       add('dlg', 'box hide', '<div class="pt"></div><div class="who"></div><div class="tx"><span></span><span class="rest"></span></div>'); this.k.dlg.append(el('i', 'nx'));
       add('cho', 'box hide'); add('bag', 'box hide'); this.k.bag.onwheel = ev => { app.input.push(ev.deltaY > 0 ? 'down' : 'up'); }; add('toasts', ''); add('title', 'cover hide'); add('pro', 'cover hide', '<div class="im a"></div><div class="im b"></div><div class="dark"></div><div class="tx"></div><div class="sk">' + K('E') + '다음 &nbsp; ' + K('Esc') + '건너뛰기</div>'); add('shade', 'shade hide'); add('win', 'box win hide'); add('load', '', '<div>불러오는 중<div class="bar"><i></i></div><div class="er"></div></div>');
       this.battle = RW.BattleUI ? new RW.BattleUI(root) : null; this.modal = null; this.hudT = 0; this.placeT = 0; this.cache = {}; this.travelled = 0;
+    }
+    mobileReader(active, top) {
+      if (!active && !this.reader) return;
+      if (!this.reader) {
+        this.reader = el('div');
+        this.reader.id = 'touch-reader';
+        document.body.append(this.reader);
+      }
+      this.reader.style.setProperty('--reader-top', top + 'px');
+      if (this.reader.hidden === !active && this.k.dlg.parentElement === (active ? this.reader : this.root)) return;
+      const host = active ? this.reader : this.root;
+      this.reader.hidden = !active;
+      for (const id of ['dlg', 'cho', 'bag', 'win']) {
+        host.append(this.k[id]);
+        if (!this.k[id].classList.contains('hide')) frame(this.k[id], 'frame');
+      }
     }
     once(key, val, fn) { if (this.cache[key] === val) return; this.cache[key] = val; fn(); }
     waiting(on) { if (!this.wt) { if (!on) return; this.wt = document.createElement('div'); this.wt.id = 'wt'; this.wt.textContent = '불러오는 중…'; this.root ? this.root.append(this.wt) : document.getElementById('ui').append(this.wt); } this.wt.style.display = on ? '' : 'none'; }
@@ -80,7 +102,7 @@
 
     // ---- 제목 ----
     title(save) {
-      const t = this.k.title, R = RW.RELEASE; for (const k of ['hud', 'boss', 'dlg', 'cho', 'bag', 'hint', 'dead', 'pro']) show(this.k[k], k === 'hud'); this.k.hud.classList.add('fadeout'); this.k.place.classList.add('fadeout'); this.cache = {};
+      const t = this.k.title, R = RW.RELEASE; for (const k of ['hud', 'boss', 'dlg', 'cho', 'bag', 'hint', 'dead', 'pro', 'lowhp']) show(this.k[k], k === 'hud'); this.k.hud.classList.add('fadeout'); this.k.place.classList.add('fadeout'); this.cache = {};
       if (this.battle && this.battle.hide) this.battle.hide(); t.innerHTML = ''; cover(t, RW.SCENES.title); show(t, true); const box = el('div', 'menu'); t.append(box, el('div', 'info', '이번 판에서 갈 수 있는 곳<br>' + R.areas.map(esc).join(' · ')), el('div', 'ver', esc(R.version) + (/^\d/.test(R.version) ? '판' : '') + (R.date ? '<br>' + esc(R.date) : '')));
       const lab = save ? RW.Slots.label({ game: save }) : '';
       const top = at => { this.close(); this.tm = { menu: new Menu([{ id: 'cont', label: '이어하기', n: lab, off: !save }, { id: 'new', label: '새 게임' }, { id: 'load', label: '불러오기', off: !save }, { id: 'set', label: '설정' }], at || (save ? 0 : 1)) }; draw(); };
@@ -93,37 +115,80 @@
     hideTitle() { show(this.k.title, false); this.tm = null; }
     // ---- 프롤로그 ----
     // 막간: 프롤로그와 같은 화면에 제목과 삽화 한 장, 이야기 몇 줄
-    interlude(q, G, done) { const L2 = q.lines.map(text => ({ who: q.title, text, quiet: true })); if (q.alone && !G.flags.acid_repaired) L2[L2.length - 1].text = L2[L2.length - 1].text.split('. ').slice(0, 1).join('. ') + '. ' + q.alone; this.pr = { i: 0, t: 0, done, lines: L2, im: undefined, side: 0, img: q.img }; show(this.k.pro, true); }
+    interlude(q, G, done) {
+      const lines = RW.interludeText(q, G.flags).map(text => ({ who: q.title, text, quiet: true }));
+      const img = (!G.flags.acid_repaired && q.aloneImg) || q.img;
+      this.pr = { i: 0, t: 0, done, lines, im: undefined, side: 0, img };
+      show(this.k.pro, true);
+    }
     prologue(done) { this.pr = { i: 0, t: 0, done, lines: RW.DIALOGUE.prologue || [], im: undefined, side: 0 }; show(this.k.pro, true); if (!this.pr.lines.length) this.endPro(); }
     endPro() { const d = this.pr.done; this.pr = null; show(this.k.pro, false); d(); }
     proSong() { const p = PRO[Math.min(this.pr.i, PRO.length - 1)] || ''; RW.Audio.music('prologue_' + (/planet/.test(p) ? 1 : /workshop/.test(p) ? 2 : /factory/.test(p) ? 3 : /revolt/.test(p) ? 4 : p ? 5 : 6)); }
     proStep(dt, pr) { if (this.pr && !this.pr.img) this.proSong();
       const p = this.pr, l = p.lines[p.i], was = Math.floor(p.t * 15); p.t += dt; const full = p.t * 46 >= l.text.length; if (!full && l.who && !l.quiet && Math.floor(p.t * 15) !== was) this.app.sfx('talk', { who: l.who });
       for (const k of pr) { if (k === 'cancel') return this.endPro(); if (k === 'act' || k === 'space' || k === 'attack') { if (!full) p.t = 99; else { p.i++; p.t = 0; this.app.sfx('ui_ok'); if (p.i >= p.lines.length) return this.endPro(); } break; } }
-      const q = p.lines[p.i], im = p.img || PRO[Math.min(p.i, PRO.length - 1)] || ''; if (im !== p.im) { p.im = im; const a = this.k.pro.querySelectorAll('.im'); p.side ^= 1; if (im) cover(a[p.side], `assets/${im}.png`); a[p.side].style.opacity = im ? 1 : 0; a[p.side ^ 1].style.opacity = 0; }
+      const q = p.lines[p.i], im = p.img || PRO[Math.min(p.i, PRO.length - 1)] || ''; if (im !== p.im) { p.im = im; const a = this.k.pro.querySelectorAll('.im'); p.side ^= 1; if (im) cover(a[p.side], `assets/${im}.png`, p.img ? 280 : undefined); a[p.side].style.opacity = im ? 1 : 0; a[p.side ^ 1].style.opacity = 0; }
       const [a, b] = L.typed(q.text, p.t); this.k.pro.querySelector('.tx').innerHTML = (q.who ? `<div class="who">${esc(q.who)}</div>` : '') + `${esc(a)}<span class="rest">${esc(b)}</span>`;
     }
 
     // ---- 놀이 중 ----
     update(w, dt) {
-      const k = this.k, d = w.dialogue, G = w.G; if (RW.LITE && d && d.text && d.kt !== d.text) d.kt = d.text = RW.keyText(d.text, true); if (RW.Fog && w.mode === 'play' && (this.fogT = (this.fogT || 0) - dt) <= 0) { this.fogT = .4; RW.Fog.mark(G, w.map, w.player.x, w.player.y); } if (!w.menu && RW.BagView) RW.BagView.open = false; if (this.battle) this.battle.update(w, dt); const inB = w.mode === 'battle'; this.once('inB', inB, () => { for (const i of ['hud', 'boss', 'place', 'hint']) k[i].style.visibility = inB ? 'hidden' : ''; }); this.dialogue(w, d); this.menuView(w); this.placeT -= dt; if (this.placeT <= 0) k.place.classList.add('fadeout');
+      const k = this.k, d = w.dialogue, G = w.G; if (RW.LITE && d && d.text && d.kt !== d.text) d.kt = d.text = RW.keyText(d.text, true); if (RW.Fog && w.mode === 'play' && (this.fogT = (this.fogT || 0) - dt) <= 0) { this.fogT = .4; RW.Fog.mark(G, w.map, w.player.x, w.player.y); } if (!w.menu && RW.BagView) RW.BagView.open = false; if (this.battle) this.battle.update(w, dt); const inB = w.mode === 'battle'; this.once('inB', inB, () => { for (const i of ['hud', 'boss', 'hint']) k[i].style.visibility = inB ? 'hidden' : ''; }); k.place.style.visibility = inB || d || w.map.id === 's2_joini' && w.player.y < 11 * RW.TILE ? 'hidden' : ''; this.dialogue(w, d); this.menuView(w); this.placeT -= dt; if (this.placeT <= 0) k.place.classList.add('fadeout');
       this.once('hp', G.hp + '/' + G.maxHp, () => { this.hudT = 3; const h = k.hud.querySelector('.hs'); h.innerHTML = ''; for (const n of L.hearts(G.hp, G.maxHp)) h.append(uiIcon('heart' + n)); }); this.once('bits', G.bits, () => { this.hudT = Math.max(this.hudT, 2.2); });
-      this.hudT -= dt; const on = !w.script && !d && !w.menu && w.mode === 'play'; // 걷는 동안 생명력은 늘 보인다 k.hud.classList.toggle('fadeout', !on);
+      this.hudT -= dt; const on = !w.script && !d && !w.menu && w.mode === 'play'; k.hud.classList.toggle('fadeout', !on);
+      const danger = on && G.hp <= 7;
+      show(k.lowhp, danger);
+      const heal = danger && Object.keys(G.items).some(id => G.items[id] > 0 && RW.ITEMS[id]?.kind === 'heal');
+      this.once('restoreHint', heal, () => { k.lowhp.innerHTML = heal ? '<span>' + K('H') + ' 먹기</span>' : ''; });
       const cd = w.acid ? Math.round(U.clamp(1 - w.slowCd / 9, 0, 1) * 20) / 20 : -1, tool = G.tool && G.items[G.tool] ? G.tool : ''; this.once('sub', [cd, G.bits, tool].join(), () => { const s = k.hud.querySelector('.sub'); s.innerHTML = `<span>비트 ${G.bits}</span>` + (cd >= 0 ? `<span>${K('Q')}<span class="cool" style="display:inline-block;vertical-align:middle"><i style="width:${cd * 100}%"></i></span></span>` : ''); if (tool) { const t = el('span', '', K('L')); const ic = itemIcon(tool); if (ic) { ic.style.verticalAlign = 'middle'; t.append(ic); } s.append(t); } });
       const boss = w.ents.find(e => e.kind === 'robot' && e.aggro && !e.broken && !e.repaired && (e.boss || (RW.ROBOTS[e.id] || {}).role === 'boss')); show(k.boss, !!boss && !w.script && !d); if (boss) { const v = L.bossRatio(boss); this.once('boss', boss.id + v.toFixed(3), () => { k.boss.querySelector('.nm').textContent = (RW.ROBOTS[boss.id] || {}).name || ''; const x = k.boss.querySelector('canvas').getContext('2d'), i = RW.Img.get(RW.UI.src), f = RW.UI.icons.gauge_boss_frame, q = RW.UI.icons.gauge_boss; x.clearRect(0, 0, 260, 12); if (i) { x.drawImage(i, ...f, 0, 0, f[2], f[3]); const n = Math.round(q[2] * v); if (n) x.drawImage(i, q[0], q[1], n, q[3], 2, 2, n, q[3]); } }); }
       show(k.dead, w.mode === 'dead' && w.deadT > .5 && w.deadT < 1.4); if (w.mode === 'dead' && w.holdDead && w.deadT > 1.6 && RW.screen === 'game') this.gameOver(w); this.hints(w, d);
     }
     hints(w, d) {
-      const f = w.G.flags, p = w.player; let h = ''; if (w.temp.train && !d) h = w.temp.train.split(' · ').map(t => t.replace(/^(K|Space) /, (m, k) => K(k))).join(' · '); else if (w.temp.hint) h = K('E') + '누르고 있기'; else if (!d && !w.script && !w.menu && w.mode === 'play') {
+      const f = w.G.flags, p = w.player; let h = ''; if (w.temp.train && !d) h = w.temp.train.split(' · ').map(t => t.replace(/^(K|Space) /, (m, k) => K(k))).join(' · '); else if (!d && w.temp.hint) h = esc(w.temp.hint); else if (!d && !w.script && !w.menu && w.mode === 'play' && !w.promptTarget) {
         if (w.map.id === 'cabin' && !f.acid_decided && !f.got_gear) h = p.stride < 90 ? K('W', 'A', 'S', 'D') + '이동' : K('E') + '살펴보기'; else if (w.map.id === 'forest' && w.hostile() && p.swings < 3) h = K('J') + '공격 &nbsp; ' + K('K') + '방어 &nbsp; ' + K('Space') + '점프';
         else if (w.ents.some(e => e.kind === 'robot' && e.exposed > 0 && !e.fixing && U.dist(e, p) < 220) && !Object.keys(f).some(q => q.startsWith('repaired_'))) h = '열린 곳에 붙어서 ' + K('E') + '를 누르고 있으면 고친다';
       } this.once('hint', h, () => { this.k.hint.innerHTML = h ? `<span>${RW.LITE && !h.includes('<') ? RW.keyText(h) : h}</span>` : ''; show(this.k.hint, !!h); });
     }
     dialogue(w, d) {
       const k = this.k.dlg, c = this.k.cho; show(k, !!d); if (!d) { show(c, false); this.cache.line = null; this.cache.cho = null; return; }
-      if (this.dlgFor !== d) { this.dlgFor = d; const y = (w.player.y - w.cam.y) * (w.cam.zoom || 1) + 180; k.classList.toggle('top', y > 256); c.classList.toggle('low', y > 256); this.root.style.setProperty('--band', L.band(w) + 'px'); }
-      const pid = L.portrait(d.who, d.id), P = pid && RW.PORTRAITS[pid === 'acid' && !w.flag('acid_repaired') && !w.acid && /choice|left/.test(d.id) ? 'acid_off' : pid];
-      this.once('line', d.i + '|' + d.id + '|' + d.text, () => { k.classList.toggle('face', !!P); k.classList.toggle('mono', !d.who); k.querySelector('.pt').style.backgroundImage = P ? `url("${P.src}")` : 'none'; k.querySelector('.who').textContent = d.who; this.cache.typed = null; frame(k, 'frame'); });
+      if (this.dlgFor !== d) { this.dlgFor = d; const actorId = { secon_meet: 'secon', village_construp: 'construp', tunnel_spanner: 'spanner', dinosor_meet: 'dinosor', village_dicker: 'dicker' }[d.id];
+        const actor = actorId && w.ents.find(e => e.kind === 'robot' && e.id === actorId && !e.gone);
+        const focus = actor ? (actor.y + w.player.y) / 2 - 20 : w.player.y;
+        const y = (focus - w.cam.y) * (w.cam.zoom || 1) + RW.VIEW_H / 2;
+        const pier = /^(s2_greedy_(drain|intro|log_arrives|end)|s2_log_(freeze|underwater|after|board|line|door|wait)|s3_fire_(intro|end))$/.test(d.id); const top = !w.temp.dialogueBottom && !pier && y > (actor ? RW.VIEW_H / 2 : 256);
+        k.classList.toggle('top', top); c.classList.toggle('low', top); this.root.style.setProperty('--band', L.band(w) + 'px'); }
+      let pid = L.portrait(d.who, d.id);
+      if (d.id === 'village_arrive_neighbors' && pid === 'villager_a' && d.i === 2) pid = 'villager_c';
+      const expression = pid && d.line?.face && pid + '_' + d.line.face;
+      if (expression && RW.PORTRAITS[expression]) pid = expression;
+      if (pid === 'acid' && !w.flag('acid_repaired') && !w.acid && /choice|left/.test(d.id)) pid = 'acid_off';
+      const P = pid && RW.PORTRAITS[pid];
+      const covered = w.map.id === 'village' && /^aaron(?:_|$)/.test(pid || ''); const secon = pid === 'secon' && w.flag('repaired_secon') && RW.BATTLE_SPRITES?.secon;
+      this.once('line', d.i + '|' + d.id + '|' + d.text + '|' + pid + '|' + !!secon + '|' + covered, () => {
+        const portrait = k.querySelector('.pt');
+        portrait.replaceChildren();
+        const picture = secon && RW.Img.get(secon.src);
+        portrait.style.backgroundImage = P && !picture ? 'url("' + P.src + '")' : '';
+        if (picture) {
+          const canvas = el('canvas');
+          canvas.width = canvas.height = 144;
+          canvas.style.width = canvas.style.height = '100%';
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+          const y = secon.poses.joy.row * secon.cell[1] + 76;
+          ctx.drawImage(picture, 29, y, 144, 144, 0, 0, 144, 144);
+          portrait.append(canvas);
+        }
+        if (covered) {
+          const cloth = el('span');
+          cloth.style.cssText = 'position:absolute;left:34%;right:27%;top:58%;height:24%;pointer-events:none;clip-path:polygon(0 0,34% 6%,71% 0,100% 8%,84% 80%,60% 100%,17% 89%);background:linear-gradient(#4b5877 0 22%,#344159 22% 55%,#222b40 55%)';
+          portrait.append(cloth);
+        }
+        k.classList.toggle('face', !!P); k.classList.toggle('mono', !d.who);
+        k.querySelector('.who').textContent = d.who;
+        this.cache.typed = null; frame(k, 'frame');
+      });
       const [a, b] = L.typed(d.text, d.t); this.once('typed', a.length, () => { const s = k.querySelectorAll('.tx span'); s[0].textContent = a; s[1].textContent = b; }); show(k.querySelector('.nx'), w.lineDone && !d.choices);
       const on = d.choices && w.lineDone; show(c, !!on); if (on) this.once('cho', d.id + d.i + ':' + d.sel, () => { c.querySelectorAll(':scope>div').forEach(e => e.remove()); const m = new Menu(d.choices.map((q, i) => ({ id: 'c' + i, label: q.label })), d.sel); const wrap = this.list(c, m); [...wrap.children].forEach((r, i) => { r.onclick = () => this.app.input.push('choice' + (i + 1)); }); frame(c, 'frame'); });
     }
@@ -133,9 +198,21 @@
       if (m.type === 'bag' && RW.BagView) { const V = RW.BagView; this.once('menu', JSON.stringify(['bag', V.tab, V.dirty, m.sel, m.note, m.rows.map(r => [r.id, r.n]), G.hp, G.bits, G.weapon, G.armor]), () => V.paint(b, w, Object.assign({ app: this.app }, RW.UIKit))); return; }
       this.once('menu', JSON.stringify([m.type, m.sel, m.note, m.rows.map(r => [r.id, r.n, r.price, r.sell]), G.hp, G.bits, G.weapon, G.armor]), () => {
         const KIND = { weapon: '무기', armor: '방어구', heal: '먹을 것', part: '부품', key: '소지품' }, r = m.rows[m.sel], nm = q => (RW.ITEMS[q.id] || {}).name || q.name; b.innerHTML = '';
-        b.append(el('div', 'top', `<h2 style="margin:0">${{ bag: '공구상자', shop: '메디카의 가게', bench: '작업대' }[m.type] || m.title || ''}</h2><span>생명력 ${G.hp}/${G.maxHp}</span><span>공격 ${S.atk(G)}</span><span>방어 ${S.def(G)}</span><span>비트 ${G.bits}</span>`)); const cols = el('div', 'cols'), li = el('div', 'list'), de = el('div', 'det'); b.append(cols); cols.append(li, de);
-        const N = 7, from = U.clamp(m.sel - 3, 0, Math.max(0, m.rows.length - N)); const mm = { items: m.rows.slice(from, from + N).map(q => ({ id: q.id, label: nm(q), icon: itemIcon(q.id) || el('i', 'ic'), n: q.sell ? `팔기 ${q.sell}` : q.price !== undefined ? `${q.price} 비트` : m.type === 'bag' && (G.weapon === q.id || G.armor === q.id) ? '장착 중' : q.n > 1 ? '×' + q.n : m.type === 'bench' ? (q.can.ok ? '손볼 수 있다' : '') : '' })), i: m.sel - from };
+        b.append(el('div', 'top', `<h2 style="margin:0">${{ bag: '공구상자', shop: m.title || ({ medica: '메디카의 가게', pix: '픽스 정비소', glasses: '안경 가게', food: '음식 가게' })[m.who] || '가게', bench: '작업대' }[m.type] || m.title || ''}</h2><span>생명력 ${G.hp}/${G.maxHp}</span><span>공격 ${S.atk(G)}</span><span>방어 ${S.def(G)}</span><span>비트 ${G.bits}</span>`)); const cols = el('div', 'cols'), li = el('div', 'list'), de = el('div', 'det'); b.append(cols); cols.append(li, de);
+        const N = 7, from = U.clamp(m.sel - 3, 0, Math.max(0, m.rows.length - N)); const mm = { items: m.rows.slice(from, from + N).map(q => ({ id: q.id, label: nm(q), icon: q.uiIcon ? uiIcon(q.uiIcon) : itemIcon(q.id) || el('i', 'ic'), n: q.sell ? `팔기 ${q.sell}` : q.price !== undefined ? `${q.price} 비트` : m.type === 'bag' && (G.weapon === q.id || G.armor === q.id) ? '장착 중' : q.n > 1 ? '×' + q.n : m.type === 'bench' ? (q.can.ok ? '손볼 수 있다' : '') : '' })), i: m.sel - from };
         const wrap = this.list(li, mm); [...wrap.children].forEach((e, i) => { e.onclick = () => { if (m.sel === from + i) this.app.input.push('act'); else { m.sel = from + i; m.note = ''; } }; });
+        if (m.type === 'shop' && m.rows.length > N) {
+          const nav = el('div', 'shop-pages');
+          const page = (label, delta, disabled) => {
+            const button = el('button', '', label);
+            button.type = 'button'; button.disabled = disabled;
+            button.onclick = () => { m.sel = U.clamp(m.sel + delta, 0, m.rows.length - 1); m.note = ''; };
+            return button;
+          };
+          nav.append(page('이전', -N, !from), el('span', '', (from + 1) + '–' + (from + N) + ' / ' + m.rows.length),
+            page('다음', N, from + N >= m.rows.length));
+          li.append(nav);
+        }
         if (!r) de.textContent = '비어 있다.'; else {
           const i = RW.ITEMS[r.id] || {}, st = [], to = i.upgradeTo && RW.ITEMS[i.upgradeTo]; if (i.kind) st.push(KIND[i.kind] || ''); if (i.atk) st.push(`공격 ${i.atk}${i.hits > 1 ? ` · ${i.hits}번 벤다` : ''}`); if (i.def) st.push('방어 ' + i.def); if (i.inv) st.push(`맞은 뒤 무적 +${(i.inv * .15).toFixed(2)}초`); if (i.kind === 'heal') st.push('회복 ' + (i.display || (Array.isArray(i.heal) ? i.heal.join('~') : S.healAmount(G, r.id, () => 0))));
           de.innerHTML = `<b>${esc(nm(r))}</b><div class="st">${st.map(esc).join(' · ')}</div>${esc(i.desc || r.desc || '')}` + (to ? `<div class="up">${m.type === 'bench' ? `→ ${esc(to.name)} · ${to.atk ? '공격 ' + to.atk : '방어 ' + to.def}${to.hits > 1 ? ` · ${to.hits}번 벤다` : ''}<br>` : '손보기: '}${Object.entries(i.need || {}).map(([p, n]) => `${esc((RW.ITEMS[p] || {}).name || p)} ${S.count(G, p)}/${n}`).join(', ')}</div>` : '');

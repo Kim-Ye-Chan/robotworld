@@ -64,7 +64,7 @@
     },
     sees(e, w, range, cone) { return !w.temp.hidden && w.sees(e, range, cone); },
     // 바닥에 비치는 시야. 고치거나 드러나면 사라지고 다시 켠다
-    cone(e, w, r, arc) { if (w.hazards.some(h => h.kind === 'vision' && h.src === e)) return; w.hazard({ shape: 'arc', kind: 'vision', x: e.x, y: e.y, r, ang: e.face, arc, warn: 1e9, dmg: 0, silent: true, src: e, follow: h => { h.x = e.x; h.y = e.y; h.ang = e.mem.look ?? e.face; } }); },
+    cone(e, w, r, arc) { e.cone = { r, arc, ang: e.mem.look ?? e.face }; },
   };
   D('prints', { init(e) { const f = (b, q, w) => { const st = w.temp.st; if (st) for (const k of st.prints) { b.fillStyle = `rgba(60,40,24,${Math.min(.5, k.t / 10)})`; b.fillRect(Math.round(k.x + Math.sin(k.a) * 3) - 2, Math.round(k.y - Math.cos(k.a) * 3) - 1, 4, 3); } }; e.floorDraw = f; } });
 })(globalThis);

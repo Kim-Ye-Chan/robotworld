@@ -8,19 +8,65 @@
   X.s2_wreck_enter_ev = function* (w) { if (!once(w, 'ev_s2_wreck')) return; yield .5; yield { say: 's2_wreck_enter' }; w.autosave = true; };
   X.s2_rescued_meet = function* (w) { const e = w.robots('rescued')[0]; if (!e || e.repaired || e.broken) return; w.look(e.x, e.y, 1.25); yield .4; yield { say: 's2_rescued' }; e.aggro = true; };
   X.s2_pump_ev = function* (w) { yield { say: 's2_pump' }; w.give('pump'); w.G.tool = 'pump'; w.set('has_pump'); w.toast('L을 누르면 빨아들이고, 놓으면 뿜는다. R로 도구를 바꾼다.', 'pump'); w.autosave = true; };
-  X.s2_level_ev = function* (w, e) { const low = !w.flag('wreck_low'); w.look(e.x, e.y - 20, 1.2); w.sfx('valve'); w.kick(4); yield .5; w.sfx('water_flow'); for (let i = 0; i < 5; i++) { w.fx('splash', e.x + (w.rng() - .5) * 220, e.y + (w.rng() - .5) * 120); yield .14; } w.set('wreck_low', low); const first = low && !w.flag('wreck_low_once'); if (low) w.set('wreck_low_once'); w.reload(); w.player.z = 0; w.player.fl = null; if (first) { w.look(27.5 * T, 30 * T, 1); yield 1.1; w.sfx('gate_open'); w.kick(4); yield 1; } w.camTo = null; w.toast(first ? '물이 빠졌다. 물에 눌려 있던 계단 아래 문이 열렸다. 이제 닫히지 않는다.' : low ? '배 안의 물이 허리 아래로 빠졌다. 열린 문은 그대로다.' : '물이 다시 찼다. 열린 문은 그대로다. 높은 선반까지 떠오를 수 있다.'); w.autosave = true; };
+  X.s2_level_ev = function* (w, e) { const low = !w.flag('wreck_low'); w.look(e.x, e.y - 20, 1.2); w.sfx('valve'); w.kick(4); yield .5; w.sfx('water_flow'); const started = w.time; w.temp.wreckTide = { started, low }; for (let i = 0; i < 12; i++) { w.fx('splash', e.x + (w.rng() - .5) * 220, e.y + (w.rng() - .5) * 120); yield .25; } w.set('wreck_low', low); const first = low && !w.flag('wreck_low_once'); if (low) w.set('wreck_low_once'); w.reload(); w.player.z = 0; w.player.fl = null; if (first) { w.look(27.5 * T, 30 * T, 1); yield 1.1; w.sfx('gate_open'); w.kick(4); yield 1; } w.camTo = null; w.toast(first ? '물이 빠졌다. 물에 눌려 있던 계단 아래 문이 열렸다. 이제 닫히지 않는다.' : low ? '배 안의 물이 허리 아래로 빠졌다. 열린 문은 그대로다.' : '물이 다시 찼다. 열린 문은 그대로다. 높은 선반까지 떠오를 수 있다.'); w.autosave = true; };
   X.s2_hatch_ev = function* (w) { w.look(18 * T, 23 * T, 1); w.sfx('gate_open'); yield 1; w.camTo = null; yield { say: L('', '상자가 발판을 눌렀다. 위층 계단 옆에서 격문이 덜컹 열리는 소리가 났다.', '선실로 들어가는 문이다. 계단으로 올라가서 왼쪽이다.') }; w.autosave = true; };
-  const finKey = function* (w) { if (w.flag('s2_key')) return; yield { say: L('핀', '문이란 거, 손잡이 봤어. 틈으로 들어갔다 올게. …이거지? 반짝이는 거.') }; w.set('s2_key'); w.sfx('item_get'); w.toast('214호 열쇠. 문이 열린다.'); w.reload(); };
+  S2.wreckKey = w => {
+    if (w.flag('s2_key_found') || w.flag('s2_key')) return;
+    w.set('s2_key_found'); w.sfx('item_get'); w.temp.hint = null;
+    w.toast('214호 열쇠를 꺼냈다. 문에 꽂아 돌린다.'); w.autosave = true;
+  };
+  const finKey = function* (w) {
+    if (w.flag('s2_key_found') || w.flag('s2_key')) return;
+    yield { say: L('핀', '문이란 거, 손잡이 봤어. 틈으로 들어갔다 올게. …이거지? 반짝이는 거.') };
+    S2.wreckKey(w);
+  };
   X['fixed:fin'] = function* (w, e) { yield { say: 'fin_fixed' }; if (e.key === 's2_wreck#fin') yield* finKey(w); };
-  X.s2_window_ev = function* (w) { yield { say: 's2_cabin_door' }; if (w.flag('repaired_s2_wreck#fin')) yield* finKey(w); else if (w.G.items.pump) { // 흡수장치가 있으면 창 앞에서 E만 눌러도 된다. 도구를 골라 겨누는 법에서 막히지 않게
-      const p = w.player, q = w.ents.find(e => e.kind === 's2_window'); w.G.tool = 'pump'; p.aim = Math.PI / 2; p.dir = 0; w.toast('창틈에 흡수장치를 댔다.', 'pump'); for (let i = 0; i < 9; i++) { w.sfx('boss_pull', { vol: .4, pitch: 1.4 + i * .06 }); if (q) w.fx('suck', q.x, q.y, { tx: p.x, ty: p.y - 12 }); yield .18; }
-      w.set('s2_key'); w.sfx('item_get'); w.toast('틈으로 214호 열쇠가 빨려 나왔다. 아래 문이 열린다.'); w.reload();
-    } else w.toast('손가락은 들어가지 않는다. 틈으로 빨아낼 것이 있으면 좋겠다. 화물칸에 쓸 만한 장비가 있을지도 모른다.'); };
-  X.s2_chair = function* (w) { yield { say: L('', w.flag('plate_done') ? '의자는 창 쪽으로 놓여 있다. 앉아 보지는 않았다.' : '창 쪽으로 놓인 의자. 창밖은 바다 밑바닥이다. 누군가 걸어가는 것이 보였을 자리다.') }; };
-  X.s2_plate_ev = function* (w) {
-    if (w.flag('plate_done')) { yield { say: L('', '장부의 마지막 줄. “메츄라 산길 끝 집. 라디오 1. 아기가 노래를 좋아한다고 함.”') }; return; } w.look(w.player.x, w.player.y - 24, 1.5);
-    if (A(w)) { yield { say: 's2_plate' }; w.give('memory_plate'); } else { yield { say: 's2_plate_alone' }; w.toast('압력 밸브를 챙겼다.', 'pressure_valve'); if (w.flag('took_plate')) w.give('memory_plate'); yield { say: L('', '장부에 낯선 이름이 줄마다 있다. “막내, 오늘 전구 둘 배달.” “막내, 넘어짐. 무릎 다시 붙임.”') }; }
-    w.set('plate_done'); w.sfx('boss_rumble'); for (let i = 0; i < 6; i++) { w.kick(7); yield .18; } w.toast('배가 기운다. 위쪽 걸쇠가 풀렸다. 갑판 구멍으로 바로 나갈 수 있다.'); w.reload(); w.autosave = true;
+  X.s2_window_ev = function* (w, e) {
+    if (w.flag('s2_key')) return;
+    if (w.flag('s2_key_found')) {
+      if (e) e.unlockAt = w.time;
+      w.sfx('clunk'); yield .65;
+      w.set('s2_key'); w.sfx('gate_open'); yield .5;
+      if (e) w.remove(e); w.autosave = true; return;
+    }
+    yield { say: 's2_cabin_door' };
+    if (w.flag('repaired_s2_wreck#fin')) { yield* finKey(w); return; }
+    if (!w.G.items.pump) { w.toast('화물칸에서 창틈에 댈 흡수장치를 찾는다.'); return; }
+    w.G.tool = 'pump';
+    const option = yield* ask(w, '아론', '열쇠에 흡수장치를 겨눌 수 있겠다.', ['창에 대고 빨아들인다', '직접 L로 조작한다']);
+    if (option) { w.toast('깨진 창 쪽으로 L을 누르고 있는다.', 'pump'); return; }
+    for (let i = 0; i < 12; i++) {
+      if (e) { e.assisted = 3 * (i + 1) / 12; w.fx('suck', e.x, e.y, { tx: w.player.x, ty: w.player.y - 12 }); }
+      if (i % 2 === 0) w.sfx('boss_pull', { vol: .25, pitch: 1.4 + i * .04 });
+      yield .15;
+    }
+    S2.wreckKey(w);
+  };
+  X.s2_chair = function* (w, e) { if (e) { w.look((e.x + w.player.x) / 2, e.y - 26, 1.18); yield .35; } yield { say: L('', w.flag('plate_done') ? '의자는 창 쪽으로 놓여 있다. 앉아 보지는 않았다.' : '창 쪽으로 놓인 의자. 창밖은 바다 밑바닥이다. 누군가 걸어가는 것이 보였을 자리다.') }; w.camTo = null; };
+  X.s2_plate_ev = function* (w, e) {
+    if (w.flag('plate_done')) { yield { say: L('', '장부의 마지막 줄. “메츄라 산길 끝 집. 라디오 1. 아기가 노래를 좋아한다고 함.”') }; return; } const p = w.player; w.look(e ? (p.x + e.x) / 2 : p.x, p.y - 26, 1.2); yield .35;
+    w.temp.dialogueBottom = true;
+    const together = A(w), page = RW.DIALOGUE[together ? 's2_plate' : 's2_plate_alone'];
+    yield { say: page.slice(0, 1) };
+    w.temp.wreckReading = 'photo';
+    yield { say: page.slice(1, together ? 3 : 2) };
+    w.temp.wreckReading = 'back';
+    yield { say: L('', '사진을 뒤집었다. 모서리가 검지 끝에 걸렸다.') };
+    if (together) {
+      yield { say: page.slice(3, 4) };
+      w.temp.wreckReading = 'ledger'; yield { say: page.slice(4, 5) };
+      w.temp.wreckReading = null;
+      p.dir = 3; w.look(11.2 * T, 36.6 * T, 1.25); yield .55;
+      yield { say: page.slice(5) }; w.give('memory_plate');
+    } else {
+      w.temp.wreckReading = null;
+      yield { say: page.slice(2) }; w.toast('압력 밸브를 챙겼다.', 'pressure_valve');
+      if (w.flag('took_plate')) w.give('memory_plate');
+      w.temp.wreckReading = 'ledger';
+      yield { say: L('', '장부에 낯선 이름이 줄마다 있다. “막내, 오늘 전구 둘 배달.” “막내, 넘어짐. 무릎 다시 붙임.”') };
+    }
+    w.temp.wreckReading = null; w.temp.dialogueBottom = false;
+    w.set('plate_done'); w.sfx('boss_rumble'); let roll = 0; yield () => { roll = Math.min(1, roll + RW.DT / 1.35); w.temp.shipTilt = Math.sin(roll * Math.PI) * .065; return roll >= 1; }; w.temp.shipTilt = 0; w.camTo = null; w.toast('배가 기운다. 위쪽 걸쇠가 풀렸다. 갑판 구멍으로 바로 나갈 수 있다.'); w.reload(); w.autosave = true;
   };
 
   // ---- 정비소 ----
@@ -32,7 +78,32 @@
     const F = f(w), p = w.player; if (F.hostile) { yield { say: L('', '작업대 밑에서 누가 숨을 참고 있다. 로봇은 숨을 쉬지 않는데도.') }; return; } if (!A(w)) { yield { say: L('정비 로봇', '작업대는 왼쪽이에요. 밸브만 있으면 도구를 단단하게 하실 수 있어요. 저는 로봇만 만지거든요.') }; return; }
     if (F.plate_restored) { const n = yield* ask(w, '정비 로봇', '에너지를 바꿔 드릴까요? 몇 번이고 됩니다. 마음은 바뀌라고 있는 거라서요.', ['그대로 둔다', '초록. 바이오', '파랑. 물', '빨강. 열', '노랑. 빛']); if (n > 0) { for (const k of HUES) delete F['acid_energy_' + k]; F['acid_energy_' + HUES[n - 1]] = true; w.sfx('repair_done'); w.toast('가슴의 색이 바뀌었다.'); } return; }
     if (!S.count(w.G, 'memory_plate')) { yield { say: L('정비 로봇', '판이요, 손바닥만 한 거. 있을 만한 데는 가라앉은 배뿐이래요.') }; return; }
-    const e = w.find('s2_acid_down', 'acid_table'); w.look(24.6 * T, 7 * T, 1.4); yield* w.walk(p, 24.8 * T, 8.4 * T, 120, 3); p.dir = 1; S.takeItem(w.G, 'memory_plate'); w.sfx('acid_repair'); w.fx('spark', e.x, e.y - 24, { n: 10 }); e.lit = true; yield .8; yield { say: 's2_acid_back' }; F.plate_restored = true;
+    const e = w.find('s2_acid_down', 'acid_table');
+    if (!e) { yield { say: L('정비 로봇', '기억판은 맡겨 둔 로봇에게만 끼울 수 있어요.') }; return; }
+    w.look(25.3 * T, 6.9 * T, 1.35);
+    yield* w.walk(p, 24.8 * T, 8.4 * T, 120, 3);
+    p.dir = 1;
+    p.sceneSeat = true;
+    yield { say: 's2_acid_insert' };
+    w.temp.plateInsert = 'waiting';
+    w.temp.hint = 'E · 기억판 끼우기';
+    e.insert = 0;
+    yield () => w.input.pressed.includes('act');
+    w.temp.plateInsert = null;
+    w.temp.hint = null;
+    S.takeItem(w.G, 'memory_plate');
+    yield () => { e.insert = Math.min(1, e.insert + RW.DT / .65); return e.insert >= 1; };
+    delete e.insert;
+    w.sfx('clunk');
+    yield .35;
+    e.lit = true;
+    w.sfx('acid_repair');
+    yield .55;
+    yield () => { e.tilt = Math.max(0, e.tilt - RW.DT * 2); return e.tilt <= 0; };
+    yield .5;
+    yield { say: 's2_acid_back' };
+    F.plate_restored = true;
+    p.sceneSeat = false;
     w.remove(e); w.joinAcid(e.x, e.y + 6); w.acid.form = 'script'; w.acid.dir = 0; w.camTo = null; w.add({ kind: 's2_silence', x: p.x, y: p.y });
   };
   // 몇 초의 침묵: 조작을 빼앗지 않는다. 움직이면 대화가 이어진다
@@ -46,21 +117,91 @@
   X.s2_pier_enter = function* (w) {
     const F = f(w); if (F.greedy_water_done || F.power_log_done && F.ev_s2_watch) return;
     if (F.power_log_done) { F.ev_s2_watch = true; const c = w.add({ kind: 's2_deco', x: 15 * T, y: 15 * T, z: 20, art: 'capsule_sea' }); w.look(c.x, c.y - 10, 1.3); yield .8; yield { say: 's2_greedy_watch' }; w.sfx('capsule'); c.gone = true; return; }
-    const p = w.player, e = w.robots('greedy_water')[0]; yield* w.walk(p, 15 * T, 6 * T, 110, 3); if (!S.count(w.G, 'pump')) { w.give('pump'); w.set('has_pump'); } w.look(e.x, e.y + 20, 1.05); w.sfx('boss_rumble'); w.kick(8); for (let i = 0; i < 6; i++) { w.fx('splash', e.x + (w.rng() - .5) * 90, e.y + (w.rng() - .5) * 50); yield .14; }
-    yield { say: 's2_greedy_intro' }; yield* X.s2_log_dive(w, e); w.emit({ music: 'greedy_earth' }); w.toast('흡수장치(L)로 웅덩이를 빨아 부두 밖에 뿜는다.', 'pump'); w.G.tool = 'pump'; yield* X.s2_greedy_begin(w);
+    const p = w.player, e = w.robots('greedy_water')[0];
+    if (!e) return;
+    yield* w.walk(p, 14.2 * T, 6.4 * T, 110, 3);
+    if (!S.count(w.G, 'pump')) { w.give('pump'); w.set('has_pump'); }
+    w.look(e.x + 26, e.y - 42, 1);
+    w.sfx('boss_rumble');
+    yield .25;
+    w.fx('splash', e.x, e.y, { n: 10 });
+    yield { say: 's2_greedy_drain' };
+    e.hidden = false;
+    for (const [size, sink] of [[0, 64], [0, 32], [1, 44], [1, 20], [2, 20], [2, 0]]) {
+      e.size = size;
+      e.sprite = RW.Robots.get('greedy_water').sprite(e);
+      e.sinkUnder = sink;
+      w.fx('splash', e.x + (w.rng() - .5) * 54, e.y, { n: 9 });
+      w.kick(size + 1);
+      yield .16;
+    }
+    const log = yield* X.s2_log_arrive(w, e);
+    yield { say: 's2_greedy_intro' };
+    if (log) yield* X.s2_log_dive(w, e, log);
+    w.camTo = null;
+    w.G.tool = 'pump';
+    yield* X.s2_greedy_begin(w);
   };
   X.s2_pier_stay = function* () { yield { say: L('', '물이 문을 막았다. 여기서 끝을 봐야 한다.') }; };
   X.s2_vending_ev = function* (w) {
     const G = w.G, F = f(w); if (!F.hostile && S.count(G, 'sea_badge') && S.count(G, 'watch') && !F.skipped_island && (G.record && (G.record.endings || []).length)) { const n = yield* ask(w, '', '투입구 대신 방문증을 대는 자리가 있다. 옆에 시계 모양의 홈.', ['대 본다', '그만둔다']); if (n !== 0) return; yield { say: 's2_vending' }; F.skipped_island = true; w.give('invitation'); w.toast('잠수함의 항로가 우회로로 바뀌었다.'); w.autosave = true; return; }
     yield { say: L('', F.skipped_island ? '차표는 이미 나왔다. 화면에 “무서워해도 됩니다”.' : '자동판매기. “방문증과 시각을 보여 주세요.” 시각을 보여 달라니.') };
   };
-  X.s2_sub_ev = function* (w) {
-    const F = f(w), G = w.G; if (!F.greedy_water_done && !F.power_log_done) return; const n = yield* ask(w, '', '잠수함에 오르면 한동안 바다로 돌아오지 못한다.', ['탄다', '아직']); if (n !== 0) return; if (F.repaired_log && F.ev_log_home && !F.skipped_island) { w.sfx('rev'); w.travel('s2_subin', 'door'); return; } if (!F.skipped_island) yield { say: 's2_sub_leave' }; w.sfx('rev'); X.s2_sail(w);
+  function* subBoard(w, boat, withLog) {
+    if (!boat) return;
+    const p = w.player, x = boat.x - 8, y = boat.y - 56;
+    w.look(boat.x, boat.y - 46, 1.06);
+    const log = w.find('npc', 'sub_log');
+    if (!boat.hatch) { boat.hatch = true; w.sfx('gate_open'); }
+    if (log) { yield* w.walk(log, x + 10, y + 1, 110, .5); w.remove(log); }
+    yield* w.walk(p, x, y, 100, 2.5);
+    if (w.acid) { w.acid.form = 'script'; yield* w.walk(w.acid, x - 6, y + 4, 110, 1.3); }
+    boat.riders = ['aaron', w.acid && 'acid', withLog && 'log'].filter(Boolean);
+    boat.hatch = false;
+    w.temp.transportRiders = true;
+    w.sfx('clunk'); yield .35;
+    w.sfx('water_flow');
+    let t = 0, pulse = 0;
+    yield () => {
+      t += RW.DT; pulse -= RW.DT;
+      boat.sinking = Math.min(1, t / 1.1);
+      if (pulse < 0) { pulse = .11; w.fx('bubble', boat.x + (w.rng() - .5) * 70, boat.y - 13, { n: 3 }); }
+      return t >= 1.1;
+    };
+  }
+  X.s2_sub_ev = function* (w, boat) {
+    const F = f(w), ship = boat || w.find('s2_sub');
+    if (!ship || !F.greedy_water_done && !F.power_log_done) return;
+    const withLog = F.repaired_log && F.ev_log_home && !F.skipped_island;
+    if (!ship.boardReady) {
+      const pick = yield* ask(w, '', '잠수함에 오르면 한동안 바다로 돌아오지 못한다.', ['탄다', '아직']);
+      if (pick !== 0) return;
+      ship.hatch = true; ship.boardReady = true;
+      w.look(ship.x - 11, ship.y - 54, 1.08); w.sfx('gate_open');
+      if (withLog) {
+        w.add({ kind: 'npc', sprite: 'log', name: 'sub_log', x: ship.x + 25, y: ship.y - 65, dir: 2 });
+        yield { say: 's2_log_board' };
+      }
+      w.camTo = null; w.toast('널빤지를 따라 열린 뚜껑 앞으로 간다.'); return;
+    }
+    yield* subBoard(w, ship, withLog);
+    if (withLog) { w.sfx('rev'); w.travel('s2_subin', 'door'); return; }
+    if (!F.skipped_island) yield { say: 's2_sub_leave' };
+    w.sfx('rev'); yield* X.s2_sail(w);
   };
-  X.s2_sail = function (w) {
+  X.s2_sail = function* (w) {
     const F = f(w), G = w.G;
     // G2: 손을 내민 로봇을 끝까지 뿌리쳤는가
-    if (F.hostile && !(F.broke_track && F.power_log_done && S2.K(G, 'sea') >= 4)) delete F.hostile; F.g2_checked = 1; F.section2_done = true; F.cleared_section_2 = true; const to = F.skipped_island ? 4 : 3, next = RW.SECTIONS[to]; if (next && next.start) { G.section = to; w.travel(next.start.map, next.start.spawn); return; }
+    if (F.hostile && !(F.broke_track && F.power_log_done && S2.K(G, 'sea') >= 4)) delete F.hostile; F.g2_checked = 1; F.section2_done = true; F.cleared_section_2 = true; const to = F.skipped_island ? 4 : 3, next = RW.SECTIONS[to]; if (next && next.start) {
+      if (to === 3 && !F.ev_s3_wreck_played) {
+        w.sfx('alarm'); w.kick(7); if (w.map.id === 's2_subin') w.temp.shipTilt = -.065;
+        w.fade = w.map.id === 's2_subin' ? .2 : .9;
+        yield { say: 's3_wreck_cut' };
+        w.sfx('explode'); w.kick(11); w.fade = 1; yield .5;
+        w.set('ev_s3_wreck_played');
+      }
+      G.section = to; w.travel(next.start.map, next.start.spawn); return;
+    }
     w.emit({ scene: 'ending_sub' }); w.autosave = true; w.emit({ chapterEnd: 2 });
   };
 

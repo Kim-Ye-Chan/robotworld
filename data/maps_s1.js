@@ -21,30 +21,45 @@
   RW.mapRoom = (b, x, y, w, h, wall = 'cabin_wall', floor = 'cabin_floor') => { b.fill('void'); b.rect(x - 1, y - 3, w + 2, h + 4, wall); b.rect(x, y - 2, w, 1, wall + '_face'); b.rect(x, y - 1, w, 1, wall + '_base'); b.rect(x, y, w, h, floor); };
   const flat = { solid: null };
 
+  const storyProps = [
+    ['stove', [0, 0, 47, 77], [23, 75]],
+    ['window', [54, 0, 63, 58], [31, 57]],
+    ['bed', [124, 0, 74, 112], [37, 110]],
+    ['chair', [0, 117, 49, 59], [24, 57]],
+    ['plan', [56, 117, 52, 50], [26, 48]],
+    ['shelf', [115, 117, 63, 52], [31, 50]],
+    ['firewood', [0, 184, 50, 28], [25, 27]],
+    ['boots', [57, 184, 48, 28], [24, 27]],
+    ['door', [115, 184, 60, 78], [30, 76]],
+  ];
+  for (const [name, rect, anchor] of storyProps) {
+    RW.PROPS['cabin_story_' + name] = { src: 'assets/ext/cabin_story_props.png', rect, anchor, solid: null };
+  }
+  RW.PROPS.playground_shoes = { src: 'assets/ext/cabin_story_props.png', rect: [83, 192, 22, 20], anchor: [11, 19], solid: null };
   M.define('cabin', { name: '산속 오두막', w: 20, h: 15, music: 'cabin', indoor: true, onEnter: 'cabin_enter', build(b, f) {
     const gear = f.got_gear, home = f.acid_repaired, on = (n, x, y) => b.prop(n, x, y, flat); RW.mapRoom(b, 2, 4, 16, 9);
     // 잠자리: 한 단 높은 마루. 아버지의 의자와 아론의 침대가 나란하다
     b.raise(2, 4, 6, 3, 1, { face: 'step' }); b.stairs(5, 7, 2, 1, 'wood_stairs'); on('cab_rug', 6, 6.6);
-    b.prop('cab_bed', 3.4, 6.95, { solid: [-38, -80, 78, 80] }); look(b, 4.5, 6.2, 'look_bed', { r: 14 }); on('cab_window', 6.1, 3.85); on('cab_light', 5.2, 5); look(b, 6.1, 4, 'look_window', { r: 8 });
-    b.prop('cab_chair', 7.4, 5.1, { solid: [-10, -10, 20, 10] }); note(b, 7.4, 5.4, '아버지의 의자다. 담요가 반듯하게 접혀 있다. 앉은 적은 없다. 닦은 적은 많다.', { r: 2 });
+    b.prop('cabin_story_bed', 3.4, 6.95, { solid: [-38, -80, 78, 80] }); look(b, 4.5, 6.2, 'look_bed', { r: 14 }); on('cabin_story_window', 6.1, 3.85); on('cab_light', 5.2, 5); look(b, 6.1, 4, 'look_window', { r: 8 });
+    b.prop('cabin_story_chair', 7.4, 5.1, { solid: [-10, -10, 20, 10] }); note(b, 7.4, 5.4, '아버지의 의자다. 담요가 반듯하게 접혀 있다. 앉은 적은 없다. 닦은 적은 많다.', { r: 2 });
     // 난로와 장작, 벽의 공책
-    b.prop('cab_firewood', 8.7, 4.5, { solid: [-14, -8, 28, 8] }); note(b, 8.7, 4.6, '장작 여섯 개. 하루에 하나씩 쪼갰다. 마지막 것은 결이 비뚤다.'); b.prop('cab_stove', 9.9, 4.6, { solid: [-14, -14, 28, 14] }); look(b, 9.9, 4.8, 'look_stove');
-    on('cab_plan', 11.5, 3.2); look(b, 11.5, 4, 'look_plan', { r: 4 });
+    b.prop('cabin_story_firewood', 8.7, 4.5, { solid: [-14, -8, 28, 8] }); note(b, 8.7, 4.6, '장작 여섯 개. 하루에 하나씩 쪼갰다. 마지막 것은 결이 비뚤다.'); b.prop('cabin_story_stove', 9.9, 4.6, { solid: [-14, -14, 28, 14] }); look(b, 9.9, 4.8, 'look_stove');
+    on('cabin_story_plan', 11.5, 3.2); look(b, 11.5, 4, 'look_plan', { r: 4 });
     // 작업대: 공구상자와 두루마기는 챙기면 사라진다
-    b.prop('cab_bench', 14.6, 4.9, { solid: [-60, -18, 122, 18] }); if (!gear) { on('cab_toolbox', 14, 4.94); on('cab_robe', 15.6, 4.94); } else { on('cab_toolbox_open', 14, 4.94); note(b, 16.2, 5, '두루마기가 놓여 있던 자리. 그 밑 나무만 색이 옅다. 어른 어깨 모양이다.'); }
+    b.prop('cab_bench', 14.6, 4.9, { solid: [-60, -18, 122, 18] }); if (!gear) { on('cab_toolbox', 14, 4.94); on('cab_robe', 15.6, 4.94); } else { note(b, 16.2, 5, '두루마기가 놓여 있던 자리. 그 밑 나무만 색이 옅다. 어른 어깨 모양이다.'); }
     look(b, 14.2, 5, null, { r: 22, when: '!got_gear', label: '챙기기', script: 'gear' }); look(b, 14, 5, 'look_wristtag', { r: 12, when: 'got_gear' });
-    b.prop('cab_shelf', 17.2, 7.3, { solid: [-26, -14, 52, 14] }); look(b, 17, 7.6, 'look_shelf', { r: 6 }); on('cab_gears', 13.2, 3.2); on('cab_wristtag', 16.8, 3.2);
+    b.prop('cabin_story_shelf', 17.2, 7.3, { solid: [-26, -14, 52, 14] }); look(b, 17, 7.6, 'look_shelf', { r: 6 }); on('cab_gears', 13.2, 3.2); on('cab_wristtag', 16.8, 3.2);
     // 가운데: 컵 넷과 라디오
     b.prop('cab_dining', 9.9, 8.7, { solid: [-30, -20, 60, 20] }); on('cab_cups', 9.6, 8.74); look(b, 9.8, 8.8, null, { r: 14, script: 'look_cups' }); if (!gear) on('cab_cup4', 10.8, 8.74);
     b.prop('cab_table', 3.2, 9.4, { solid: [-24, -16, 48, 16] }); on(f.radio_turn ? 'cab_radio_on' : 'cab_radio', 3.2, 9.44); look(b, 3.4, 9.6, null, { script: 'look_radio', r: 8 }); b.prop('cab_stool', 11.6, 9.4); note(b, 11.6, 9.7, '아론의 자리. 걸상 다리를 세 번 깎았다. 키가 크는 게 귀찮았다.');
-    b.prop('cab_drawer', 7.6, 9, { solid: [-14, -12, 28, 12] }); look(b, 7.6, 9.2, null, { script: 'look_drawer' }); on('cab_lamp', 12.4, 3.2); b.light(12.4, 4.4, 150, '#ffcf7a'); b.light(9.9, 4.4, 120, '#ff9a5a'); b.light(6, 5, 130, '#dff3c8');
+    b.prop('cab_drawer', 7.6, 9, { solid: [-14, -12, 28, 12] }); look(b, 7.6, 9.2, null, { script: 'look_drawer' }); on('cab_lamp', 12.4, 3.2); b.light(12.4, 4.4, 150, '#ffcf7a'); b.light(6, 5, 130, '#dff3c8');
     // 어시드의 자리: 충전판과 담요
-    on('cab_dock', 14.5, 9.9); if (!home) b.ent('acid_seat', 14.5, 9.6, { id: 'acid_seat' }); else note(b, 14.5, 9.6, '담요가 남았다. 앉아 있던 모양 그대로 둥글다.');
+    on('cab_dock', 14.5, 9.9); if (!home) b.ent('acid_seat', 14.5, 9.6, { id: 'acid_seat' }); else { b.ent('cabin_blanket', 14.95, 9.68); note(b, 14.5, 9.6, '담요가 남았다. 앉아 있던 모양 그대로 둥글다.'); }
     // 문가와 구석
-    on('cab_calendar', 8.2, 3.2); look(b, 8, 4.2, 'look_calendar', { r: 0 }); b.prop('cab_height', 11.7, 12.9, { solid: [-8, -8, 16, 8] }); look(b, 11.7, 12.4, 'look_height', { r: 6 }); b.prop('cab_boots', 7.7, 12.7, { solid: [-10, -8, 20, 8] }); note(b, 7.7, 12.4, '장화 두 켤레. 큰 것에는 네 해째 마른 흙이 있다. 털지 않았다.');
+    on('cab_calendar', 8.2, 3.2); look(b, 8, 4.2, 'look_calendar', { r: 0 }); b.prop('cab_height', 11.7, 12.9, { solid: [-8, -8, 16, 8] }); look(b, 11.7, 12.4, 'look_height', { r: 6 }); b.prop('cabin_story_boots', 7.7, 12.7, { solid: [-10, -8, 20, 8] }); note(b, 7.7, 12.4, '장화 두 켤레. 큰 것에는 네 해째 마른 흙이 있다. 털지 않았다.');
     b.prop('cab_can', 2.7, 12.6); note(b, 2.8, 12.4, '물통. 「끓였음」이라고 아론이 써 붙였다. 읽을 사람은 아론뿐이다.'); b.prop('cab_pot', 4.2, 12.7); b.prop('cab_crates', 16.9, 12.7, { solid: [-28, -16, 56, 16] }); note(b, 16.6, 12.4, '부품 상자. 아버지 글씨로 세 칸. 「쓸 것」 「언젠가 쓸 것」 「못 버리는 것」. 마지막 칸이 제일 크다.', { r: 10 });
     if (f.found_board) note(b, 5.6, 10.8, '널이 다시 덮여 있다. 밟으면 여전히 운다.'); else look(b, 5.6, 10.8, null, { script: 'loose_board', label: '우는 마룻널' }); on('cab_mat', 10, 12.4);
-    b.rect(9, 13, 2, 2, 'cabin_floor'); b.exit(9, 13.9, 2, 1, 'forest', 'cabin', { if: 'got_gear&acid_decided', deny: 'cabin_deny' }); b.spawn('start', 5.7, 5.6, 0); b.spawn('door', 9.5, 11.6, 1);
+    b.rect(9, 13, 2, 2, 'cabin_floor'); on('cabin_story_door', 10, 14.2); b.exit(9, 13.9, 2, 1, 'forest', 'cabin', { if: 'got_gear&acid_decided', deny: 'cabin_deny' }); b.spawn('start', 5.7, 5.6, 0); b.spawn('door', 9.5, 11.6, 1);
   } });
 
   // 숲의 학교 안. 종을 치는 줄이 있다

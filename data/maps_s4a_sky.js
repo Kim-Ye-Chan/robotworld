@@ -4,6 +4,8 @@
   const RW = g.RW, M = RW.Maps, S = RW.S4, look = S.look, isle = S.isle;
   S.sky = b => b.ent('s4_fx_sky', 0, 0, { far: true });
   M.define('s4_midair', { name: '미데어랜드 광장', w: 60, h: 40, music: 'midair', onEnter: 's4_midair_enter', start: w => S.midairStart(w), update: (w, dt) => S.midairUpdate(w, dt), build(b, f) {
+    b.ent('tour_camera', 21, 3.9, {}); b.ent('s4_distant_house', 32.55, 1.1, { far: true });
+    for (const [n, x, y] of [[1, 39, 6], [2, 30, 4], [3, 21, 5]]) b.ent('tour_marker', x, y, { n, stop: 'cast_flyin_' + n });
     b.fill('sky'); S.sky(b);
     isle(b, 20, 29, 22, 9); isle(b, 21, 17, 20, 8); isle(b, 17, 2, 26, 12, 'air_tile', 1); isle(b, 2, 14, 14, 12); isle(b, 45, 14, 14, 12); isle(b, 45, 30, 8, 7, 'air_floor', 1); isle(b, 48, 4, 6, 5, 'grass');
     b.rect(30, 24, 3, 6, 'bridge_v', true); b.rect(30, 13, 3, 5, 'bridge_v', true); b.rect(15, 19, 7, 3, 'bridge_h', true); b.rect(40, 19, 6, 3, 'bridge_h', true); b.rect(41, 32, 5, 3, 'bridge_h', true); b.rect(4, 18, 12, 5, 'runway', true);
@@ -17,10 +19,10 @@
     // 전망대
     S.rail(b, 18, 13.95, 12); S.rail(b, 33, 13.95, 9); S.rail(b, 18, 2.3, 24); for (const x of [17.6, 42.4]) for (const y of [4, 6, 8, 10, 12, 13.8]) b.prop('rail_air_v', x, y, { solid: [-6, -64, 12, 64] }); b.ent('s4_mill', 41.2, 4.6, { id: 'north', art: 'mill_air' });
     b.prop('water_unit', 21, 12.4, { solid: [-30, -18, 60, 18] }); b.ent('look', 21, 11.6, { name: 'water', label: '물 마시기', script: 's4_drink', r: 12 }); b.prop('bench_air', 26, 12.6); b.ent('s4_block', 31.5, 14.6, { gw: 100, gh: 14 });
-    if (f.repaired_flyin && !f.s4_said_bye) b.robot('flyin', 31, 9); if (f.repaired_flyin && f.s4_said_bye) b.robot('flyin', 34, 21);
+    if (f.repaired_flyin && !f.s4_said_bye) b.robot('flyin', 31, f.s4_rail_pending ? 2.97 : 9); if (f.repaired_flyin && f.s4_said_bye) b.robot('flyin', 34, 21);
     if (f.fighter_done) look(b, 20.4, 3.4, '난간에 사진이 걸려 있다. 둘이 찍었는데 반은 이마다. 바람이 불 때마다 뒤집혔다 돌아온다.', { r: 8 });
     // 서섬: 활주로
-    b.robot('chaiplan', 6.2, 20.6); b.trigger('chaiplan', 11, 17, 5, 7, 's4_chaiplan_meet', { if: '!repaired_chaiplan&!broke_chaiplan' }); b.ent('s4_perch', 6, 24.6, { art: 'perch_pole' }); b.robot('parron', 9.4, 16.4, { key: 'parron_runway' }); b.ent('chest', 4, 17.4, { id: 's4_runway', item: ['controller', 'can'], bits: 20 }); for (const y of [17.4, 23.6]) for (const x of [7, 10, 13]) b.prop('lantern_floor', x, y); look(b, 12, 24.2, '사과문 상자. 서른 장. 맨 위 장은 어제 날짜다.', { when: '!repaired_chaiplan' });
+    b.robot('chaiplan', 6.2, 20.6); b.trigger('chaiplan', 11, 17, 5, 7, 's4_chaiplan_meet', { if: '!repaired_chaiplan&!broke_chaiplan' }); b.ent('s4_perch', 6, 24.6, { art: 'perch_pole' }); b.robot('parron', 9.4, 16.4, { key: 'parron_runway' }); b.ent('chest', 4, 17.4, { id: 's4_runway', item: ['controller', 'can'], bits: 20 }); for (const y of [17.4, 23.6]) for (const x of [7, 10, 13]) b.prop('lantern_floor', x, y); b.prop('crate_s', 12, 23.9, { solid: null }); look(b, 12, 24.2, '사과문 상자. 서른 장. 맨 위 장은 어제 날짜다.', { when: '!repaired_chaiplan' });
     // 동섬: 빨랫줄과 문
     b.ent('s4_mill', 48.6, 16.6, { id: 'east', art: 'mill_air' }); if (!f.s4_laundry) b.ent('s4_laundry', 48.6, 18.4, { art: 'laundry' }); b.ent('s4_perch', 53.4, 17, { art: 'perch_pole' }); b.robot('parron', 52.4, 22, { key: 'parron_pillow' });
     b.rect(57, 18, 3, 4, 'air_floor', true); b.ent('s4_windgate', 57.2, 22, { art: 'gate_wind' }); b.prop('rail_air_v', 57.2, 18, { solid: [-6, -128, 12, 128] }); b.prop('rail_air_v', 57.2, 23, { solid: [-6, -32, 12, 128] }); for (const y of [15.4, 16.2, 17, 23.8, 24.6]) b.prop('rail_air_v', 57.2, y, { solid: null }); b.exit(59.1, 18, .9, 4, 's4_windroad', 'west'); b.spawn('east', 55.4, 19.6, 2); b.ent('look', 55.4, 18, { script: 's4_wheels_look', label: '문의 그림 보기' });

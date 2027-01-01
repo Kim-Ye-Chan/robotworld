@@ -23,14 +23,14 @@
     if (RW.S4B && RW.S4B.north) RW.S4B.north(b, f, G); else { b.rect(26, 5, 16, 10, 'city_road'); b.spawn('elevator', 34, 8, 0); b.exit(33, 5, 3, .8, 's4_windroad', 'elevator'); b.rect(32, 15, 5, 8, 'city_road'); }
     // ---- 부두 쪽 ----
     b.rect(2, 26, 64, 13, 'city_road'); b.rect(1, 25, 66, 1, 'city_face'); b.rect(0, 40, 68, 6, 'sea'); b.rect(0, 39, 68, 1, 'dock', true); b.rect(0, 39, 1, 1, 'city_wall'); b.rect(67, 39, 1, 1, 'city_wall');
-    b.rect(24, 40, 5, 5, 'dock', true); b.rect(46, 40, 4, 4, 'dock', true); b.spawn('dock', 26, 42.4, 1); b.prop('ship_dock', 21, 43.6, { solid: null }); S.look(b, 24.6, 43.6, '타고 온 배. 밧줄이 두 번 감겨 있다. 급하지 않게 온 배는 급하지 않게 묶는다.', { r: 6 });
+    b.rect(24, 40, 5, 5, 'dock', true); b.rect(46, 40, 4, 4, 'dock', true); b.spawn('dock', 26, 42.4, 1); b.spawn('boat', 22.4, 43.2, 3); b.ent('military_ferry', 19.8, 44.2, { mooringX: 24.6, mooringY: 43.6 }); b.rect(20, 43, 5, 2, 'bridge_h', true); S.look(b, 24.6, 43.6, '타고 온 배. 밧줄이 두 번 감겨 있다. 급하지 않게 온 배는 급하지 않게 묶는다.', { r: 6 });
     b.rect(32, 23, 5, 3, 'city_road', true); b.ent('gate', 34.5, 25.6, { name: 'north', gw: 160, gh: 22, openIf: 's4_city_open', art: 'gate_iron' }); if (!f.s4_city_open) S.look(b, 34.5, 26.4, '번화가로 가는 문. \'출근 시간에만 엽니다\'. 출근 시간이 언제인지는 안 적혀 있다.', { r: 24 });
     // 창고 줄: 뒤로 돌아가는 골목
     S.bld(b, 15, 29, 8, 4); S.bld(b, 40, 28, 7, 4); S.bld(b, 40, 34, 7, 3); b.prop('barrel', 24.2, 30.4); b.prop('crate_s', 23.8, 28.2); b.prop('crate', 38.4, 30); b.prop('barrel', 38.4, 36.6);
     b.ent('chest', 19, 27.4, { id: 's4_alley', item: 'cheesecake', bits: 30 }); b.ent('crate', 14.2, 27.4, { id: 's4A' }); b.ent('crate', 24, 27, { id: 's4B' });
     S.look(b, 19, 33.6, '창고 문에 붙은 종이. \'새 모델 입하. 하나도 똑같지 않음. 반품 불가.\' 누가 \'반품 불가\'에 밑줄을 그었다.'); S.look(b, 43.5, 32.4, '창문 안쪽에 로봇 둘이 케이크를 들고 서 있다. 초에 불을 붙이지 못해 십 분째 서로 양보하고 있다.'); S.look(b, 60, 27, '운행표. 바다행 운휴. 사막행 운휴. 직행 정상 운행. 어디로 직행인지는 표에 적혀 있단다.', { r: 6 });
     // 짐 부리는 곳
-    b.rect(3, 34, 11, 2, 'load_floor', true); b.prop('cargo_crane', 4.4, 28.6, { solid: [-12, -10, 24, 10] }); b.ent('npc', 15, 37.4, { sprite: 'villager_b', name: 'cargo_boss', talk: 's4_cargo' }); b.ent('sign', 15.2, 34.6, { text: '짐 부리는 곳. 노란 바닥 안으로 밀어 넣을 것. 허리 말고 무릎.' });
+    b.rect(3, 34, 11, 2, 'load_floor', true); b.ent('s4_load_zone', 8.5, 35); b.prop('cargo_crane', 4.4, 28.6, { solid: [-12, -10, 24, 10] }); b.ent('npc', 15, 37.4, { sprite: 'villager_b', name: 'cargo_boss', talk: 's4_cargo' }); b.ent('sign', 15.2, 34.6, { text: '짐 부리는 곳. 노란 바닥 안으로 밀어 넣을 것. 허리 말고 무릎.' });
     // 정류장
     b.rect(54, 29, 11, 8, 'air_tile', true); b.prop('ticket_booth', 56, 30); b.ent('npc', 56, 30.8, { sprite: 'villager_c', name: 'clerk', talk: 's4_buy', label: '표 사기' }); b.ent('s4_bus', 61.5, 34, { art: 'bus_sky', name: 'bus' }); b.prop('bench_air', 57, 36.4); b.ent('sign', 53.2, 31, { text: '스카이버스 정류장. 손잡이를 꼭 잡을 것. 잡을 손이 없으면 옆 손님의 손잡이를 잡을 것.' }); b.spawn('bus', 59, 35.6, 0);
     b.ent('npc', 34, 30, { sprite: 'villager_a', talk: S.lines.a }); b.ent('npc', 50, 37.6, { sprite: 'villager_c', talk: S.lines.b });

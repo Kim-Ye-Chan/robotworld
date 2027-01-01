@@ -5,13 +5,29 @@
   RW.registerSection(2, { n: 2, name: '바닷속, 사라진 어시드', enemies: ['s2_tubes#fin', 'chaiship', 's2_wreck#rescued', 'log'], start: { map: 's2_plaza', spawn: 'north' } });
   const f = S2.f = w => w.G.flags, A = S2.A = w => !!f(w).acid_repaired, once = S2.once = (w, k) => { if (w.flag(k)) return false; w.set(k); return true; };
 
-  X.s2_plaza_enter = function* (w) { if (!once(w, 'ev_s2_arrive')) return; const p = w.player; w.look(28 * T, 15 * T, 1); yield 1.1; yield { say: 's2_arrive' }; w.look(p.x, p.y, 1.1); yield .3; w.autosave = true; if (f(w).hostile) w.toast('동쪽 통로 앞에 누가 서 있다.'); };
+  X.s2_plaza_enter = function* (w) { if (!once(w, 'ev_s2_arrive')) return; const p = w.player; w.look(p.x + 34, p.y + 78, 1); w.temp.plazaArrival = w.time; yield 1.1; yield { say: 's2_arrive' }; w.look(p.x, p.y, 1.1); yield .3; w.autosave = true; if (f(w).hostile) w.toast('동쪽 통로 앞에 누가 서 있다.'); };
   X.s2_glass = function* (w) {
     if (f(w).hostile) return; if (A(w)) { w.set('s2_gone'); w.acid = null; w.temp.gone = 0; return; } // 아무 알림 없이 사라진다
     yield* fallen(w, 's2_track_alone');
   };
   function* fallen(w, scene) {
-    const p = w.player; p.dir = 0; w.sfx('fall'); w.kick(3); const t = w.add({ kind: 's2_deco', sprite: 'track', name: 'track', x: p.x + 200, y: p.y - 6, dir: 2, stride: 0 }); w.look(p.x + 30, p.y - 10, 1.35); yield* w.walk(t, p.x + 26, p.y - 2, 150, 4); yield { say: scene }; w.set('met_track');
+    const p = w.player; p.dir = 0;
+    const t = w.add({ kind: 's2_deco', sprite: 'track', name: 'track', x: p.x + 120, y: p.y - 16, dir: 2, stride: 0 });
+    w.look(p.x + 34, p.y - 27, 1.2);
+    w.sfx('fall'); w.kick(3);
+    let falling = 0;
+    yield () => { falling = Math.min(1, falling + RW.DT / .24); p.sceneTilt = .58 * falling; return falling >= 1; };
+    yield* w.walk(t, p.x + 22, p.y - 9, 280, .5);
+    t.dir = 2; t.rowAnim = 'act_left'; t.rowFrame = 1;
+    yield { say: scene + '_catch' };
+    let rising = 0;
+    yield () => { rising = Math.min(1, rising + RW.DT / .24); p.sceneTilt = .58 * (1 - rising); return rising >= 1; };
+    delete p.sceneTilt;
+    t.dir = 0; t.rowAnim = 'joy'; delete t.rowFrame; t.t = 0;
+    let hop = 0;
+    yield () => { hop = Math.min(1, hop + RW.DT / .42); t.z = Math.sin(hop * Math.PI) * 13; return hop >= 1; };
+    t.z = 0; delete t.rowAnim;
+    yield { say: scene }; w.set('met_track');
     if (A(w)) { t.gone = true; w.add({ kind: 's2_friend', sprite: 'track', name: 'track', x: t.x, y: t.y }); w.toast('트래크가 함께 간다. 발자국은 동쪽 53번 통로로.'); } else { w.camTo = null; yield* w.walk(t, 12 * T, 26 * T, 190, 4); t.gone = true; } w.autosave = true;
   }
   X.s2_lost_ev = function* (w) { if (w.flag('met_track') || !w.flag('s2_gone')) return; const p = w.player; w.look(p.x, p.y, 1.3); yield { say: 's2_lost' }; w.camTo = null; const q = { x: U.clamp(p.x, 20 * T, 36 * T), y: U.clamp(p.y, 13 * T, 21 * T) }; yield* w.walk(p, q.x, q.y, 190, 5); yield* fallen(w, 's2_track_meet'); };
@@ -36,21 +52,53 @@
     if (f(w).hostile && f(w).has_suit) yield { say: L('', '셔터는 내려갔고 물건만 밖에 나와 있다. “돈은 놓고 가세요. 가까이 오지 마세요.”') };
     else if (e.shop === 'donut' && !w.flag('s2_donut_done')) { const n = [1, 2, 3].filter(i => w.flag('s2_donut' + i)).length; if (n >= 3) { yield { say: 's2_donut_done' }; w.set('s2_donut_done'); w.give('tube_donut', 2); w.autosave = true; } else { yield { say: 's2_donut_quest' }; if (n) w.toast(`잡은 도넛 ${n}/3`); } }
     else if (e.shop === 'fishing' && once(w, 'ev_s2_fishing')) yield { say: 's2_shop' };
-    const own = i => ['weapon', 'armor'].includes(RW.ITEMS[i].kind) && S.has(w.G, i), goods = GOODS[e.shop].filter(i => RW.ITEMS[i] && !own(i) && (i !== 'diving_suit' || f(w).broke_log)).map(i => i === 'tube_donut' && w.flag('s2_donut_done') ? { id: i, price: Math.ceil(RW.ITEMS[i].price * .75) } : i); RW.Menus.open(w, 'shop', { goods, who: e.name });
+    const own = i => ['weapon', 'armor'].includes(RW.ITEMS[i].kind) && S.has(w.G, i), goods = GOODS[e.shop].filter(i => RW.ITEMS[i] && !own(i) && (i !== 'diving_suit' || f(w).broke_log)).map(i => i === 'tube_donut' && w.flag('s2_donut_done') ? { id: i, price: Math.ceil(RW.ITEMS[i].price * .75) } : i); RW.Menus.open(w, 'shop', { goods, who: e.name, title: { donut: '도넛 가게', fishing: '낚시 가게' }[e.shop] });
   };
 
   // ---- 통로와 택시 ----
   X.s2_tubes_enter = function* (w) { if (!once(w, 'ev_s2_tubes')) return; yield .4; yield { say: A(w) ? 's2_tubes_steps' : 's2_tubes_alone' }; w.autosave = true; };
   X.s2_tubes_gap = function* () { yield { say: 's2_tubes_gap' }; };
   const STOPS = [['plaza', '수중도시 광장', 's2_plaza', 'taxi', 'seen_s2_plaza'], ['joini', '조이니호 마을', 's2_joini', 'taxi', 'seen_s2_joini'], ['bubble', '공기방울 마을', 's2_bubble', 'taxi', 'seen_s2_bubble'], ['sea', '먼바다', 's2_opensea', 'taxi', 'seen_s2_opensea'], ['home', '메츄라 산길', 'forest', 'cabin', 'seen_s2_bubble']];
+  function* taxiRide(w, e, map, spawn) {
+    if (e.direct) { w.sfx('rev'); w.travel(map, spawn); return; }
+    const p = w.player, first = !w.flag('ev_taxi_passengers');
+    const riders = { acid: !!w.acid, track: !!w.find('s2_friend', 'track') };
+    w.look(e.x, e.y - 30, 1.15);
+    e.hatch = true;
+    w.sfx('gate_open', { vol: .5 });
+    yield* w.walk(p, e.x, e.y + 3, 120, 2);
+    if (w.acid) {
+      const a = w.acid; a.form = 'script';
+      yield* w.walk(a, e.x - 8, e.y + 2, 140, 1.3);
+    }
+    e.hatch = false;
+    e.riders = riders;
+    e.departing = true;
+    w.temp.transportRiders = true;
+    w.set('ev_taxi_passengers');
+    w.sfx('rev');
+    if (first) {
+      yield .3;
+      yield { say: 's2_taxi_passengers' };
+    }
+    const start = e.x;
+    const end = start + (e.x < w.map.w * 16 ? -1 : 1) * 172;
+    let t = 0, pulse = 0;
+    yield () => {
+      t += RW.DT; pulse -= RW.DT; e.x = RW.U.lerp(start, end, Math.min(1, t / 1.2));
+      if (pulse < 0) { pulse = .11; w.fx('bubble', e.x - 45, e.y - 8, { n: 2 }); }
+      return t >= 1.2;
+    };
+    w.travel(map, spawn);
+  }
   X.s2_taxi_ev = function* (w, e) {
     const F = f(w); if (F.s2_gone && !F.met_track) { yield* X.s2_lost_ev(w); return; } if (e.stop === 'plaza' && !F.seen_s2_joini) { yield { say: L('택시', '이 정류장은 내리는 곳입니다. 타는 곳은 53번 통로 끝이에요. 저도 왜인지는 몰라요.') }; return; }
-    if (e.stop === 'tubes' && !F.seen_s2_joini) { yield { say: 's2_taxi' }; w.sfx('rev'); w.travel('s2_joini', 'taxi'); return; }
-    if (e.stop === 'bubble' && !F.seen_s2_opensea) { w.sfx('rev'); w.travel('s2_opensea', 'taxi'); return; }
-    const list = STOPS.filter(s => s[0] !== e.stop && F[s[4]]), free = !!F.repaired_chaiship, n = yield* ask(w, free ? RW.ROBOTS.chaiship.name : '택시', free ? '어디든요. 표는 안 받습니다. 오늘도, 내일도요.' : '어디로 갈까요. 어디든 20비트입니다.', [...list.map(s => s[1]), '안 탄다']), s = list[n]; if (!s) return;
-    if (!free) { if (w.G.bits < 20) { yield { say: L('택시', '모자라면 있는 만큼만요. 물속에 손님을 두고 갈 순 없으니까요.') }; w.G.bits = 0; } else w.G.bits -= 20; w.sfx('bit'); } w.sfx('rev'); if (s[0] === 'home') w.set('s2_taxi_home'); w.travel(s[2], s[3]);
+    if (e.stop === 'tubes' && !F.seen_s2_joini) { yield { say: 's2_taxi' }; yield* taxiRide(w, e, 's2_joini', 'taxi'); return; }
+    if (e.stop === 'bubble' && !F.seen_s2_opensea) { const trip = yield* ask(w, '수중택시', '먼바다로 갈까요? 돌아오는 정류장은 같은 자리에 있습니다.', ['먼바다로 간다', '마을에 남는다']); if (trip === 0) yield* taxiRide(w, e, 's2_opensea', 'taxi'); return; }
+    const list = STOPS.filter(s => s[0] !== e.stop && F[s[4]]), free = !!F.repaired_chaiship, n = yield* ask(w, e.direct ? RW.ROBOTS.chaiship.name : '택시', free ? (e.direct ? '어디든요. 표는 안 받습니다. 오늘도, 내일도요.' : '체이쉽 씨가 요금을 내 주셨습니다. 어디로 갈까요?') : '어디로 갈까요. 어디든 20비트입니다.', [...list.map(s => s[1]), '안 탄다']), s = list[n]; if (!s) return;
+    if (!free) { if (w.G.bits < 20) { yield { say: L('택시', '모자라면 있는 만큼만요. 물속에 손님을 두고 갈 순 없으니까요.') }; w.G.bits = 0; } else w.G.bits -= 20; w.sfx('bit'); } if (s[0] === 'home') w.set('s2_taxi_home'); yield* taxiRide(w, e, s[2], s[3]);
   };
-  X.s2_chaiship_ev = function* (w, e) { yield { say: 'chaiship_again' }; yield* X.s2_taxi_ev(w, { stop: 'joini', x: e.x, y: e.y }); };
+  X.s2_chaiship_ev = function* (w, e) { yield { say: 'chaiship_again' }; yield* X.s2_taxi_ev(w, { stop: 'joini', x: e.x, y: e.y, direct: true }); };
   // 오두막 앞에서 되돌아가는 택시
   const wood = RW.MAPS.forest, build0 = wood && wood.build; if (build0) wood.build = function (b, fl, G) { build0.call(this, b, fl, G); if (fl.s2_taxi_home) b.ent('s2_taxi', 17, 76.6, { art: 'taxi_sub', stop: 'home' }); };
 })(globalThis);

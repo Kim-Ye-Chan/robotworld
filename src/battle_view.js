@@ -39,8 +39,17 @@
     // ---- 사건 ----
     at(e) { const B = this.B, p = e.part && B.parts.find(q => q.id === e.part), q = p && A.partXY(this, p); if (q) return q; if (e.on === 'me' && this.meC) return { x: this.meC.x, y: this.meC.y - 30 * this.meC.s }; const c = this.foeC; return c ? { x: c.x, y: c.y - 28 * c.s } : { x: 320, y: 180 }; },
     event(e, w) {
-      if (!this.B || this.B !== w.battle) return; const q = e.fx || e.pop !== undefined ? this.at(e) : null; if (e.pop !== undefined) { this.pops.push({ text: e.pop, x: q.x + (R() * 12 - 6), y: q.y - 12, c: e.color || '#fff', t: 0, big: e.on === 'foe' }); return; }
+      if (!this.B || this.B !== w.battle) return; const ground = e.x !== undefined && e.d !== undefined && this.cam && this.at2;
+      const q = e.fx || e.pop !== undefined
+        ? (ground && M.project(this.cam, this.at2(e.x, e.d), e.z || 0)) || this.at(e) : null; if (e.pop !== undefined) { this.pops.push({ text: e.pop, x: q.x + (R() * 12 - 6), y: q.y - 12, c: e.color || '#fff', t: 0, big: e.on === 'foe' }); return; }
       switch (e.fx) {
+        case 'ricochet': {
+          this.scrs(q, 7, COL.spark, 115);
+          const p = this.cam && e.rebound && M.project(this.cam, this.at2(e.rebound.x, e.rebound.d), 12);
+          if (p) this.parts.push({ x: q.x, y: q.y, vx: (p.x - q.x) / .13, vy: (p.y - q.y) / .13,
+            g: 180, t: 0, life: .13, c: '#ffe0a1', s: 3 });
+          break;
+        }
         case 'spark': this.scrs(q, e.n || 6, COL.spark, 150); break; case 'hit': this.scrs(q, 10, COL.white, 170); this.flash = { x: q.x, y: q.y, t: 0 }; break; case 'parry': this.scrs(q, 14, COL.blue, 210); this.ringS(q, 60, '#bfe6ff'); break;
         case 'expose': this.scrs(q, 22, COL.spark, 190); this.ringS(q, 70, '#ffe27a'); break; case 'look': this.ringS(q, 30, '#fff6df'); break; case 'heal': this.scrs(q, 14, COL.green, 60, -60); break; case 'dust': case 'rubble': this.scrs(q, e.n || 8, COL.dust, 110); break;
         case 'explode': for (let i = 0; i < 3; i++) this.scrs({ x: q.x + R() * 60 - 30, y: q.y + R() * 50 - 25 }, 16, i ? COL.smoke : COL.spark, 200, i ? -40 : 300); break; default: if (e.fx) this.scrs(q, e.n || 5, COL.dust, 80);
@@ -59,16 +68,58 @@
     air(b, dt) { const q = this.scene.q; for (const m of this.motes) { m.x += (6 + m.s * 9) * dt; m.y += (Math.sin(this.now * m.s + m.p) * 7 + (this.scene.mood === 'cave' ? 7 : 3)) * dt; if (m.x > VW) m.x = -4; if (m.y > 310) m.y = -4; const a = .25 + .3 * Math.sin(this.now * m.s * 1.6 + m.p); if (a > .02) { b.globalAlpha = a; b.fillStyle = q.mote; b.fillRect(Math.round(m.x), Math.round(m.y), m.s > 1 ? 2 : 1, m.s > 1 ? 2 : 1); } } b.globalAlpha = 1; },
     // ---- 한 장 ----
     draw(b, w, dt, S) {
-      if (this.B !== w.battle) this.begin(w); const B = this.B, raw = Math.min(dt, .1); dt = w.hitstop > 0 ? 0 : Math.min(dt, .05); this.track(w, dt); this.S = S; const sc = this.scene, intro = B.phase === 'intro', I = M.intro(intro ? U.clamp(B.t / ((B.def && B.def.introT || .95) * (B.short ? .6 : 1)), 0, 1) * M.INTRO.total : M.INTRO.total), hk = this.hands.k;
+      if (this.B !== w.battle) this.begin(w); const B = this.B, raw = Math.min(dt, .1); dt = w.hitstop > 0 ? 0 : Math.min(dt, .05); this.track(w, dt); this.S = S; const sc = this.scene, intro = B.phase === 'intro', I = M.intro(intro ? U.clamp(B.t / ((B.def && B.def.introT || .95) * (B.short ? .6 : 1)), 0, 1) * M.INTRO.total : M.INTRO.total), hk = this.hands.k, repair = B.repair || this.lastRepair, inset = hk > 0 && repair;
       sc.pump(Math.ceil(raw * 60 * (intro ? 3 : 1))); sc.again(); b.setTransform(S, 0, 0, S, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.imageSmoothingEnabled = false;
-      if (hk < 1 && I.field < 1) {
+      if (I.field < 1) {
         const z = intro ? 1 + I.dolly * .3 : 1; b.save(); if (z > 1.001) { b.translate(320, 170); b.scale(z, z); b.translate(-320, -170); } b.translate(this.sx, this.sy); sc.draw(b, this.u, this.cam, this.shot); A.ground(b, this, B.attacks);
         const L = [{ D: this.cam.y - this.foeAt.y, k: 0 }, { D: this.cam.y - this.meAt.y, k: 1 }]; if (B.acid) L.push({ D: this.cam.y - this.acidAt.y, k: 2 }); if (this.u > .02) for (const o of this.A.obstacles || []) if (!o.tile && !o.gone) L.push({ D: this.cam.y - o.py, k: 3, o }); for (const q of M.order(L)) { if (q.k === 3) this.cover(b, q.o); else if (q.k === 0) A.foe(b, this, B.foe); else if (q.k === 1) A.aaron(b, this, B.me); else A.acid(b, this, B.acid); }
-        A.air(b, this, B.attacks); if (hk <= 0) this.fxDraw(b, dt); this.air(b, dt); if (B.slow > 0 && B.phase === 'enemy') { b.fillStyle = 'rgba(52,104,214,.17)'; b.fillRect(-60, -20, VW + 120, VH + 40); } A.marks(b, this, B, this.sel); b.restore();
+        A.air(b, this, B.attacks); if (B.foe.id === 'greedy_water') this.waterCurrent(b); if (hk <= 0) this.fxDraw(b, dt); this.air(b, dt); if (B.slow > 0 && B.phase === 'enemy') { b.fillStyle = 'rgba(52,104,214,.17)'; b.fillRect(-60, -20, VW + 120, VH + 40); } A.marks(b, this, B, this.sel); b.restore();
       }
-      if (hk > 0) { b.save(); b.translate(this.sx, this.sy); this.hands.draw(b, this, B.repair || this.lastRepair); b.restore(); this.fxDraw(b, dt); }
+      if (inset) {
+        this.hands.inset(b, this, repair);
+        this.fxDraw(b, dt);
+
+      }
       if (intro) this.intro(b, I); const dark = B.phase === 'flee' ? U.clamp(B.t / .9, 0, 1) * .7 : B.phase === 'down' ? U.clamp(B.t / 1.1, 0, 1) : 0; if (dark) { b.fillStyle = `rgba(7,4,11,${dark})`; b.fillRect(0, 0, VW, VH); }
       this.text(b, S, dt); if (B.phase === 'outro' || B.phase === 'flee') { const k = this.b = this.b || mk(VW * 2, VH * 2); k.drawImage(b.canvas, 0, 0, VW * 2, VH * 2); this.outT = .5; }
+    },
+    waterCurrent(b) {
+      const m = this.B.mem, f = M.project(this.cam, this.foeAt);
+      if (!f) return;
+      if (m.whirl) {
+        b.save(); b.fillStyle = 'rgba(31,91,136,.24)'; b.fillRect(-20, -20, VW + 40, VH + 40);
+        b.strokeStyle = 'rgba(156,226,244,.62)'; b.lineWidth = 2;
+        for (let i = 0; i < 5; i++) {
+          const radius = 42 + i * 22, angle = this.now * -2.6 + i * .73;
+          b.beginPath(); b.ellipse(f.x, f.y, radius, radius * .38, 0, angle, angle + 2.3); b.stroke();
+        }
+        b.restore();
+      }
+      if (m.drink) {
+        const p = M.project(this.cam, this.meAt);
+        if (!p) return;
+        const sign = m.pump && this.B.me.guard ? -1 : 1;
+        if (m.pump) {
+          const item = RW.PROPS.item_pump, art = item && RW.Img.get(item.src);
+          const x = Math.round(p.x + 13), y = Math.round(p.y - 37);
+          if (art) b.drawImage(art, ...item.rect, x - 8, y - 12, 24, 24);
+          else {
+            b.fillStyle = '#2d394d'; b.fillRect(x - 7, y - 6, 18, 11);
+            b.fillStyle = '#88999b'; b.fillRect(x - 6, y - 5, 14, 7);
+            b.fillStyle = '#bea06c'; b.fillRect(x + 5, y - 10, 3, 8);
+          }
+          if (this.w.temp.pierLight) {
+            const log = A.cell('log', RW.SPRITES.log.rows.act_up, 1);
+            A.blit(b, log, p.x + 53, p.y - 17, .88, {}, { a: .95 });
+          }
+        }
+        for (let i = 0; i < 22; i++) {
+          const k = ((i / 22 + sign * this.now * .7) % 1 + 1) % 1;
+          const x = U.lerp(p.x, f.x, k), y = U.lerp(p.y - 22, f.y - 40, k);
+          b.fillStyle = i % 3 ? '#75c7e2' : '#d4f3ef';
+          b.fillRect(Math.round(x + Math.sin(k * 14 + this.now * 6 + i) * 9), Math.round(y), i % 3 ? 3 : 5, 2);
+        }
+      }
     },
     // 엄폐물: 아론이나 로봇이 뒤에 있으면 비친다
     cover(b, o) { const P = RW.PROPS[o.prop]; if (!P) return; const hides = q => q && q.y < o.py - 1 && Math.abs(q.x - o.px) < P.rect[2] * .5 && o.py - q.y < P.rect[3] * .8; o.va = o.va === undefined ? 1 : o.va + ((P.rect[3] > 34 && hides(this.meAt) ? .45 : 1) - o.va) * .2; if (o.hit > 0) o.hit -= 1 / 60; this.scene.solid(b, this.cam, o, o.va > .98 ? 1 : o.va, o.hit > 0 ? Math.sin(this.now * 60) * 2 : 0); },
@@ -83,7 +134,7 @@
     text(c, S, dt) { c.setTransform(S, 0, 0, S, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; this.pops = this.pops.filter(p => (p.t += dt) < 1); for (const p of this.pops) { const k = M.out3(Math.min(1, p.t / .35)), px = p.big ? 26 : 21, y = p.y - 26 * k; c.globalAlpha = p.t > .7 ? (1 - p.t) / .3 : 1; c.font = `800 ${px * (1.3 - .3 * k)}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif`; c.lineWidth = 5; c.strokeStyle = '#1d1020'; c.strokeText(p.text, p.x, y); c.fillStyle = p.c; c.fillText(p.text, p.x, y); } c.globalAlpha = 1; },
     // 필드에 있는 동안: 이 맵에서 만날 로봇과 아론의 그림을 한 장씩 풀어 둔다(첫 전투에서 멈칫하지 않게)
     warm(w) {
-      if (this.warmFor !== w.map) { this.warmFor = w.map; const S = RW.BATTLE_SPRITES || {}, it = RW.ITEMS[w.G.weapon] || {}, L = []; for (const e of w.ents) if (e.kind === 'robot') for (const id of [e.sprite || e.id, (e.sprite || e.id) + '_fixed']) if (S[id]) { L.push(S[id].src); for (const k in (RW.HANDS || {}).parts || {}) if (k.startsWith(id + '/')) L.push(RW.HANDS.parts[k].src); } if (L.length) { const t = 'aaron_back_' + (it.upgradeFrom || w.G.weapon), H = RW.HANDS || {}; L.push((S[t] || S.aaron_back || {}).src, w.acid && (S.acid_back || {}).src, (H.left || {}).src, (H.right || {}).src, ((H.tools || {}).wrench || {}).src, ((H.pieces || {}).screw || {}).src); for (const d of (RW.BACKDROPS || {})[w.map.id] || Object.values(RW.BACKDROPS || {}).flat()) L.push(d.src); } this.queue = [...new Set(L.filter(Boolean))]; }
+      if (this.warmFor !== w.map) { this.warmFor = w.map; const S = RW.BATTLE_SPRITES || {}, it = RW.ITEMS[w.G.weapon] || {}, L = []; for (const e of w.ents) if (e.kind === 'robot') for (const id of [e.sprite || e.id, (e.sprite || e.id) + '_fixed']) if (S[id]) { L.push(S[id].src); for (const k in (RW.HANDS || {}).parts || {}) if (k.startsWith(id + '/')) L.push(RW.HANDS.parts[k].src); } if (L.length) { const t = 'aaron_back_' + (it.upgradeFrom || w.G.weapon), H = RW.HANDS || {}; L.push((S[t] || S.aaron_back || {}).src, w.acid && (S.acid_back || {}).src, ((H.tools || {}).wrench || {}).src, ((H.pieces || {}).screw || {}).src); for (const d of (RW.BACKDROPS || {})[w.map.id] || Object.values(RW.BACKDROPS || {}).flat()) L.push(d.src); } this.queue = [...new Set(L.filter(Boolean))]; }
       if (this.queue.length && !this.busy) { const src = this.queue[0], i = RW.Img.get(src); if (i) { this.queue.shift(); if (!RW.LITE && !pic.has(src) && g.createImageBitmap) { this.busy = true; g.createImageBitmap(i).then(q => pic.set(src, q)).catch(() => {}).then(() => { this.busy = false; }); } } else if (++this.miss > 200) { this.miss = 0; this.queue.shift(); } }
     },
     // 필드로 돌아온 뒤: 마지막 전투 화면이 옅어지며 물러난다

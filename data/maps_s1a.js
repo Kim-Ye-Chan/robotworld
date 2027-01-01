@@ -4,7 +4,7 @@
   const RW = g.RW, M = RW.Maps, look = RW.mapLook, note = RW.mapNote;
   const WOODS = ['tree_pine', 'tree_pine_b', 'tree_a', 'tree_b', 'tree_pine_c', 'tree_pine_d', 'tree_a', 'tree_b'], WET = ['water', 'lily'], NW = { not: ['water', 'grass', 'stone_floor'] };
 
-  M.define('forest', { name: '메츄라 숲', w: 90, h: 82, music: 'forest', bush: 'forest', onEnter: 'forest_enter', build(b, f) {
+  M.define('forest', { name: '메츄라 숲', jumpPriority: true, w: 90, h: 82, music: 'forest', bush: 'forest', onEnter: 'forest_enter', build(b, f) {
     const mill = !!(f.mill_sluice && f.cut_milljam), hour = RW.s1Hour({ flags: f }); b.fill('thicket');
     if (hour === 3) b.dark = .42; else if (hour === 2) b.dark = .16;
     // ---- 빈터를 판다 ----
@@ -29,7 +29,7 @@
     if (mill) { b.ladder(76, 20, 2); }
     if (f.school_picnic) { b.raise(16, 29, 4, 3, 2, { t: 'flowers', face: 'cliff' }); b.ladder(18, 32, 1); b.ent('chest', 17, 30.6, { id: 'picnic', item: ['cream_bread', 'round_stone'], bits: 15 }); note(b, 19.2, 30.4, '소풍 자리다. 여기서는 온 마을 지붕이 보였을 것이다. 지금은 지붕이 있던 데마다 나무가 동그랗다.'); }
     // ---- 1. 오두막 마당 (층 2) ----
-    b.prop('cabin_ext', 10.5, 51.6); b.exit(9.9, 51.6, 1, .7, 'cabin', 'door'); b.spawn('cabin', 10, 52.9, 0); b.rect(9, 52, 3, 5, 'path'); b.road([[10, 55], [18, 55.4], [21.5, 57]], 1.8, 'path', { not: WET }); b.road([[18, 55], [23, 51], [26, 51]], 1.8, 'path', { not: WET });
+    b.prop('cabin_ext', 10.5, 51.6); b.exit(9.9, 51.6, 1, .7, 'cabin', 'door'); b.spawn('cabin', 10, 52.9, 0); b.rect(9, 52, 3, 5, 'path'); b.road([[10, 55], [18, 55.4], [21.5, 57]], 1.8, 'path', { not: WET }); b.road([[18, 55], [23, 51], [26, 51]], 1.8, 'path', { not: WET }); b.rect(15, 55, 1, 2, 'bridge_h', true);
     look(b, 6.6, 47.4, 'look_grave', { r: 6 }); b.prop('grave', 6.5, 47.2); for (const x of [5.5, 7.7]) b.prop('daisies', x, 47.6, { solid: null }); b.prop('well_old', 18.6, 49.8); note(b, 18.6, 50.2, '두레박 줄에 매듭이 넷. 아버지가 하나 묶고, 아론이 자랄 때마다 하나씩 늘렸다. 넷째 매듭은 혼자 묶었다.', { r: 12 }); note(b, 15.6, 56, '여기서 샘이 솟아 벼랑으로 떨어진다. 네 해 동안 이 소리에 잠들었다.', { r: 8 });
     b.prop('cab_firewood', 13.6, 51.4); b.prop('barrel', 7.2, 51.8); b.ent('bench', 22.6, 48.4, {}); b.prop('crate', 24.4, 48.2); b.prop('woodpile', 20.8, 48); note(b, 22.6, 49, '아버지의 바깥 작업장. 바이스에 숟가락이 물려 있다. 구부러진 걸 펴다가 만 채로.', { r: 0 });
     for (const x of [5, 6, 7, 8, 9, 11, 12, 13]) b.prop('fence_h', x, 57.8); b.each(4, 57, 11, 1, n => { b.nodrop[n] = 1; }); note(b, 11, 57.6, '울타리 너머로 연못과 무너진 지붕들이 내려다보인다. 아버지는 저기를 마을이라고 불렀다. 있던 곳이라고는 안 했다.', { r: 10 });
@@ -72,7 +72,7 @@
     // ---- 10. 키 재는 나무 (숨은 구역) ----
     b.prop('tree_big', 70, 73); note(b, 70, 73.6, '줄기에 눈금이 빼곡하다. 이름 열아홉. 해마다 한 칸씩 오르다가, 같은 해에 모두 멈췄다. 나무는 그 뒤로도 자라서 눈금이 전부 머리 위에 있다.', { r: 18 }); if (f.nest_forest) b.ent('chest', 76, 74, { id: 'nest', item: ['bearing', 'milk'], bits: 18 }); else { b.ent('clod_nest', 76, 74, {}); b.ent('nest_watch', 76, 74, { flag: 'nest_forest', chest: 'nest', item: ['bearing', 'milk'], bits: 18 }); note(b, 77.8, 74.6, '둥지 밑에 상자 모서리가 보인다. 둥지를 치우면 꺼낼 수 있겠다.'); } b.prop('mushroom', 64, 74.6); b.prop('lantern', 63.4, 72.4); note(b, 63.4, 72.8, '밤에만 켜지는 등. 기름은 없는데 심지는 새것이다. 누군가 갈아 준다.'); if (hour >= 2) b.light(63.4, 71.6, 130, '#ffcf7a'); b.ent('bush', 70.2, 66.4, { id: 'hideA' }); b.ent('bush', 71.2, 66.6, { id: 'hideB' }); b.ent('bush', 69.3, 66.7, { id: 'hideC' });
     // ---- 나가는 곳과 작은 것들 ----
-    b.exit(47, 0, 7, .9, 'village', 'south'); b.spawn('north', 50, 2.4, 0); b.ent('sign', 48, 6, { scene: 'sign_village' }); b.robot('clod', 40.6, 31, { many: true }); b.robot('clod', 26, 26, { many: true, roll: true }); b.robot('clod', 47, 14, { many: true });
+    b.trigger('bioment_north', 46, 1, 9, 6, 'forest_bioment', { if: '!met_bioment' }); b.exit(47, 0, 7, .9, 'village', 'south', { if: 'met_bioment', deny: 'forest_bioment' }); b.spawn('north', 50, 2.4, 0); b.ent('sign', 48, 6, { scene: 'sign_village' }); b.robot('clod', 40.6, 31, { many: true }); b.robot('clod', 26, 26, { many: true, roll: true }); b.robot('clod', 47, 14, { many: true });
     for (const [x, y] of [[8, 59], [12, 72], [16, 75], [34, 66], [51, 64], [70, 25]]) if (b.get(x, y) === 'water') b.set(x, y, 'lily');
     b.place('rock', '바위 뒤로 유인', 46, 20, 420, { prop: 'rock_l' }); b.place('stream', '물길로 몰기', 62, 58, 200, { prop: 'water' });
     b.recolor('forest', 'forest_moss', .3, 5); b.recolor('forest', 'forest_roots', .2, 21); b.recolor('grass', 'grass_b', .3, 9); b.recolor('grass', 'grass_c', .22, 13);

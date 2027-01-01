@@ -28,8 +28,50 @@
   X.look_board = function* () { yield { say: 'look_board' }; yield { say: 'board_jobs' }; };
   X.look_vote = function* (w) { yield { say: K(w.G, 'repaired_') >= 5 ? 'vote_split' : 'look_vote' }; };
   // 목 뒤를 가리는 몸짓: 공구상자를 본 로봇 둘이 물러선다
-  X.village_neck = function* (w) { const p = w.player, q = [-1, 1].map((s, i) => w.add({ kind: 'npc', sprite: ['villager_a', 'villager_c'][i], x: p.x + s * 74, y: p.y - 96 + i * 20, talk: null, dir: 0 })); w.look(p.x, p.y - 70, 1.35); yield .5; for (const e of q) { w.bubble(e, '…!', 1.6); e.dir = 1; } w.sfx('clunk', { vol: .5 }); yield* w.walk(q[0], q[0].x - 44, q[0].y - 26, 70, 2); yield { say: 'village_neck' }; for (const e of q) yield* w.walk(e, e.x + (e === q[0] ? -150 : 170), e.y - 90, 210, 2); for (const e of q) w.remove(e); };
+  X.village_neck = function* (w) {
+    const p = w.player;
+    const step = p.y - 73;
+    if (!w.blocked(p.x, step, p.hw, p.hh, true)) yield* w.walk(p, p.x, step, 115, .7);
+    const visitors = [-1, 1].map((side, i) => w.add({ kind: 'npc', sprite: ['villager_a', 'villager_c'][i], x: p.x + side * 136, y: p.y - 72 + i * 15, talk: null, stride: 0 }));
+    w.look(p.x, p.y + 20, 1.2);
+    for (const [i, e] of visitors.entries()) {
+      yield* w.walk(e, p.x + (i ? 1 : -1) * 47, p.y - 49 + i * 9, 130, .8);
+      e.dir = RW.U.dir4(p.x - e.x, p.y - e.y);
+      e.sceneTilt = i ? -.09 : .09;
+    }
+    yield { say: 'village_arrive_neighbors' };
+    for (const e of visitors) e.sceneTilt = 0;
+    for (const e of visitors) { e.rowAnim = 'act'; e.rowFrame = 1; }
+    w.sfx('clunk', { vol: .5 });
+    p.dir = 1; p.sceneSalute = true;
+    yield { say: 'village_neck' };
+    p.sceneSalute = false;
+    const starts = visitors.map(e => {
+      delete e.rowAnim; delete e.rowFrame;
+      e.dir = 0; e.moving = true;
+      return { x: e.x, y: e.y };
+    });
+    let elapsed = 0;
+    yield () => {
+      elapsed = Math.min(1, elapsed + RW.DT / .95);
+      for (const [i, e] of visitors.entries()) {
+        e.x = starts[i].x + (i ? 147 : -145) * elapsed;
+        e.y = starts[i].y - 29 * elapsed;
+        e.dir = 0;
+        e.stride += 140 * RW.DT;
+      }
+      return elapsed === 1;
+    };
+    for (const e of visitors) w.remove(e);
+    w.camTo = null;
+  };
   // 토이럽의 장식: 가져온 것만 고를 수 있다
+  RW.Things.define('playground_swing', {
+    init(e) { e.draw = (b, q, w, r) => {
+      b.save(); b.translate(q.x, q.y); b.scale(.55, .55);
+      r.prop(b, RW.PROPS.swing_fixed, 0, 0); b.restore();
+    }; },
+  });
   const DECO = { lid: 'pot_lid', scarf: 'red_scarf', bell: 'bicycle_bell' }, haveDeco = w => { let any = false; for (const [k, id] of Object.entries(DECO)) { const has = n(w, id) > 0; w.set('has_' + k, has); any = any || has; } return any; };
   const takeDeco = w => { for (const [k, id] of Object.entries(DECO)) { if (w.flag('toyrup_' + k) && n(w, id)) { S.takeItem(w.G, id); w.set('toyrup_deco'); w.autosave = true; } w.set('has_' + k, false); } };
   X['fixed:toyrup'] = function* (w) { haveDeco(w); yield { say: 'toyrup_fixed' }; takeDeco(w); };
@@ -54,9 +96,33 @@
   const partsOf = (w, region) => Object.keys(w.G.items).filter(i => { const d = RW.ITEMS[i]; return d && d.kind === 'part' && d.region === region && i !== 'round_stone'; }).sort((a, b) => (RW.ITEMS[a].sell || 0) - (RW.ITEMS[b].sell || 0));
   const talk0 = R.talk; R.talk = (e, w) => { const t = talk0(e, w); return t && e.broken && !R.get(e.id).soil ? { label: '살펴보기', use: () => w.run('ruin', e) } : t; };
   X.ruin = function* (w, e) {
-    yield { say: RW.DIALOGUE[e.id + '_ruin'] ? e.id + '_ruin' : [{ who: '', text: `${R.name(e.id)}의 잔해다. 더는 움직이지 않는다.` }] }; if (w.flag('burnt_' + e.key)) { yield { say: 'ruin_burnt' }; return; }
+    if (e.id === 'terby' && e.brokeAt !== undefined) yield { say: 'terby_ruin_fresh' };
+    else yield { say: RW.DIALOGUE[e.id + '_ruin'] ? e.id + '_ruin' : [{ who: '', text: `${R.name(e.id)}의 잔해다. 더는 움직이지 않는다.` }] }; if (w.flag('burnt_' + e.key)) { yield { say: 'ruin_burnt' }; return; }
     const region = (RW.ROBOTS[e.id] || {}).region, bag = partsOf(w, region), have = bag.reduce((a, i) => a + n(w, i), 0); if (have < 2) { yield { say: 'ruin_need' }; return; } yield { say: 'ruin_ask' }; if (w.lastChoice) return;
-    let k = 2; for (const i of bag) while (k && S.takeItem(w.G, i)) k--; w.look(e.x, e.y - 8, 1.45); for (let i = 0; i < 10; i++) { w.sfx('repair_tick', { pitch: .7 + i * .07 }); w.fx('spark', e.x, e.y - 14, { n: 4 }); yield .3; } w.mend(e); yield { say: 'ruin_done' };
+    const p = w.player, used = [];
+    for (const id of bag) while (used.length < 2 && S.takeItem(w.G, id)) used.push(RW.ITEMS[id].name);
+    const materials = used[0] === used[1] ? used[0] + ' 두 개' : used.join(' · ');
+    w.toast(materials + ' 사용');
+    w.look((e.x + p.x) / 2, (e.y + p.y) / 2 - 20, 1.25);
+    p.dir = RW.U.dir4(e.x - p.x, e.y - p.y); p.fixing = e;
+    if (e.id === 'dicker') e.sceneMend = w.time;
+    for (let i = 0; i < 10; i++) {
+      w.sfx('repair_tick', { pitch: .7 + i * .07 });
+      w.fx('spark', e.x + (e.id === 'dicker' ? 6 : 0), e.y - (e.id === 'dicker' ? 26 : 14), { n: 4 });
+      yield .3;
+    }
+    delete e.sceneMend; p.fixing = null;
+    w.mend(e);
+    e.dir = RW.U.dir4(p.x - e.x, p.y - e.y);
+    yield { say: 'ruin_done' };
+    const a = RW.U.ang(e, p);
+    for (let i = 0; i < 3; i++) { w.move(p, Math.cos(a) * 9, Math.sin(a) * 9, { pits: true }); w.sfx('step_grass'); yield .16; }
+    if (e.id === 'dicker') {
+      e.sceneStone = { x: e.x + Math.cos(a) * 22, y: e.y + Math.sin(a) * 16 };
+      yield { say: 'dicker_mended' };
+      delete e.sceneStone;
+    }
+    w.camTo = null;
   };
   // G1(docs/04 1.2): 기회를 준 로봇을 뿌리치고 다섯 이상 부순 길
   RW.s1Gate = G => !G.flags.acid_repaired && !!G.flags.attacked_bioment && K(G, 'broke_', [...NINE, 'bioment', 'spanner_antbee']) >= 5;

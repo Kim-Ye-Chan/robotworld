@@ -14,7 +14,8 @@
     cave: { sky: ['#07040d', '#1d1428'], far: ['#1c1429', '#150e20', '#0e0917'], shape: 'rocks', haze: '#120b1d', hz: .24, mote: '#c9a27a', shade: '8,4,18' },
     sea: { sky: ['#5aa7d8', '#f5dcc0'], far: ['#6fb7d6', '#4f9cc6', '#d9c493'], shape: 'sea', haze: '#d8e8ea', hz: .1, mote: '#ffffff', shade: '20,24,60' },
     under: { sky: ['#0e3a52', '#3a8f97'], far: ['#2c7683', '#1f5b6b', '#154554'], shape: 'rocks', haze: '#2f7f88', hz: .16, mote: '#d8fbff', shade: '6,24,44' },
-    sky: { sky: ['#5aa7e8', '#e8f4ff'], far: ['#d6e9f8', '#c2dcf2', '#aecdea'], shape: 'hills', haze: '#e6f2fb', hz: .12, mote: '#ffffff', shade: '30,40,80' },
+    wreck: { sky: ['#1a2530', '#364b4b'], far: ['#475759', '#394b4e', '#263b43'], shape: 'bulkhead', haze: '#3a5152', hz: .1, mote: '#b2c6bd', shade: '12,21,31' },
+    sky: { sky: ['#5aa7e8', '#e8f4ff'], far: ['#d6e9f8', '#c2dcf2', '#aecdea'], shape: 'clouds', haze: '#e6f2fb', hz: .12, mote: '#ffffff', shade: '30,40,80' },
     city: { sky: ['#141226', '#3a3358'], far: ['#2f2a4a', '#241f3b', '#1a162c'], shape: 'rocks', haze: '#2a2442', hz: .12, mote: '#ffd98a', shade: '10,8,24' },
     lab: { sky: ['#232142', '#5a5690'], far: ['#4a4678', '#3b3863', '#2d2a4e'], shape: 'wall', haze: '#3a3764', hz: .1, mote: '#cfe4ff', shade: '14,12,34' },
     space: { sky: ['#05040d', '#1d1838'], far: ['#1a1531', '#130f26', '#0c091a'], shape: 'rocks', haze: '#120e24', hz: .14, mote: '#ffd0ea', shade: '6,4,16' },
@@ -22,7 +23,7 @@
     room: { sky: ['#241726', '#4a3036'], far: ['#4a3036', '#3c2630', '#2e1d29'], shape: 'wall', haze: '#2a1b2a', hz: .1, mote: '#ffe0a8', shade: '20,10,24' },
   };
   function moodOf(m, A) {
-    const id = m.id || '', by = [[/^s2_/, 'under'], [/^s4_(port|midair|undercloud|windroad)/, 'sky'], [/^s4_/, 'city'], [/^s5_(giant|stars|launch|white)/, 'space'], [/^s5_/, 'lab'], [/^s6_(crater|plain)/, 'mars'], [/^s6_(station|orbit|tower)/, 'space'], [/^s7_/, 'space']].find(([re]) => re.test(id)); if (by) return by[1];
+    const id = m.id || '', by = [[/^s2_(wreck|subin)$/, 'wreck'], [/^s2_/, 'under'], [/^s3_(base|range|under|fuel|lab|oldlab|research|doors|hall|ash|incin)/, 'lab'], [/^s4_(midair|undercloud|windroad|nest)/, 'sky'], [/^s4_/, 'city'], [/^s5_(giant|stars|launch|white)/, 'space'], [/^s5_/, 'lab'], [/^s6_(crater|plain)/, 'mars'], [/^s6_(station|orbit|tower)/, 'space'], [/^s7_/, 'space']].find(([re]) => re.test(id)); if (by) return by[1];
     const d = m.def || {}; if (d.battleMood && MOOD[d.battleMood]) return d.battleMood; const c = {}; const add = (k, n) => { c[k] = (c[k] || 0) + n; }, ci = Math.floor(A.x / T), cj = Math.floor(A.y / T);
     for (let j = cj - 12; j < cj + 3; j++) for (let i = ci - 9; i <= ci + 9; i++) { const n = i < 0 || j < 0 || i >= m.w || j >= m.h ? '' : m.ground[j * m.w + i]; if (/cave|tunnel|rubble|metal/.test(n)) add('cave', 1); else if (/thicket|forest|leaves/.test(n)) add('forest', 1); else if (/^sea|sand/.test(n)) add('sea', 1.3); else if (/wood_|glass/.test(n)) add('room', 1); else if (n) add('village', .8); }
     return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 'forest';
@@ -34,7 +35,51 @@
     else if (shape === 'hills') { const p1 = r() * 6, p2 = r() * 6; for (let i = 0; i < VW; i += 2) { const a = i / VW * 2 * PI, y = base - 18 - Math.sin(a + p1) * [16, 12, 6][k] - Math.sin(a * 3 + p2) * [6, 7, 5][k]; put(i, y, 2, h); } if (k) for (let i = 0; i < 26; i++) { const X = r() * VW, R = 5 + r() * 7 * k, y0 = base - 14 - r() * 6; for (let y = -R; y < R; y += 2) { const q = Math.sqrt(R * R - y * y); put(X - q, y0 + y, q * 2, 2); } } }
     else if (shape === 'rocks') { for (let i = 0; i < VW; i += 4) { const y = base - 30 - U.smooth(i / 34, k * 9, seed) * 44; put(i, Math.floor(y / 3) * 3, 4, h); } if (k < 2) for (let i = 0; i < 16; i++) { const X = r() * VW, H = 20 + r() * 40, W = 5 + r() * 8; for (let y = 0; y < H; y += 2) put(X - W * (1 - y / H), y, 2 * W * (1 - y / H), 2); } }
     else if (shape === 'sea') { if (k < 2) put(0, base - [4, 0][k] + 8, VW, h); else for (let i = 0; i < VW; i += 2) put(i, base + 2 - Math.sin(i / VW * 4 * PI) * 3, 2, h); }
-    else put(0, 0, VW, h);
+    else if (shape === 'clouds') {
+      for (let i = 0; i < 13; i++) {
+        const X = r() * VW, Y = base - 26 + r() * 43, width = 20 + r() * 65;
+        for (let n = 0; n < 4; n++) {
+          const rx = width * (.32 + r() * .28), ry = 6 + k * 2 + r() * 7;
+          const center = X + n * width * .29, top = Y - r() * 9;
+          for (let y = -Math.floor(ry); y <= ry; y += 3) {
+            const span = Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) * rx;
+            put(center - span, top + y, span * 2, 3);
+          }
+        }
+      }
+      if (k === 2) for (const [X, Y, width] of [[97, 80, 69], [369, 62, 94], [558, 94, 44]]) {
+        x.fillStyle = '#8297a9'; put(X, Y, width, 4);
+        x.fillStyle = '#9babae';
+        for (let row = 0; row < 7; row++) put(X + row * 3, Y + 4 + row * 3, width - row * 7, 3);
+      }
+    }
+    else if (shape === 'bulkhead') {
+      put(0, 0, VW, h);
+      if (k === 2) {
+        for (let X = 0; X < VW; X += 128) {
+          x.fillStyle = '#46595a'; put(X + 4, 27, 120, 101);
+          x.fillStyle = '#2d4249'; put(X + 8, 33, 112, 88);
+          x.fillStyle = '#688078';
+          for (const n of [15, 111]) for (const y of [36, 113]) put(X + n, y, 3, 3);
+          x.fillStyle = '#364d53'; put(X + 12, 46, 104, 35);
+          x.fillStyle = '#3f5559'; put(X + 12, 46, 104, 3);
+        }
+        x.fillStyle = '#20343e'; put(0, 16, VW, 5); put(0, 97, VW, 5);
+        x.fillStyle = '#586b68'; put(0, 103, VW, 2);
+      }
+    }
+    else if (shape === 'wall') {
+      put(0, 0, VW, h);
+      if (k === 2) {
+        x.fillStyle = '#292740';
+        for (let p = 0; p < VW; p += 80) { put(p, 18, 2, h - 18); put(p + 5, 56, 70, 2); }
+        x.fillStyle = '#1e1d32'; put(0, 21, VW, 7); put(0, 32, VW, 3);
+        for (let p = 32; p < VW; p += 160) {
+          x.fillStyle = '#232239'; put(p, 40, 36, 11);
+          x.fillStyle = '#c6bba3'; put(p + 4, 46, 28, 4);
+        }
+      }
+    } else put(0, 0, VW, h);
     return x.canvas;
   }
   // 타일과 소품 그림판은 캔버스에 한 번 옮겨 두고 쓴다. 그림 파일에서 조각을 수천 번 떼면 그때마다 크게 느려진다
@@ -65,7 +110,18 @@
       const at = (i, j) => m.ground[U.clamp(j, 0, m.h - 1) * m.w + U.clamp(i, 0, m.w - 1)], get = (i, j) => { const q = at(i, j); return q === 'thicket' ? 'forest' : q; };
       const put = (nm, i, j) => { const a = TL.anim[nm] || (TL.edged[nm] === 'water' ? TL.anim.water : null); if (a) nm = a[0]; const q = RW.tileCell(nm, i, j), s = q && sheet((TL.sheetOf && TL.sheetOf[nm]) || TL.src); if (q && !s) this.late = true; if (s) x.drawImage(s, q[0] * T, q[1] * T, T, T, (i - this.x0) * T, (j - this.y0) * T, T, T); };
       for (let j = this.y0; j < this.y0 + NORTH + SOUTH; j++) { yield; for (let i = this.x0; i < this.x0 + COLS; i++) {
-        const nm = get(i, j); if (!nm) continue; if (/^bridge/.test(nm)) put(m.dark ? 'pit' : 'water', i, j); else if (nm === 'lily') put('water', i, j); else if (/^rubble/.test(nm)) put(/cave|tunnel|greedy/.test(m.id) ? 'cave_floor' : 'grass', i, j); for (const l of RW.tileLayers(get, i, j)) put(l, i, j);
+        const nm = get(i, j); if (!nm) continue;
+        if (nm === 'sky' && this.mood === 'sky') {
+          const left = (i - this.x0) * T, top = (j - this.y0) * T;
+          x.fillStyle = '#90b4cb'; x.fillRect(left, top, T, T);
+          const texture = U.smooth(i / 4.5, j / 2.8, 43);
+          if (texture > .39) {
+            x.globalAlpha = Math.min(.8, (texture - .39) * 1.4);
+            x.fillStyle = '#d7e3e4'; x.fillRect(left, top, T, T); x.globalAlpha = 1;
+          }
+          continue;
+        }
+        if (/^bridge/.test(nm)) put(m.dark ? 'pit' : 'water', i, j); else if (nm === 'lily') put('water', i, j); else if (/^rubble/.test(nm)) put(/cave|tunnel|greedy/.test(m.id) ? 'cave_floor' : 'grass', i, j); for (const l of RW.tileLayers(get, i, j)) put(l, i, j);
         const inside = i >= 0 && j >= 0 && i < m.w && j < m.h, o = inside && m.over[j * m.w + i]; if (o && o !== 'ladder') put(o, i, j); if (at(i, j) === 'thicket') { x.fillStyle = 'rgba(18,14,40,.14)'; x.fillRect((i - this.x0) * T, (j - this.y0) * T, T, T); }
       } }
       for (const k of m.decks || []) for (let j = Math.floor(k.y / T); j < (k.y + k.h) / T; j++) for (let i = Math.floor(k.x / T); i < (k.x + k.w) / T; i++) if (k.tile) put(k.tile, i, j);

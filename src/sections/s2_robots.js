@@ -4,21 +4,100 @@
   const RW = g.RW, U = RW.U, R = RW.Robots, PI = Math.PI, S2 = RW.S2;
   const swimRoam = sp => (e, w, dt) => { if (w.near(e, 60)) { R.face(e, w, 5, dt); return; } R.roam(e, w, dt, sp, 90); };
 
-  // 핀: 뭍에 올라와 겁이 났다. 십자와 엑스로 번갈아 물을 뿌린다. 때리지 말고, 뿌린 직후 물 반대편에 서서 E로 민다(여섯 걸음)
+  // 핀은 물 쪽으로만 겁을 낸다. 한 번에 두 걸음씩, 세 번 밀면 물에 닿는다.
   R.define('fin', {
     shape: { rad: 15, hw: 12, hh: 7, mass: 40 }, calm: true,
-    init(e) { e.mem.steps = 0; e.face = -PI / 2; },
+    init(e) { e.mem.steps = 0; e.face = -PI / 2; e.dir = 1; },
     water: e => ({ x: e.x, y: e.waterY }),
     update(e, w, dt) {
-      void dt; const m = e.mem, p = w.player; if (!w.near(e, 150)) { e.aggro = false; e.t = Math.min(e.t, .4); return; } if (!e.aggro) { e.aggro = true; if (!w.flag('ev_fin_meet')) { w.set('ev_fin_meet'); w.say('fin_meet'); return; } }
-      if (e.t > 1.6) { e.t = 0; m.n = (m.n || 0) + 1; e.act = 'warn'; const o = m.n % 2 ? 0 : PI / 4; for (let i = 0; i < 4; i++) { const a = o + i * PI / 2, c = Math.cos(a), s = Math.sin(a); w.hazard({ shape: 'line', kind: 'jet', x: e.x + c * 12, y: e.y + s * 12, x2: e.x + c * 92, y2: e.y + s * 92, w: 20, warn: .55, active: .16, dmg: e.atk, src: e, sfx: 'water_flow', silent: i > 0, onActive: () => { e.act = 'attack'; for (let k = 1; k < 5; k++) w.fx('splash', e.x + c * k * 20, e.y + s * k * 20); } }); } } else if (e.t > .8 && e.act) e.act = null;
-      void p;
+      void dt; const m = e.mem; if (!w.near(e, 150)) { e.aggro = false; e.t = Math.min(e.t, .4); return; } if (w.map.id === 's2_wreck' && m.steps) return;
+      if (w.map.id === 's2_wreck' && !m.checkpoint) {
+        m.checkpoint = true; w.entry = { map: w.map.id, spawn: { x: 12.4 * 32, y: 27.1 * 32, dir: 1 } };
+      }
+      if (!e.aggro) { e.aggro = true; if (!w.flag('ev_fin_meet')) { w.set('ev_fin_meet'); w.say('fin_meet'); return; } }
+      if (e.t > 1.6) { e.t = 0; m.n = (m.n || 0) + 1; e.act = 'warn'; const o = m.n % 2 ? 0 : PI / 4; for (let i = 0; i < 4; i++) { const a = o + i * PI / 2; if (Math.abs(U.adiff(a, U.ang(e, this.water(e)))) > 2.1) continue; const c = Math.cos(a), s = Math.sin(a); w.hazard({ shape: 'line', kind: 'jet', x: e.x + c * 12, y: e.y + s * 12, x2: e.x + c * 92, y2: e.y + s * 92, w: 14, warn: .55, active: .16, dmg: Math.min(4, e.atk), src: e, sfx: 'water_flow', silent: i > 0, onActive: () => { e.act = 'attack'; for (let k = 1; k < 5; k++) w.fx('splash', e.x + c * k * 20, e.y + s * k * 20); } }); } } else if (e.t > .8 && e.act) e.act = null;
     },
-    behind(e, w) { return Math.abs(U.adiff(U.ang(e, w.player), U.ang(e, this.water(e)))) > 2.1; },
-    talk(e, w) { if (e.repaired || e.broken) return undefined; return this.behind(e, w) ? { label: '밀기', r: 12, use: () => this.push(e, w) } : { label: '달래기', r: 4, use: () => w.bubble(e, '물… 물은 저쪽인데!', 1.6) }; },
-    push(e, w) { const m = e.mem, q = this.water(e), a = U.ang(e, q); m.steps++; const st = Math.max(14, Math.abs(e.y0 === undefined ? (e.y0 = e.y) - q.y : e.y0 - q.y) / 6); e.x += Math.cos(a) * st; e.y += Math.sin(a) * st; e.stride += 12; const p = w.player; w.move(p, Math.cos(a) * st, Math.sin(a) * st, { pits: true }); w.sfx('grind', { vol: .6 }); w.fx('splash', e.x, e.y); w.bubble(e, ['', '어?', '민다!', '물이다!', '조금만!', '걷는다!', '간다!'][Math.min(6, m.steps)], .8); if (m.steps === 2 && !w.flag('ev_fin_push')) { w.set('ev_fin_push'); w.say('fin_push'); } if (U.dist(e, q) < 8 || m.steps >= 6) { e.x = q.x; e.y = q.y; w.fx('splash', e.x, e.y); w.sfx('water'); w.repairRobot(e); } },
+    talk(e, w) {
+      if (e.repaired || e.broken) return undefined;
+      if (w.map.id !== 's2_wreck') { const back = Math.abs(U.adiff(U.ang(e, w.player), U.ang(e, this.water(e)))) > 2.1; return back ? { label: '밀기', r: 12, use: () => this.pushOnShore(e, w) } : { label: '달래기', r: 4, use: () => w.bubble(e, '물… 물은 저쪽인데!', 1.6) }; }
+      const step = e.mem.steps;
+      if (e.mem.heldUntil > w.time) return null;
+      return { label: step ? '물 쪽으로 밀기 (' + step + '/3)' : '물 쪽으로 밀어 준다',
+        r: step ? 16 : 35, use: () => w.run('s2_fin_push', e) };
+    },
+    pushOnShore(e, w) {
+      const m = e.mem, q = this.water(e), a = U.ang(e, q);
+      m.steps++; const st = Math.max(14, Math.abs((e.y0 ??= e.y) - q.y) / 6);
+      const dx = Math.cos(a) * st, dy = Math.sin(a) * st;
+      e.x += dx; e.y += dy; e.stride += 12; w.move(w.player, dx, dy, { pits: true });
+      w.sfx('grind', { vol: .6 }); w.fx('splash', e.x, e.y);
+      w.bubble(e, ['', '어?', '민다!', '물이다!', '조금만!', '걷는다!', '간다!'][Math.min(6, m.steps)], .8);
+      if (m.steps === 2 && !w.flag('ev_fin_push')) { w.set('ev_fin_push'); w.say('fin_push'); }
+      if (U.dist(e, q) < 8 || m.steps >= 6) {
+        e.x = q.x; e.y = q.y; w.fx('splash', e.x, e.y); w.sfx('water');
+        w.dropHazards(e); w.player.hurtT = 0; w.repairRobot(e);
+      }
+    },
     initRepaired(e) { if (e.waterY) e.y = e.waterY; e.home = { x: e.x, y: e.y }; }, friend(e, w, dt) { e.face = w.time * .7 % 6.28; e.y = e.home.y + Math.sin(w.time * 1.4) * 4; void dt; },
   });
+
+  RW.Scripts.s2_fin_push = function* (w, e) {
+    const p = w.player, m = e.mem, start = e.y, steps = 3;
+    const dir = Math.sign(e.waterY - start) || -1;
+    const back = start - dir * 29;
+    w.dropHazards(e); e.act = null; p.hurtT = 0;
+    if (!m.steps && (p.y - start) * dir >= 0) {
+      const left = e.x - 31, right = e.x + 31;
+      const x = [p.x <= e.x ? left : right, p.x <= e.x ? right : left]
+        .find(x => !w.blocked(x, back, p.hw, p.hh, true)) ?? p.x;
+      yield* w.walk(p, x, p.y, 125, 1);
+      yield* w.walk(p, x, back, 125, 1);
+    }
+    yield* w.walk(p, e.x, back, 125, 1.15);
+    p.dir = dir < 0 ? 1 : 0; p.scenePush = true;
+    const dest = U.lerp(start, e.waterY, 1 / (steps - m.steps));
+    for (let stride = 1; stride <= 2; stride++) {
+      let time = 0; const base = e.y, next = U.lerp(start, dest, stride / 2);
+      w.sfx('grind', { vol: .45 });
+      yield () => {
+        time = Math.min(1, time + RW.DT / .21);
+        e.y = U.lerp(base, next, time); p.y = e.y - dir * 29; e.stride += .5;
+        return time >= 1;
+      };
+    }
+    p.scenePush = false; m.steps++;
+    w.fx('splash', e.x, e.y);
+    if (m.steps < steps) {
+      m.heldUntil = w.time + .78;
+      w.bubble(e, m.steps === 1 ? '어? 민다!' : '앞에 물이다! 나 걷는 거지?', .78);
+      if (m.steps === 2 && !w.flag('ev_fin_push')) { w.set('ev_fin_push'); yield { say: 'fin_push' }; }
+    } else {
+      w.bubble(e, '간다!', .6); w.sfx('water'); yield .48; w.repairRobot(e);
+    }
+  };
+  RW.Things.define('s2_fin_pool', { init(e) {
+    e.floorDraw = (b, q, w) => {
+      const x = Math.round(q.x), y = Math.round(q.y);
+      const bands = [19, 30, 39, 45, 47, 45, 41, 35, 25, 14];
+      for (let i = 0; i < bands.length; i++) {
+        const width = bands[i], offset = i % 3 * 3 - 3, top = y + 27 + i * 7;
+        b.fillStyle = i % 3 ? '#9d7951' : '#a28057';
+        b.fillRect(x - width + offset, top, width * 2, 7);
+        for (let j = 0; j < 10; j++) {
+          const dx = (i * 19 + j * 23) % (width * 2 - 4);
+          b.fillStyle = j % 3 ? '#b29067' : '#806349';
+          b.fillRect(x - width + offset + dx + 1, top + j % 5, 2, 1);
+        }
+      }
+      if (!w.flag('wreck_low')) return;
+      b.fillStyle = '#385e74'; b.fillRect(x - 27, y - 3, 54, 8);
+      b.fillRect(x - 20, y - 7, 39, 17); b.fillRect(x - 13, y - 10, 26, 23);
+      b.fillStyle = '#547f92'; b.fillRect(x - 17, y - 6, 29, 1);
+      b.fillRect(x - 24, y + 4, 17, 1); b.fillRect(x + 13, y + 6, 10, 1);
+      const k = Math.round(Math.sin(w.time * 3) * 3);
+      b.fillStyle = '#7ba1ac'; b.fillRect(x - 9 + k, y + 2, 13, 1);
+    };
+  } });
 
   // 체이쉽: 부두에 박혀 몸을 천천히 돌려 겨눈다. 쏠 때마다 제가 뒤로 밀린다. 등이 말뚝에 닿게 하면 이음새가 벌어진다
   R.define('chaiship', {
@@ -29,6 +108,7 @@
       else if (e.state === 'aim') { e.face = m.fa; if (m.rec > 0) { m.rec -= dt; const h = w.move(e, -Math.cos(m.fa) * 115 * dt, -Math.sin(m.fa) * 115 * dt); const b = h.x || h.y; if (b && b.prop === 'mooring_post') { m.rec = 0; m.calm = 0; w.sfx('clunk'); w.kick(6); w.fx('spark', e.x - Math.cos(m.fa) * 18, e.y - 14, { n: 14 }); e.act = null; w.expose(e, 3); return; } } if (e.t > 1.4) { R.to(e, 'idle'); e.act = null; m.calm = 0; } }
     },
     onHit: () => ({ still: true }), onRecover(e) { R.to(e, 'idle'); e.x = e.home.x; e.y = e.home.y; },
+    initRepaired(e) { e.sprite = 'chaiship_boat'; },
     talk(e, w) { return e.repaired ? { label: '배 타기', r: 14, use: () => w.run('s2_chaiship_ev', e) } : undefined; }, friend(e, w) { if (w.near(e, 110)) R.face(e, w); },
   });
 

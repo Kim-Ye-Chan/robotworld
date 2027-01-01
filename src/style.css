@@ -36,6 +36,8 @@ kbd{display:inline-block;min-width:17px;padding:0 4px;margin-right:4px;border:1p
 .row.off{opacity:.38;cursor:default}
 .row .n{margin-left:auto;padding-left:14px;color:#cdbf9d;font-size:12px}
 /* 전투 표시 */
+#lowhp{inset:0;box-shadow:inset 0 0 55px 10px rgba(29,12,28,.52);pointer-events:none}
+#lowhp>span{position:absolute;left:10px;top:47px;color:#ffd8af;text-shadow:0 1px 3px #1d1020;font-weight:700}
 #hud{left:8px;top:8px;transition:opacity .25s}
 #hud .hs{display:flex;gap:2px;flex-wrap:wrap;width:240px}
 #hud .hs .ic{width:18px;height:18px}
@@ -145,3 +147,58 @@ html.touch,html.touch body{touch-action:none;-webkit-user-select:none;user-selec
 @media (orientation:portrait){#touch .stick{top:calc(100% - 150px)}}
 html.touch #toasts{margin-top:32px}#touch .tb i{display:none}#touch .tb b{font-size:14px}#touch .sm b{font-size:12px}
 @media (orientation:portrait){html.touch #toasts{margin-top:0}}
+
+/* Keep the playfield and touch controls inside the visible browser area. */
+html.touch body{
+  inset:auto;
+  left:var(--touch-left,0px);
+  top:var(--touch-top,0px);
+  width:var(--touch-width,100vw);
+  height:var(--touch-height,100dvh);
+  padding:calc(50px + env(safe-area-inset-top)) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  place-items:start center;
+}
+#touch{position:absolute;bottom:env(safe-area-inset-bottom)}
+#touch .stick{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;
+  left:calc(52px + env(safe-area-inset-left));top:calc(100% - 56px)}
+#touch .knob{top:22px;left:22px;width:36px;height:36px}
+#touch .pad{inset:0 auto auto 0;width:47%;height:100%}
+#touch .lead{bottom:88px}
+#touch .top{min-height:44px;top:env(safe-area-inset-top)}
+#touch .tb:not(.top){margin-bottom:0}
+#touch .tip{display:none}
+@media (orientation:portrait){
+  html.touch #stage{margin-top:0}
+  #touch .pad{inset:auto auto 0 0;height:var(--touch-deck,226px)}
+}
+@media (orientation:landscape){
+  html.touch body{place-items:center}
+  html.touch #stage{margin-top:0}
+}
+
+
+#touch-reader{position:absolute;inset:0;z-index:45;pointer-events:none;line-height:1.45;word-break:keep-all}
+#touch-reader>*{pointer-events:auto}
+#touch-reader #dlg{inset:var(--reader-top) 12px auto;width:auto;height:122px}
+#touch-reader #dlg .who{font-size:15px;top:12px}
+#touch-reader #dlg .tx{font-size:16px;line-height:22px;top:34px;right:22px;height:76px;overflow-wrap:anywhere}
+#touch-reader #dlg.mono .tx{top:14px;height:94px}
+#touch-reader #dlg .pt{width:49px;height:49px;background-size:49px 49px,auto}
+#touch-reader #dlg.face .who,#touch-reader #dlg.face .tx{left:72px}
+#touch-reader #cho{inset:calc(var(--reader-top) + 126px) 12px auto;min-width:0;max-height:calc(100% - var(--reader-top) - 132px);overflow:auto}
+#touch-reader .row{min-height:40px;white-space:normal;font-size:15px}
+#touch-reader #win{max-width:calc(100% - 24px);max-height:calc(100% - 122px);overflow:auto}
+#touch-reader #bag{inset:56px 12px 18px;width:auto;height:auto;overflow:auto;padding-bottom:24px}
+#touch-reader #bag .top,#touch-reader #bag .tabs{flex-wrap:wrap;gap:5px 9px}
+#touch-reader #bag .tabs span{min-height:34px;padding:5px 8px;font-size:14px}
+#touch-reader #bag .cols{display:flex;flex-direction:column;height:auto;gap:8px}
+#touch-reader #bag .list,#touch-reader #bag .mapbox{width:100%;max-width:100%}
+#touch-reader #bag .det{flex:auto;min-height:45px;font-size:15px}
+#touch-reader #bag .foot{position:static;margin-top:8px;flex-wrap:wrap}
+#touch-reader #bag .shop-pages button{min-height:34px}
+#touch-reader .box{background:var(--panel)}
+
+.shop-pages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:3px;color:var(--gold);font-size:11px}
+.shop-pages button{font:inherit;color:inherit;background:var(--night);border:1px solid var(--line);border-radius:4px;padding:3px 7px}
+.shop-pages button:disabled{opacity:.45}

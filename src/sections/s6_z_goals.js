@@ -4,9 +4,10 @@
   const RW = g.RW, prev = RW.Objective, has = (G, i) => RW.State.count(G, i) > 0;
   const sky = (f, G) => {
     if (!f.s4_rode_bus) return has(G, 'sky_ticket') ? '부두 오른쪽의 스카이버스를 탄다.' : f.s4_cargo_paid || G.bits >= 200 ? '부두 매표소에서 하늘로 가는 표를 산다.' : '표값 200비트를 모은다. 부두 감독이 짐 옮길 사람을 찾는다.';
-    if (!f.s4_wind_gate) return !f.s4_laundry ? '미데어랜드의 바람개비 셋을 돌려 동쪽 문을 연다. 하나는 빨래에 걸려 있다.' : '남쪽 바람개비를 쳐서 돌리고, 멈추기 전에 동쪽 문까지 간다.';
+    if (G.map === 's4_nest') return f.ev_nest_asked ? '플라인을 따라 전망대로 돌아간다.' : f.ev_nest ? '플라인의 집을 둘러본다.' : '플라인을 따라 다리를 건넌다.'; if (!f.s4_wind_gate) return !f.s4_laundry ? '미데어랜드의 바람개비 셋을 돌려 동쪽 문을 연다. 하나는 빨래에 걸려 있다.' : f.repaired_chaiplan ? '바람개비가 모두 돈다. 동쪽 문으로 간다.' : '남쪽 바람개비를 쳐서 돌리고, 멈추기 전에 동쪽 문까지 간다.';
+    if (!f.s4_storm_done && f.ev_s4_storm) return f.repaired_flyin ? '플라인 뒤에 붙어 폭풍을 건넌다.' : '바람이 잦아들 때 기둥 사이를 건넌다.';
     if (!f.has_jetpack) return '바람 고속도로의 휴게소에서 제트팩을 빌린다.';
-    if (!f.greedy_air_done) return '기둥 바람을 타고 동쪽 하늘을 건넌다. 굴뚝 연기 사이에 누가 있다.';
+    if (!f.greedy_air_done) return f.ev_s4_air ? '굴뚝 옆의 공기 그리디를 상대한다.' : '상승 기류를 타고 동쪽 섬으로 건너간다.';
     return '도착 광장의 승강기로 인더스트 번화가에 내려간다.';
   };
   const factory = f => {

@@ -12,11 +12,12 @@
       { id: 'bag', art: 'bumper', name: '배달 가방', at: [.34, .45], text: '마을 도장이 찍힌 빵 봉투. 나흘 전 날짜다.', fine: '가방끈은 단단히 묶여 있다.' },
     ],
     intro(b, w) { w.sfx('rev'); B.pose(b, 'attack', .6); },
-    place: [{ id: 'rock', re: /^rock_l|^rock_moss|^log|^tree_big|^ruin|^stump|^rock_flat/, r: 260, label: n => `${n} 앞에 서기`, desc: '덤벼들 때 비키면, 멈출 곳은 여기뿐이다.', again: true, *use(b, w) { b.mem.wall = true; b.me.pose = 'step'; w.sfx('step_grass'); B.say(b, '등 뒤에 단단한 것을 두고 선다. 닿기 직전에 비키자.', '', 1.8); yield 1; b.me.pose = 'idle'; } }],
+    onStrike(b) { if (b.mem.struck) return; b.mem.struck = true; return { text: '…를 세게 치면 멈추는 게 아니라, 부서져서….' }; },
+    place: [{ id: 'rock', re: /^rock_l|^rock_moss|^log|^tree_big|^ruin|^stump|^rock_flat/, r: 260, label: n => `${n} 앞에 서기`, desc: '덤벼들 때 비키면, 멈출 곳은 여기뿐이다.', again: true, *use(b, w, place) { b.mem.wall = true; b.me.pose = 'step'; w.sfx('step_grass'); yield .25; K.stand(b, w, K.ensure(b, w, place.src), true); B.say(b, '등 뒤에 단단한 것을 두었다. 돌진하면 이동 키로 옆으로 비키자.', '', 3); yield .65; b.me.pose = 'idle'; } }],
     *turn(b, w) {
       const m = b.mem, f = b.foe, wall = m.wall; m.wall = false; w.sfx('rev');
       const crash = a => { if ((wall || a.crash) && !a.hurt) { w.sfx('bonk'); w.kick(9); if (!a.crash) f.d = .05; B.expose(b, w, 'brake', '제 힘으로 들이받고 섰다! 제동 장치가 보인다.'); return true; } return false; };
-      if (wall) { crash(yield* K.charge(b, w, { speed: 2.1, warn: .85, curve: .25, back: 0 })); f.d = 1; f.x = 0; yield .3; }
+      if (wall) { if (crash(yield* K.charge(b, w, { speed: 2.1, warn: 1.15, curve: .25, back: 0 }))) return; f.d = 1; f.x = 0; yield .3; }
       const s = w.rng() < .5 ? -1 : 1; if (!wall) { if (crash(yield* K.charge(b, w, { speed: 1.9, warn: .75, curve: .3, back: 0 }))) return; f.x = s * 1.4; yield .3; }
       w.sfx('rev'); yield* K.sweep(b, w, { from: -s, body: true, speed: 2 + Math.min(.6, b.turn * .15), warn: .55 }); // 지나쳤다가 옆에서 돌아온다
       if (b.turn > 1) { w.sfx('creak'); B.pose(b, 'warn', .5); yield .5; crash(yield* K.charge(b, w, { speed: 2.4, warn: .45, curve: .1 })); } // 서려다 못 서고 한 번 더
@@ -70,7 +71,17 @@
         yield dt => { t += dt; if (t > .5 && (b.me.moving || b.me.z > 0 || b.me.swingT > 0)) moved += dt; b.watch = Math.min(1, t / 2); return moved > .12 || t > 2; }; b.watch = null;
         if (moved > .12 && m.decoy) { m.decoy = 0; moved = 0; w.sfx('tail'); w.kick(6); B.say(b, '꼬리가 돌이 떨어진 쪽을 쓸었다.', '', 1.4); yield .6; }
         if (moved > .12) { m.calm = Math.max(0, m.calm - 1); w.sfx('roar'); yield* K.sweep(b, w, { warn: .6, speed: 2.9, atk: { kind: 'tail', w: .5, shakeBy: 8 } }); if (b.turn > 1) yield* K.sweep(b, w, { warn: .45, speed: 3, atk: { kind: 'tail', w: .5 } }); }
-        else { m.calm++; f.pose = 'sniff'; w.sfx('acid_beep', { pitch: .5, vol: .3 }); if (m.calm >= 3) { yield .4; if (!RW.State.count(w.G, 'tarp')) { f.pose = 'exposed'; B.know(b, w, B.part(b, 'side')); B.finishTo(b, w, 'truce'); return; } B.expose(b, w, 'side'); b.openTurns = 3; return; } B.say(b, ['', '코를 킁킁거리더니 한 발 다가온다.', '더는 이를 드러내지 않는다.'][m.calm], '', 1.6); yield .8; }
+        else {
+          m.calm++; f.pose = 'sniff'; w.sfx('acid_beep', { pitch: .5, vol: .3 });
+          const distance = K.G.dist(f, b.me), angle = K.G.ang(f, b.me);
+          const stride = Math.min(Math.max(0, distance - 43), m.calm >= 3 ? 44 : 24);
+          const next = K.G.step({ x: f.x, d: f.d }, angle, stride);
+          let step = 0; const x = f.x, d = f.d;
+          yield dt => {
+            step = Math.min(1, step + dt / .41); f.x = U.lerp(x, next.x, step); f.d = U.lerp(d, next.d, step);
+            return step === 1;
+          };
+          if (m.calm >= 3) { yield .18; if (!RW.State.count(w.G, 'tarp')) { f.pose = 'exposed'; B.know(b, w, B.part(b, 'side')); B.finishTo(b, w, 'truce'); return; } B.expose(b, w, 'side'); b.openTurns = 3; return; } B.say(b, ['', '코를 킁킁거리더니 한 발 다가온다.', '더는 이를 드러내지 않는다.'][m.calm], '', 1.6); yield .8; }
       }
     },
     onStrike(b) { b.mem.calm = 0; return b.foe.state === 'exposed' ? { text: '믿고 보여 준 곳을 쳤다.' } : null; },

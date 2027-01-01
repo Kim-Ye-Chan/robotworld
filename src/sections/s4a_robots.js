@@ -27,12 +27,35 @@
     friend(e, w, dt) { e.z = U.approach(e.z, 0, 60 * dt); const q = w.ents.find(z => z.kind === 's4_perch' && U.dist(z, e.home) < 260); if (q && U.dist(e, q) > 34) toward(e, q.x + 30, q.y + 14, 50, dt); e.face = PI / 2; e.dir = 0; },
     talk(e, w) { if (!e.repaired) return undefined; if (e.key === 'parron_pillow' && !w.flag('s4_pillow')) return { label: '말 걸기', r: 8, use: () => w.run('s4_pillow_talk', e) }; if (e.lift) return { label: '말 걸기', r: 8, use: () => w.run('s4_parron_lift', e) }; return undefined; },
   });
-  X['fixed:parron'] = function* (w, e) { yield { say: 'parron_fixed' }; if (e.key === 'parron_pillow' && !w.flag('s4_pillow')) yield* X.s4_pillow_talk(w, e); else if (e.lift) w.toast('이 패론에게 말을 걸면 틈 너머로 데려다준다.'); };
+  X['fixed:parron'] = function* (w, e) { if (e.key === 'parron_pillow') yield { say: [{ who: '패론', text: '앉았다. …베개는 안 떨어뜨렸어. 봐, 구김 하나 없지.' }] }; else yield { say: 'parron_fixed' }; if (e.key === 'parron_pillow' && !w.flag('s4_pillow')) yield* X.s4_pillow_talk(w, e); else if (e.lift) w.toast('이 패론에게 말을 걸면 틈 너머로 데려다준다.'); };
   X['broke:parron'] = function* (w) { if (w.flag('ev_parron_broke')) return; w.set('ev_parron_broke'); yield { say: 'parron_broke' }; };
-  X.s4_pillow_talk = function* (w) { yield { say: 'parron_pillow' }; w.set('s4_pillow'); if (w.lastScene === 'parron_pillow_done') w.set('pillow_net'); w.give('heart_screw'); w.autosave = true; };
+  RW.Things.define('s4_parcel_pillow', { init(e) {
+    e.draw = (b, q) => {
+      const x = Math.round(q.x), y = Math.round(q.y);
+      b.fillStyle = '#4b4654'; b.fillRect(x - 16, y - 12, 32, 13);
+      b.fillStyle = q.open ? '#d0bcc2' : '#a48b70'; b.fillRect(x - 14, y - 13, 28, 11);
+      b.fillStyle = q.open ? '#e3d1c5' : '#c2a58a'; b.fillRect(x - 10, y - 13, 21, 3);
+      b.fillStyle = q.open ? '#b99da8' : '#6c5d59';
+      if (q.open) b.fillRect(x - 10, y - 4, 20, 1);
+      else { b.fillRect(x - 1, y - 13, 2, 11); b.fillRect(x - 14, y - 8, 28, 2); }
+    };
+  } });
+  X.s4_pillow_talk = function* (w, e) {
+    const p = w.player;
+    if (e && U.dist(e, p) < 23) yield* w.walk(e, p.x + 28, p.y + 7, 75, .6);
+    const pillow = w.add({ kind: 's4_parcel_pillow', x: (e?.x || p.x) + 19, y: (e?.y || p.y) + 14 });
+    if (e) w.look((p.x + e.x) / 2, e.y - 18, 1.28);
+    yield { say: 'parron_pillow' }; w.set('s4_pillow'); pillow.open = true;
+    if (w.lastScene === 'parron_pillow_done') { w.set('pillow_net'); w.remove(pillow); }
+    else if (e) { w.bubble(e, 'z z z', 2); yield .65; }
+    w.camTo = null; w.give('heart_screw'); w.autosave = true;
+  };
   // 매달려 건너기
-  S.carry = function* (w, e, x, y, sp = 150) { const p = w.player; w.temp.carried = true; w.sfx('wind'); yield () => { const d = Math.hypot(x - p.x, y - p.y), k = Math.min(1, sp * RW.DT / (d || 1)); p.x += (x - p.x) * k; p.y += (y - p.y) * k; p.z = Math.min(28, p.z + 2); if (e) { e.x = p.x; e.y = p.y - 2; e.z = p.z + 30; } p.safe.x = x; p.safe.y = y; return d < 3; }; p.x = x; p.y = y; p.z = 0; p.vz = 0; w.temp.carried = false; w.sfx('land'); w.fx('dust', x, y, { n: 6 }); if (w.acid) { w.acid.x = x - 20; w.acid.y = y; w.acid.trail = []; } };
-  X.s4_parron_lift = function* (w, e) { const [x, y] = e.lift; yield { say: 'parron_again' }; w.look(x * 32, y * 32, 1); yield .5; w.camTo = null; const h = { x: e.x, y: e.y }; yield* S.carry(w, e, x * 32, y * 32); e.x = h.x; e.y = h.y; e.z = 0; };
+  S.carry = function* (w, e, x, y, sp = 150) { const p = w.player, acid = w.acid; if (acid) acid.form = 'script'; w.temp.carried = true; w.sfx('wind'); yield () => { const d = Math.hypot(x - p.x, y - p.y), k = Math.min(1, sp * RW.DT / (d || 1)); p.x += (x - p.x) * k; p.y += (y - p.y) * k; p.z = Math.min(28, p.z + 2); if (e) { e.x = p.x; e.y = p.y - 2; e.z = p.z + 30; } if (acid) { acid.x = p.x - 18; acid.y = p.y + 7; acid.z = p.z; acid.dir = p.dir; } p.safe.x = x; p.safe.y = y; return d < 3; }; p.x = x; p.y = y; p.z = 0; p.vz = 0; w.temp.carried = false; w.sfx('land'); w.fx('dust', x, y, { n: 6 }); if (acid) { acid.x = x - 20; acid.y = y; acid.z = 0; acid.form = 'walk'; acid.trail = []; } };
+  X.s4_parron_lift = function* (w, e) {
+    const [x, y] = e.lift; yield { say: 'parron_again' };
+    const seat = yield* RW.S2.ask(w, '패론', '태워 줄까? 하나 나르고 하나 앉는 참이야.', ['부탁해', '다음에']);
+    if (seat) return; w.look(x * 32, y * 32, 1); yield .5; w.camTo = null; const h = { x: e.x, y: e.y }; yield* S.carry(w, e, x * 32, y * 32); e.x = h.x; e.y = h.y; e.z = 0; };
 
   // 패론 앤트비: 여섯이 쐐기 모양으로 묶였다. 대장이 졸면 다 가라앉는다. 그때 다른 패론의 등을 켜 준다(셋)
   const LAMP = [[-52, 16], [52, 16], [0, 34]];
@@ -74,11 +97,21 @@
     },
     talk(e, w) { if (e.repaired) return w.flag('s4_letters_read') ? undefined : { label: '말 걸기', r: 14, use: () => w.run('s4_letters_talk', e) }; return tail(e, w.player) && !(e.exposed > 0) ? { label: '꼬리 핀 뽑기', r: 26, use: () => { w.sfx('clunk'); w.fx('spark', e.x - 24, e.y - 14, { n: 8 }); w.expose(e, 4); } } : undefined; },
     onHit(e, w) { if (e.exposed > 0) return { still: true }; if (tail(e, w.player)) return { expose: 3.5, still: true }; return { still: true }; },
-    friend(e) { e.dir = 3; },
+    friend(e) { e.dir = 3; e.sprite = 'chaiplan_plane'; },
   });
   X.s4_chaiplan_meet = function* (w) { const e = w.robots('chaiplan')[0]; if (!e || e.repaired || e.broken) return; w.look(e.x + 60, e.y - 20, 1.2); yield .6; yield { say: 'chaiplan_meet' }; e.aggro = true; e.t = 0; };
-  X['fixed:chaiplan'] = function* (w) { yield { say: 'chaiplan_fixed' }; w.look(49.8 * 32, 32 * 32, 1.1); w.sfx('wind'); yield 1.2; w.toast('프로펠러 바람이 남동섬까지 간다. 게으른 바람개비가 돈다.'); };
-  X.s4_letters_talk = function* (w) { yield { say: 'chaiplan_letters' }; w.sfx('radio', { vol: .3 }); yield .8; yield { say: 'chaiplan_letters_done' }; w.set('s4_letters_read'); w.give('honey'); w.G.bits += 40; w.toast('40 비트 획득', 'bit'); w.autosave = true; };
+  X['fixed:chaiplan'] = function* (w, e) {
+    yield { say: 'chaiplan_fixed' };
+    if (e) {
+      e.sprite = 'chaiplan_plane';
+      w.look(e.x + 32, e.y - 15, 1.24);
+      w.sfx('rev'); yield* w.walk(e, e.x + 64, e.y, 94, .9);
+    } w.look(49.8 * 32, 32 * 32, 1.1); w.sfx('wind'); yield 1.2; w.toast('프로펠러 바람이 남동섬까지 간다. 게으른 바람개비가 돈다.'); };
+  X.s4_letters_talk = function* (w) {
+    yield { say: 'chaiplan_letters' };
+    const pick = yield* RW.S2.ask(w, '아론', '서른 장이라…', ['읽는다', '나중에']);
+    if (pick) return;
+    w.sfx('radio', { vol: .3 }); yield .8; yield { say: 'chaiplan_letters_done' }; w.set('s4_letters_read'); w.give('honey'); w.G.bits += 40; w.toast('40 비트 획득', 'bit'); w.autosave = true; };
 
   // 체이카: 뒤로만 직선 돌진한다. 모퉁이에 서 있다가 비키면 끼인다
   R.define('chaicar', {

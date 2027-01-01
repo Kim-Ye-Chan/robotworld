@@ -18,6 +18,7 @@
       const r = L[Math.max(0, at)].r, i = RW.ITEMS[r.id] || {}, st = [], to = i.upgradeTo && RW.ITEMS[i.upgradeTo], c = this.compare(G, r.id), WK = RW.Battle && RW.Battle.WORK, wk = WK && (WK[r.id] || (i.special === 'repair' ? WK.wrench : null));
       if (i.atk) st.push(`공격 ${i.atk}${i.hits > 1 ? ` · ${i.hits}번` : ''}`); if (i.def) st.push('방어 ' + i.def); if (i.kind === 'heal') st.push('회복 ' + (i.display || (Array.isArray(i.heal) ? i.heal.join('~') : S.healAmount(G, r.id, () => 0)))); if (i.sell) st.push(`팔면 ${i.sell} 비트`);
       de.innerHTML = `<b>${esc(i.name || r.id)}</b><div class="st">${st.map(esc).join(' · ')}</div>` + (c ? `<div class="cmp">${c.label} ${c.now} → <span class="${c.d > 0 ? 'good' : c.d < 0 ? 'bad' : ''}">${c.to}</span></div>` : '') + (i.kind === 'weapon' && wk ? `<div class="wk">고칠 때: ${esc(wk[1])}</div>` : '') + esc(i.desc || '') + (to ? `<div class="up">손보기: ${Object.entries(i.need || {}).map(([p, n]) => `${esc((RW.ITEMS[p] || {}).name || p)} ${S.count(G, p)}/${n}`).join(', ')}</div>` : '');
+      if (r.id === 'midair_photo') return '사진 보기';
       const worn = G.weapon === r.id || G.armor === r.id; return { weapon: worn ? '' : '바꿔 들기', armor: worn ? '' : '입기', heal: '먹기' }[i.kind] || '';
     },
     map(cols, w, { el, esc }) {
