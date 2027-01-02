@@ -11,7 +11,7 @@
 <meta name="description" content="부서진 로봇을 고치며 걷는 이야기 게임. 컴퓨터와 휴대폰에서 바로 할 수 있습니다.">
 <meta property="og:title" content="로봇월드 · 아론과 금속 심장">
 <title>로봇월드 · 아론과 금속 심장</title>
-<link rel="stylesheet" href="src/style.css?v=0.12">
+<link rel="stylesheet" href="src/style.css?v=0.12.1">
 </head>
 <body>
 <main id="stage" aria-label="로봇월드">
@@ -19,180 +19,180 @@
   <div id="ui"></div>
 </main>
 <!-- scripts:begin -->
-<script src="data/items.js?v=0.12"></script>
-<script src="data/robots.js?v=0.12"></script>
-<script src="data/dialogue.js?v=0.12"></script>
-<script src="data/interludes.js?v=0.12"></script>
-<script src="data/hints.js?v=0.12"></script>
-<script src="data/dialogue_s1b.js?v=0.12"></script>
-<script src="data/dialogue_s1c.js?v=0.12"></script>
-<script src="data/dialogue_s2.js?v=0.12"></script>
-<script src="data/dialogue_s2b.js?v=0.12"></script>
-<script src="data/dialogue_s3.js?v=0.12"></script>
-<script src="data/dialogue_s4.js?v=0.12"></script>
-<script src="data/dialogue_s4b.js?v=0.12"></script>
-<script src="data/dialogue_s4c.js?v=0.12"></script>
-<script src="data/dialogue_s4d.js?v=0.12"></script>
-<script src="data/dialogue_s5.js?v=0.12"></script>
-<script src="data/dialogue_s6.js?v=0.12"></script>
-<script src="data/dialogue_s6b.js?v=0.12"></script>
-<script src="data/dialogue_s7.js?v=0.12"></script>
-<script src="data/dialogue_s7b.js?v=0.12"></script>
-<script src="data/sprites.js?v=0.12"></script>
-<script src="data/sprites_battle.js?v=0.12"></script>
-<script src="data/sprites_s2.js?v=0.12"></script>
-<script src="data/sprites_s2plus.js?v=0.12"></script>
-<script src="data/sprites_s3.js?v=0.12"></script>
-<script src="data/sprites_s4.js?v=0.12"></script>
-<script src="data/sprites_s5.js?v=0.12"></script>
-<script src="data/sprites_s6.js?v=0.12"></script>
-<script src="data/sprites_s7.js?v=0.12"></script>
-<script src="data/sprites_ui_face.js?v=0.12"></script>
-<script src="src/core.js?v=0.12"></script>
-<script src="src/state.js?v=0.12"></script>
-<script src="src/mapbuilder.js?v=0.12"></script>
-<script src="src/world.js?v=0.12"></script>
-<script src="src/player.js?v=0.12"></script>
-<script src="src/robots.js?v=0.12"></script>
-<script src="src/things.js?v=0.12"></script>
-<script src="data/maps_s1.js?v=0.12"></script>
-<script src="data/maps_s1a.js?v=0.12"></script>
-<script src="data/maps_s1b.js?v=0.12"></script>
-<script src="data/maps_s1c.js?v=0.12"></script>
-<script src="data/maps_s1d.js?v=0.12"></script>
-<script src="data/maps_s1e.js?v=0.12"></script>
-<script src="data/maps_s1f.js?v=0.12"></script>
-<script src="data/maps_s2.js?v=0.12"></script>
-<script src="data/maps_s2b.js?v=0.12"></script>
-<script src="data/maps_s2c.js?v=0.12"></script>
-<script src="data/maps_s2d.js?v=0.12"></script>
-<script src="data/maps_s2e.js?v=0.12"></script>
-<script src="data/maps_s2f.js?v=0.12"></script>
-<script src="data/maps_s3.js?v=0.12"></script>
-<script src="data/maps_s3b.js?v=0.12"></script>
-<script src="data/maps_s3c.js?v=0.12"></script>
-<script src="data/maps_s3d.js?v=0.12"></script>
-<script src="data/maps_s4a.js?v=0.12"></script>
-<script src="data/maps_s4a_sky.js?v=0.12"></script>
-<script src="data/maps_s4a_sky2.js?v=0.12"></script>
-<script src="data/maps_s4b.js?v=0.12"></script>
-<script src="data/maps_s4b2.js?v=0.12"></script>
-<script src="data/maps_s4b3.js?v=0.12"></script>
-<script src="data/maps_s5.js?v=0.12"></script>
-<script src="data/maps_s5b.js?v=0.12"></script>
-<script src="data/maps_s5c.js?v=0.12"></script>
-<script src="data/maps_s6.js?v=0.12"></script>
-<script src="data/maps_s6b.js?v=0.12"></script>
-<script src="data/maps_s6c.js?v=0.12"></script>
-<script src="data/maps_s7.js?v=0.12"></script>
-<script src="data/maps_s7b.js?v=0.12"></script>
-<script src="src/battle.js?v=0.12"></script>
-<script src="src/battle_foe.js?v=0.12"></script>
-<script src="src/battle_ground.js?v=0.12"></script>
-<script src="src/battle_kit.js?v=0.12"></script>
-<script src="src/battle_repair.js?v=0.12"></script>
-<script src="src/sections/s1_antbee.js?v=0.12"></script>
-<script src="src/sections/s1_battlers.js?v=0.12"></script>
-<script src="src/sections/s1_battlers_b.js?v=0.12"></script>
-<script src="src/sections/s1_battlers_c.js?v=0.12"></script>
-<script src="src/sections/s1_events.js?v=0.12"></script>
-<script src="src/sections/s1_greedy.js?v=0.12"></script>
-<script src="src/sections/s1_robots.js?v=0.12"></script>
-<script src="src/sections/s1_side.js?v=0.12"></script>
-<script src="src/sections/s1_things.js?v=0.12"></script>
-<script src="src/sections/s1_world.js?v=0.12"></script>
-<script src="src/sections/s1_z_bioment.js?v=0.12"></script>
-<script src="src/sections/s2_core.js?v=0.12"></script>
-<script src="src/sections/s2_events.js?v=0.12"></script>
-<script src="src/sections/s2_events_b.js?v=0.12"></script>
-<script src="src/sections/s2_events_c.js?v=0.12"></script>
-<script src="src/sections/s2_greedy.js?v=0.12"></script>
-<script src="src/sections/s2_log.js?v=0.12"></script>
-<script src="src/sections/s2_robots.js?v=0.12"></script>
-<script src="src/sections/s2_things.js?v=0.12"></script>
-<script src="src/sections/s2_y_calls.js?v=0.12"></script>
-<script src="src/sections/s2_y_log.js?v=0.12"></script>
-<script src="src/sections/s2_z_battlers.js?v=0.12"></script>
-<script src="src/sections/s3_core.js?v=0.12"></script>
-<script src="src/sections/s3_events.js?v=0.12"></script>
-<script src="src/sections/s3_fire.js?v=0.12"></script>
-<script src="src/sections/s3_jener.js?v=0.12"></script>
-<script src="src/sections/s3_robots.js?v=0.12"></script>
-<script src="src/sections/s3_shore.js?v=0.12"></script>
-<script src="src/sections/s3_z_battlers.js?v=0.12"></script>
-<script src="src/sections/s4a_events.js?v=0.12"></script>
-<script src="src/sections/s4a_flyin.js?v=0.12"></script>
-<script src="src/sections/s4a_greedy.js?v=0.12"></script>
-<script src="src/sections/s4a_road.js?v=0.12"></script>
-<script src="src/sections/s4a_robots.js?v=0.12"></script>
-<script src="src/sections/s4a_things.js?v=0.12"></script>
-<script src="src/sections/s4a_z_battlers.js?v=0.12"></script>
-<script src="src/sections/s4b_blackout.js?v=0.12"></script>
-<script src="src/sections/s4b_city.js?v=0.12"></script>
-<script src="src/sections/s4b_factory.js?v=0.12"></script>
-<script src="src/sections/s4b_mischet.js?v=0.12"></script>
-<script src="src/sections/s4b_office.js?v=0.12"></script>
-<script src="src/sections/s4b_ride.js?v=0.12"></script>
-<script src="src/sections/s4b_robots.js?v=0.12"></script>
-<script src="src/sections/s4b_z_battlers.js?v=0.12"></script>
-<script src="src/sections/s5_core.js?v=0.12"></script>
-<script src="src/sections/s5_events.js?v=0.12"></script>
-<script src="src/sections/s5_gravity.js?v=0.12"></script>
-<script src="src/sections/s5_lab.js?v=0.12"></script>
-<script src="src/sections/s5_robots.js?v=0.12"></script>
-<script src="src/sections/s5_y_cast.js?v=0.12"></script>
-<script src="src/sections/s5_y_cast2.js?v=0.12"></script>
-<script src="src/sections/s5_z_battlers.js?v=0.12"></script>
-<script src="src/sections/s5_z_end.js?v=0.12"></script>
-<script src="src/sections/s5_z_talks.js?v=0.12"></script>
-<script src="src/sections/s6_draw.js?v=0.12"></script>
-<script src="src/sections/s6_draw2.js?v=0.12"></script>
-<script src="src/sections/s6_events.js?v=0.12"></script>
-<script src="src/sections/s6_mars.js?v=0.12"></script>
-<script src="src/sections/s6_move.js?v=0.12"></script>
-<script src="src/sections/s6_rovers.js?v=0.12"></script>
-<script src="src/sections/s6_z_end.js?v=0.12"></script>
-<script src="src/sections/s6_z_goals.js?v=0.12"></script>
-<script src="src/sections/s6_z_last.js?v=0.12"></script>
-<script src="src/sections/s7_a1_meta.js?v=0.12"></script>
-<script src="src/sections/s7_a2_hooks.js?v=0.12"></script>
-<script src="src/sections/s7_events.js?v=0.12"></script>
-<script src="src/sections/s7_max.js?v=0.12"></script>
-<script src="src/sections/s7_scrap.js?v=0.12"></script>
-<script src="src/sections/s7_skilder.js?v=0.12"></script>
-<script src="src/sections/s7_track.js?v=0.12"></script>
-<script src="src/sections/s7_z_battlers.js?v=0.12"></script>
-<script src="src/battle_view_math.js?v=0.12"></script>
-<script src="src/debug.js?v=0.12"></script>
-<script src="src/pixel_contract.js?v=0.12" data-dom></script>
-<script src="src/pixel_text.js?v=0.12" data-dom></script>
-<script src="src/pixel_canvas.js?v=0.12" data-dom></script>
-<script src="src/release.js?v=0.12" data-dom></script>
-<script src="src/audio_bank.js?v=0.12" data-dom></script>
-<script src="src/audio_songs.js?v=0.12" data-dom></script>
-<script src="src/audio_songs2.js?v=0.12" data-dom></script>
-<script src="src/audio_fx.js?v=0.12" data-dom></script>
-<script src="src/audio_score.js?v=0.12" data-dom></script>
-<script src="src/audio_sampler.js?v=0.12" data-dom></script>
-<script src="src/audio.js?v=0.12" data-dom></script>
-<script src="src/input.js?v=0.12" data-dom></script>
-<script src="src/render.js?v=0.12" data-dom></script>
-<script src="src/render_fx.js?v=0.12" data-dom></script>
-<script src="src/pixel_dom.js?v=0.12" data-dom></script>
-<script src="src/ui.js?v=0.12" data-dom></script>
-<script src="src/ui_bag.js?v=0.12" data-dom></script>
-<script src="src/ui_bag2.js?v=0.12" data-dom></script>
-<script src="src/battle_view_kit.js?v=0.12" data-dom></script>
-<script src="src/battle_view_scene.js?v=0.12" data-dom></script>
-<script src="src/battle_view_actor.js?v=0.12" data-dom></script>
-<script src="src/battle_view_hands.js?v=0.12" data-dom></script>
-<script src="src/battle_view_zone.js?v=0.12" data-dom></script>
-<script src="src/battle_view.js?v=0.12" data-dom></script>
-<script src="src/battle_ui.js?v=0.12" data-dom></script>
-<script src="src/feedback_to.js?v=0.12" data-dom></script>
-<script src="src/feedback.js?v=0.12" data-dom></script>
-<script src="src/touch.js?v=0.12" data-dom></script>
-<script src="src/main.js?v=0.12" data-dom></script>
+<script src="data/items.js?v=0.12.1"></script>
+<script src="data/robots.js?v=0.12.1"></script>
+<script src="data/dialogue.js?v=0.12.1"></script>
+<script src="data/interludes.js?v=0.12.1"></script>
+<script src="data/hints.js?v=0.12.1"></script>
+<script src="data/dialogue_s1b.js?v=0.12.1"></script>
+<script src="data/dialogue_s1c.js?v=0.12.1"></script>
+<script src="data/dialogue_s2.js?v=0.12.1"></script>
+<script src="data/dialogue_s2b.js?v=0.12.1"></script>
+<script src="data/dialogue_s3.js?v=0.12.1"></script>
+<script src="data/dialogue_s4.js?v=0.12.1"></script>
+<script src="data/dialogue_s4b.js?v=0.12.1"></script>
+<script src="data/dialogue_s4c.js?v=0.12.1"></script>
+<script src="data/dialogue_s4d.js?v=0.12.1"></script>
+<script src="data/dialogue_s5.js?v=0.12.1"></script>
+<script src="data/dialogue_s6.js?v=0.12.1"></script>
+<script src="data/dialogue_s6b.js?v=0.12.1"></script>
+<script src="data/dialogue_s7.js?v=0.12.1"></script>
+<script src="data/dialogue_s7b.js?v=0.12.1"></script>
+<script src="data/sprites.js?v=0.12.1"></script>
+<script src="data/sprites_battle.js?v=0.12.1"></script>
+<script src="data/sprites_s2.js?v=0.12.1"></script>
+<script src="data/sprites_s2plus.js?v=0.12.1"></script>
+<script src="data/sprites_s3.js?v=0.12.1"></script>
+<script src="data/sprites_s4.js?v=0.12.1"></script>
+<script src="data/sprites_s5.js?v=0.12.1"></script>
+<script src="data/sprites_s6.js?v=0.12.1"></script>
+<script src="data/sprites_s7.js?v=0.12.1"></script>
+<script src="data/sprites_ui_face.js?v=0.12.1"></script>
+<script src="src/core.js?v=0.12.1"></script>
+<script src="src/state.js?v=0.12.1"></script>
+<script src="src/mapbuilder.js?v=0.12.1"></script>
+<script src="src/world.js?v=0.12.1"></script>
+<script src="src/player.js?v=0.12.1"></script>
+<script src="src/robots.js?v=0.12.1"></script>
+<script src="src/things.js?v=0.12.1"></script>
+<script src="data/maps_s1.js?v=0.12.1"></script>
+<script src="data/maps_s1a.js?v=0.12.1"></script>
+<script src="data/maps_s1b.js?v=0.12.1"></script>
+<script src="data/maps_s1c.js?v=0.12.1"></script>
+<script src="data/maps_s1d.js?v=0.12.1"></script>
+<script src="data/maps_s1e.js?v=0.12.1"></script>
+<script src="data/maps_s1f.js?v=0.12.1"></script>
+<script src="data/maps_s2.js?v=0.12.1"></script>
+<script src="data/maps_s2b.js?v=0.12.1"></script>
+<script src="data/maps_s2c.js?v=0.12.1"></script>
+<script src="data/maps_s2d.js?v=0.12.1"></script>
+<script src="data/maps_s2e.js?v=0.12.1"></script>
+<script src="data/maps_s2f.js?v=0.12.1"></script>
+<script src="data/maps_s3.js?v=0.12.1"></script>
+<script src="data/maps_s3b.js?v=0.12.1"></script>
+<script src="data/maps_s3c.js?v=0.12.1"></script>
+<script src="data/maps_s3d.js?v=0.12.1"></script>
+<script src="data/maps_s4a.js?v=0.12.1"></script>
+<script src="data/maps_s4a_sky.js?v=0.12.1"></script>
+<script src="data/maps_s4a_sky2.js?v=0.12.1"></script>
+<script src="data/maps_s4b.js?v=0.12.1"></script>
+<script src="data/maps_s4b2.js?v=0.12.1"></script>
+<script src="data/maps_s4b3.js?v=0.12.1"></script>
+<script src="data/maps_s5.js?v=0.12.1"></script>
+<script src="data/maps_s5b.js?v=0.12.1"></script>
+<script src="data/maps_s5c.js?v=0.12.1"></script>
+<script src="data/maps_s6.js?v=0.12.1"></script>
+<script src="data/maps_s6b.js?v=0.12.1"></script>
+<script src="data/maps_s6c.js?v=0.12.1"></script>
+<script src="data/maps_s7.js?v=0.12.1"></script>
+<script src="data/maps_s7b.js?v=0.12.1"></script>
+<script src="src/battle.js?v=0.12.1"></script>
+<script src="src/battle_foe.js?v=0.12.1"></script>
+<script src="src/battle_ground.js?v=0.12.1"></script>
+<script src="src/battle_kit.js?v=0.12.1"></script>
+<script src="src/battle_repair.js?v=0.12.1"></script>
+<script src="src/sections/s1_antbee.js?v=0.12.1"></script>
+<script src="src/sections/s1_battlers.js?v=0.12.1"></script>
+<script src="src/sections/s1_battlers_b.js?v=0.12.1"></script>
+<script src="src/sections/s1_battlers_c.js?v=0.12.1"></script>
+<script src="src/sections/s1_events.js?v=0.12.1"></script>
+<script src="src/sections/s1_greedy.js?v=0.12.1"></script>
+<script src="src/sections/s1_robots.js?v=0.12.1"></script>
+<script src="src/sections/s1_side.js?v=0.12.1"></script>
+<script src="src/sections/s1_things.js?v=0.12.1"></script>
+<script src="src/sections/s1_world.js?v=0.12.1"></script>
+<script src="src/sections/s1_z_bioment.js?v=0.12.1"></script>
+<script src="src/sections/s2_core.js?v=0.12.1"></script>
+<script src="src/sections/s2_events.js?v=0.12.1"></script>
+<script src="src/sections/s2_events_b.js?v=0.12.1"></script>
+<script src="src/sections/s2_events_c.js?v=0.12.1"></script>
+<script src="src/sections/s2_greedy.js?v=0.12.1"></script>
+<script src="src/sections/s2_log.js?v=0.12.1"></script>
+<script src="src/sections/s2_robots.js?v=0.12.1"></script>
+<script src="src/sections/s2_things.js?v=0.12.1"></script>
+<script src="src/sections/s2_y_calls.js?v=0.12.1"></script>
+<script src="src/sections/s2_y_log.js?v=0.12.1"></script>
+<script src="src/sections/s2_z_battlers.js?v=0.12.1"></script>
+<script src="src/sections/s3_core.js?v=0.12.1"></script>
+<script src="src/sections/s3_events.js?v=0.12.1"></script>
+<script src="src/sections/s3_fire.js?v=0.12.1"></script>
+<script src="src/sections/s3_jener.js?v=0.12.1"></script>
+<script src="src/sections/s3_robots.js?v=0.12.1"></script>
+<script src="src/sections/s3_shore.js?v=0.12.1"></script>
+<script src="src/sections/s3_z_battlers.js?v=0.12.1"></script>
+<script src="src/sections/s4a_events.js?v=0.12.1"></script>
+<script src="src/sections/s4a_flyin.js?v=0.12.1"></script>
+<script src="src/sections/s4a_greedy.js?v=0.12.1"></script>
+<script src="src/sections/s4a_road.js?v=0.12.1"></script>
+<script src="src/sections/s4a_robots.js?v=0.12.1"></script>
+<script src="src/sections/s4a_things.js?v=0.12.1"></script>
+<script src="src/sections/s4a_z_battlers.js?v=0.12.1"></script>
+<script src="src/sections/s4b_blackout.js?v=0.12.1"></script>
+<script src="src/sections/s4b_city.js?v=0.12.1"></script>
+<script src="src/sections/s4b_factory.js?v=0.12.1"></script>
+<script src="src/sections/s4b_mischet.js?v=0.12.1"></script>
+<script src="src/sections/s4b_office.js?v=0.12.1"></script>
+<script src="src/sections/s4b_ride.js?v=0.12.1"></script>
+<script src="src/sections/s4b_robots.js?v=0.12.1"></script>
+<script src="src/sections/s4b_z_battlers.js?v=0.12.1"></script>
+<script src="src/sections/s5_core.js?v=0.12.1"></script>
+<script src="src/sections/s5_events.js?v=0.12.1"></script>
+<script src="src/sections/s5_gravity.js?v=0.12.1"></script>
+<script src="src/sections/s5_lab.js?v=0.12.1"></script>
+<script src="src/sections/s5_robots.js?v=0.12.1"></script>
+<script src="src/sections/s5_y_cast.js?v=0.12.1"></script>
+<script src="src/sections/s5_y_cast2.js?v=0.12.1"></script>
+<script src="src/sections/s5_z_battlers.js?v=0.12.1"></script>
+<script src="src/sections/s5_z_end.js?v=0.12.1"></script>
+<script src="src/sections/s5_z_talks.js?v=0.12.1"></script>
+<script src="src/sections/s6_draw.js?v=0.12.1"></script>
+<script src="src/sections/s6_draw2.js?v=0.12.1"></script>
+<script src="src/sections/s6_events.js?v=0.12.1"></script>
+<script src="src/sections/s6_mars.js?v=0.12.1"></script>
+<script src="src/sections/s6_move.js?v=0.12.1"></script>
+<script src="src/sections/s6_rovers.js?v=0.12.1"></script>
+<script src="src/sections/s6_z_end.js?v=0.12.1"></script>
+<script src="src/sections/s6_z_goals.js?v=0.12.1"></script>
+<script src="src/sections/s6_z_last.js?v=0.12.1"></script>
+<script src="src/sections/s7_a1_meta.js?v=0.12.1"></script>
+<script src="src/sections/s7_a2_hooks.js?v=0.12.1"></script>
+<script src="src/sections/s7_events.js?v=0.12.1"></script>
+<script src="src/sections/s7_max.js?v=0.12.1"></script>
+<script src="src/sections/s7_scrap.js?v=0.12.1"></script>
+<script src="src/sections/s7_skilder.js?v=0.12.1"></script>
+<script src="src/sections/s7_track.js?v=0.12.1"></script>
+<script src="src/sections/s7_z_battlers.js?v=0.12.1"></script>
+<script src="src/battle_view_math.js?v=0.12.1"></script>
+<script src="src/debug.js?v=0.12.1"></script>
+<script src="src/pixel_contract.js?v=0.12.1" data-dom></script>
+<script src="src/pixel_text.js?v=0.12.1" data-dom></script>
+<script src="src/pixel_canvas.js?v=0.12.1" data-dom></script>
+<script src="src/release.js?v=0.12.1" data-dom></script>
+<script src="src/audio_bank.js?v=0.12.1" data-dom></script>
+<script src="src/audio_songs.js?v=0.12.1" data-dom></script>
+<script src="src/audio_songs2.js?v=0.12.1" data-dom></script>
+<script src="src/audio_fx.js?v=0.12.1" data-dom></script>
+<script src="src/audio_score.js?v=0.12.1" data-dom></script>
+<script src="src/audio_sampler.js?v=0.12.1" data-dom></script>
+<script src="src/audio.js?v=0.12.1" data-dom></script>
+<script src="src/input.js?v=0.12.1" data-dom></script>
+<script src="src/render.js?v=0.12.1" data-dom></script>
+<script src="src/render_fx.js?v=0.12.1" data-dom></script>
+<script src="src/pixel_dom.js?v=0.12.1" data-dom></script>
+<script src="src/ui.js?v=0.12.1" data-dom></script>
+<script src="src/ui_bag.js?v=0.12.1" data-dom></script>
+<script src="src/ui_bag2.js?v=0.12.1" data-dom></script>
+<script src="src/battle_view_kit.js?v=0.12.1" data-dom></script>
+<script src="src/battle_view_scene.js?v=0.12.1" data-dom></script>
+<script src="src/battle_view_actor.js?v=0.12.1" data-dom></script>
+<script src="src/battle_view_hands.js?v=0.12.1" data-dom></script>
+<script src="src/battle_view_zone.js?v=0.12.1" data-dom></script>
+<script src="src/battle_view.js?v=0.12.1" data-dom></script>
+<script src="src/battle_ui.js?v=0.12.1" data-dom></script>
+<script src="src/feedback_to.js?v=0.12.1" data-dom></script>
+<script src="src/feedback.js?v=0.12.1" data-dom></script>
+<script src="src/touch.js?v=0.12.1" data-dom></script>
+<script src="src/main.js?v=0.12.1" data-dom></script>
 <!-- scripts:end -->
 </body>
 </html>

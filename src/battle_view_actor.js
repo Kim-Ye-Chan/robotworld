@@ -21,15 +21,6 @@
           /throw|rip|raise|slam/.test(pose) ? rows.one_throw : rows.one_idle;
         return this.cell(f.id, row, row === rows.one_idle ? Math.floor(now * 4) % 4 : Math.min(3, Math.floor(t * 6)));
       }
-      if (f.id === 'secon' && pose === 'broken') {
-        const body = this.bigCell(f.id, 'idle', 0);
-        if (body) { body.sy += 103; body.h -= 103; body.ay -= 103; return body; }
-      }
-      if (f.id === 'jener' && pose === 'repair_kneel') {
-        const art = this.cell(f.id, RW.SPRITES[f.id].rows.act_up, 2);
-        art.h -= 18; art.ay -= 18;
-        return art;
-      }
       if (f.id === 'chaiplan' && pose === 'repair_side') return this.cell(f.id, RW.SPRITES[f.id].rows.right, 1);
       if (f.id === 'chaicar' && f.reversing && /warn|attack/.test(pose)) {
         const s = RW.SPRITES.chaicar_car;
@@ -74,45 +65,11 @@
       const repairing = V.B.phase === 'repair';
       let pose = V.fp.pose;
       if (repairing && f.id === 'chaiplan') pose = 'repair_side';
-      if (repairing && f.id === 'jener' && V.B.repair.step < 3) pose = 'repair_kneel';
       const waterStep = f.id === 'greedy_water' && V.B.mem.stage;
       const waterSprite = drained ? 'greedy_water_s' : waterStep === 3 ? 'greedy_water_m' : null;
       const a = burnerBack && pose !== 'broken' ? this.cell('burner', RW.SPRITES.burner.rows.up, 1) : waterSprite && pose !== 'broken' ? this.cell(waterSprite, RW.SPRITES[waterSprite].rows.down, Math.floor(V.now * 4) % 4) : this.foeArt(f, pose, V.fp.t, V.now); if (!a) return; const k0 = a.k * this.foeScale(a) * (drained ? .69 : f.id === 'greedy_fire' && V.B.mem.bare ? .76 : 1), k = Math.min(1, c.s * k0), m = this.foeMotion(a.big && /exposed|joy|warn/.test(V.fp.pose) ? 'idle' : V.fp.pose, V.fp.t, V.now), y = c.y - z * c.s, fade = (V.u > .5 && c.s > 2.35 ? Math.max(0, 1 - (c.s - 2.35) / .5) : 1) * V.veil; if (a.big) { m.x /= a.k; m.y /= a.k; } if (V.fp.pose === 'warn') m.x += sin(V.now * 46) * .7 / a.k; if (f.shake > 0) m.x += sin(V.now * 58) * 2.4 * f.shake / a.k;
-      if (f.id === 'secon' && pose === 'broken') {
-        const fall = Math.min(1, V.fp.t / .48);
-        m.r = -Math.PI * M.ease(fall); m.y = -86 * fall;
-      }
       this.blob(b, c, a.big ? 34 : a.w * k / c.s * .3, (z > 2 ? .2 : .36) * fade * V.veil, V.rat); if (!V.w.map.dark && z < 2 && fade > .99) this.blit(b, a, c.x, c.y - 1, k, m, { shadow: .2, color: '#150a26' });
       const warm = V.fp.pose === 'warn' ? .1 + .08 * sin(V.now * 18) : 0; this.blit(b, a, c.x, y, k, m, Object.assign({ a: fade }, f.flash > 0 ? { flash: .5, color: '#fff0d0' } : warm ? { flash: warm, color: f.id === 'bioment' ? '#9de8a4' : '#ff9a3c' } : {}));
-      if (f.id === 'jener' && pose === 'repair_kneel') {
-        b.save();
-        b.translate(Math.round(c.x + k * 26), Math.round(y + k * 6)); b.scale(k, k);
-        b.fillStyle = '#302e3a';
-        b.fillRect(0, -17, 16, 10); b.fillRect(2, -7, 12, 3); b.fillRect(5, -4, 6, 3);
-        b.fillStyle = '#7e4c42'; b.fillRect(2, -16, 12, 8); b.fillRect(4, -8, 8, 3);
-        b.fillStyle = '#d8a460'; b.fillRect(3, -15, 10, 2);
-        b.fillRect(5, -13, 6, 2); b.fillRect(7, -11, 2, 2);
-        b.fillStyle = '#e2b77a'; b.fillRect(1, -16, 2, 6);
-        b.restore();
-      } else if (f.id === 'jener' && f.state === 'repaired' && !a.big) {
-        const lensX = Math.round(c.x - 3 * k), lensY = Math.round(y - 46 * k);
-        b.fillStyle = '#323641'; b.fillRect(lensX, lensY, 8 * k, 3 * k);
-        b.fillStyle = '#e6d4aa'; b.fillRect(lensX + k, lensY, 6 * k, k);
-      }
-      if (f.id === 'rescued' && /idle|exposed|look/.test(pose)) {
-        b.save(); b.globalAlpha = fade;
-        b.translate(c.x + m.x * k, y + m.y * k);
-        if (m.r) b.rotate(m.r);
-        b.scale(k * m.sx, k * m.sy);
-        b.translate(-a.ax, -a.ay);
-        b.fillStyle = '#522c32'; b.fillRect(36, 48, 6, 6); b.fillRect(32, 52, 6, 5);
-        b.fillRect(40, 46, 20, 5); b.fillRect(44, 51, 13, 2);
-        b.fillStyle = '#b76455'; b.fillRect(33, 53, 3, 2);
-        b.fillRect(36, 50, 4, 2); b.fillRect(40, 47, 19, 2);
-        b.fillStyle = '#dba980';
-        for (const sx of [42, 45, 48, 51, 54, 57]) b.fillRect(sx, 48 + (sx % 2), 1, 2);
-        b.restore();
-      }
       V.foeR = { x: c.x + m.x * k - a.ax * k, y: y + m.y * k - a.ay * k, w: a.w * k, h: a.h * k }; V.foeC = c; V.foeCell = a;
       if (f.id === 'greedy_water' && V.w.temp.pierLight && !drained) {
         const x = Math.round(c.x - k * 7), y = Math.round(c.y - k * 48);
@@ -120,37 +77,6 @@
         b.fillStyle = '#e0bc68'; b.fillRect(x - 6, y - 4, 12, 8);
         b.fillStyle = '#fff0b1'; b.fillRect(x - 3, y - 2, 6, 4);
         b.restore();
-      }
-      if (f.id === 'secon' && pose === 'broken' && a.big) {
-        const slow = U.clamp(V.fp.t / 1.2, 0, 1), angle = (1 - (1 - slow) ** 2) * Math.PI * 5;
-        b.save(); b.translate(c.x, y + m.y * k); b.rotate(m.r); b.scale(k, k);
-        b.strokeStyle = '#797172'; b.lineWidth = 2;
-        for (const [wx, wy] of [[119, 167], [169, 175]]) {
-          for (let i = 0; i < 3; i++) {
-            const t = angle + i * Math.PI * 2 / 3;
-            b.beginPath(); b.moveTo(wx - a.ax + Math.cos(t), wy - 190 + Math.sin(t));
-            b.lineTo(wx - a.ax + 5 * Math.cos(t), wy - 190 + 5 * Math.sin(t)); b.stroke();
-          }
-        }
-        b.restore();
-      }
-      if (f.id === 'secon' && pose === 'broken' && V.fp.t >= .3) {
-        const t = U.clamp((V.fp.t - .3) / .36, 0, 1);
-        const x = c.x + 20 + t * 36 * c.s, y = c.y - Math.sin(t * Math.PI) * 13 * c.s;
-        const box = RW.PROPS.crate_s, picture = box && RW.Img.get(box.src);
-        if (picture) {
-          b.save(); b.translate(x, y); b.rotate((1 - t) * -.78);
-          b.drawImage(picture, ...box.rect, -10, -22, Math.min(23, box.rect[2]), Math.min(23, box.rect[3]));
-          b.fillStyle = '#d1ad78'; b.fillRect(-5, -18, 9, 7);
-          b.fillStyle = '#946348'; b.fillRect(-1, -18, 2, 7);
-          b.restore();
-        }
-      }
-      if (burnerBack && pose !== 'broken') {
-        const q = this.partXY(V, RW.Battle.part(V.B, 'valve'));
-        b.fillStyle = '#3d3239'; b.fillRect(Math.round(q.x) - 7, Math.round(q.y) - 5, 14, 11);
-        b.fillStyle = V.B.mem.fire ? '#ce916a' : '#918071'; b.fillRect(Math.round(q.x) - 5, Math.round(q.y) - 4, 10, 8);
-        b.fillStyle = '#55464d'; b.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 2, 2, 4);
       }
       if (drained) {
         const art = RW.PROPS.capsule_sea, img = art && RW.Img.get(art.src);
