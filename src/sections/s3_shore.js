@@ -24,9 +24,10 @@
   // 밀물: 60초마다 젖은 모래까지 차오른다. 물에 잠긴 나무는 제자리로 떠내려간다
   Z.tide = w => { const t = w.time % 60; return t < 40 ? 0 : t < 43 ? (t - 40) / 3 : t < 56 ? 1 : (60 - t) / 4; };
   Z.beach = (w, dt) => { const k = Z.tide(w), p = w.player; if (k > .5 && p.y > 24 * T) { w.move(p, 0, -70 * dt); } if (k >= 1) for (const e of w.ents) if (e.kind === 'sos_log' && !e.to && e.y - 16 > 24 * T && (e.x !== e.home.x || e.y !== e.home.y)) Z.logHome(w, e); };
-  Z.logHome = (w, e) => { w.delBlock(e.block); e.x = e.home.x; e.y = e.home.y; e.to = null; e.block.x = e.x - e.block.w / 2; e.block.y = e.y - e.block.h; w.addBlock(e.block); };
+  const fitLogBlock = (w, e) => { w.delBlock(e.block); e.block.x = e.x - 14; e.block.y = e.y - 14; e.block.w = 28; e.block.h = 14; w.addBlock(e.block); };
+  Z.logHome = (w, e) => { e.x = e.home.x; e.y = e.home.y; e.to = null; fitLogBlock(w, e); };
   const PB = RW.Things.get('pushbox'), cell = e => [Math.floor(e.x / T), Math.floor((e.y - 16) / T)], inSlot = e => RW.S3Maps.slots.some(([x, y]) => cell(e)[0] === x && cell(e)[1] === y);
-  D('sos_log', { init(e, w) { PB.init(e, w); e.home = { x: e.x, y: e.y }; e.art = 'sos_log'; e.onMove = q => { const n = q.ents.filter(o => o.kind === 'sos_log' && inSlot(o)).length; if (inSlot(e)) { q.sfx('clunk'); q.fx('dust', e.x, e.y, { n: 6 }); } q.temp.slots = n; if (n >= 6 && !q.flag('sos_done')) q.run('s3_sos_done'); }; }, update(e, w, dt) { if (w.flag('sos_done')) return; PB.update(e, w, dt); } });
+  D('sos_log', { init(e, w) { PB.init(e, w); e.hh = 7; e.oy = -7; e.block.y = e.y - 14; e.block.h = 14; e.home = { x: e.x, y: e.y }; e.art = 'sos_log'; e.onMove = q => { const n = q.ents.filter(o => o.kind === 'sos_log' && inSlot(o)).length; if (inSlot(e)) { q.sfx('clunk'); q.fx('dust', e.x, e.y, { n: 6 }); } q.temp.slots = n; if (n >= 6 && !q.flag('sos_done')) q.run('s3_sos_done'); }; }, update(e, w, dt) { if (w.flag('sos_done')) return; PB.update(e, w, dt); if (e.block.h !== 14 || e.block.y !== e.y - 14) fitLogBlock(w, e); } });
   D('sos_marks', { init(e) { e.floorDraw = (b, q, w) => { if (w.flag('s3_carry') && !w.flag('s3_shade')) {
         const sx = Math.round(20.5 * T), sy = Math.round(9.6 * T), blink = Math.floor(w.time * 2) % 2 === 0;
         b.fillStyle = 'rgba(20,38,32,.38)'; b.fillRect(sx - 24, sy - 10, 48, 20);
