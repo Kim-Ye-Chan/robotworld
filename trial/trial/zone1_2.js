@@ -5,17 +5,17 @@
   const RW = g.RW, M = RW.Maps, X = RW.Scripts, U = RW.U, T = RW.TILE, look = RW.mapLook, note = RW.mapNote;
   const WOODS = ['tree_pine', 'tree_pine_b', 'tree_a', 'tree_b', 'tree_pine_c', 'tree_pine_d', 'tree_a', 'tree_b'];
   const P = RW.TRIAL = {
-    size: [140, 76],
+    size: [184, 76],
     yard: [16, 14, 9, 6], cabin: [15.5, 11.6], lookout: [41, 19, 5, 4], breadRock: [17, 37, 5, 4],
     high: [0, 0, 47, 28], step: [24, 28, 4],                       // 3층 땅과 내려가는 계단
     upper: [[16, 14], [32, 14], [40, 20], [28, 25], [26, 27]], lower: [[25.5, 31], [17, 36], [28, 43], [46, 42], [58, 32], [72, 26]],
     west: [70, 19, 15, 15], east: [100, 18, 14, 30],               // 골짜기 양쪽 기슭(2층)
     floor: [85, 8, 15, 46], river: [91, 8, 3, 68], deep: [85, 54, 15, 22], ford: [91, 35, 3, 2],
     bridge: [85, 25, 15, 3], climb: [100, 41, 3, 3],
-    wake: [88.4, 30.6], bioment: [107.6, 41.8], tree: [110.6, 42.4], out: [[112, 33], [140, 34]], end: 128,
+    wake: [88.4, 30.6], bioment: [107.6, 41.8], tree: [110.6, 42.4], out: [[112, 33], [140, 34]],
   };
 
-  M.define('forest', { name: '산길과 골짜기', jumpPriority: true, w: P.size[0], h: P.size[1], music: 'forest', bush: 'forest', onEnter: 'forest_enter', build(b, f) {
+  M.define('forest', { name: '산길에서 옛터까지', jumpPriority: true, w: P.size[0], h: P.size[1], music: 'forest', bush: 'forest', onEnter: 'forest_enter', build(b, f) {
     b.fill('thicket'); b.raise(0, 0, b.w, b.h, 2);
     // ---- 1구역: 높은 산마루(3층) ----
     b.raise(...P.high, 3, { face: 'forest_cliff' });
@@ -55,9 +55,8 @@
     // ---- 만남 ----
     b.trigger('meet', 91.5, dy, 3, dh, 'trial_meet', { if: '!trial_fell&!met_bioment', once: false });
     b.trigger('wake', cx + cw, cy - .5, 2, ch + 1, 'trial_bread', { if: 'trial_fell&!met_bioment', once: false });
-    b.prop('tree_big', ...P.tree); if (f.met_bioment) b.ent('npc', P.bioment[0], P.bioment[1], { sprite: 'bioment', name: 'bioment', talk: 'forest_bioment_again' });
-    // ---- 시험판의 끝. 옛터의 큰 나무가 보인다 ----
-    b.exit(P.end, 26, 1, 16, 'forest', 'cabin', { if: 'trial_never', deny: 'trial_end' }); b.prop('signpost_old', P.end - 2, 31.2); look(b, P.end - 2, 31.5, 'trial_sign', { r: 10 }); b.prop('tree_big', 134, 31.6);
+    b.prop('tree_big', ...P.tree); 
+    RW.TRIAL3.build(b, f, land); // 3구역
 
     b.recolor('forest', 'forest_moss', .3, 5); b.recolor('forest', 'forest_roots', .2, 21); b.recolor('grass', 'grass_b', .3, 9); b.recolor('grass', 'grass_c', .22, 13);
     b.finish('forest'); b.tufts('tallgrass', .34, ['grass', 'grass_b']); b.tufts('forest_tallgrass', .32, ['forest', 'forest_moss']);
@@ -79,13 +78,6 @@
 -|강 건너 동쪽 절벽에 계단이 있다.
 #trial_clod
 -|흙 한 줌이 혼자 기어간다. 빵 부스러기를 하나씩 모아 품는다. 이쪽은 쳐다보지도 않는다.
-#trial_sign
--|'메츄라 마을.' 글자 밑에 다른 글씨로 '이었던 곳'.
--|큰 나무 쪽으로 길이 이어진다. 시험판은 여기까지다.
-#trial_end
--|여기까지가 1장 새 지도의 시험판입니다. 이 앞의 옛터는 아직 만들지 않았습니다.
->더 둘러본다
->오두막부터 다시 한다|goto=trial_again
 #trial_again
 -|시험판의 진행을 지우고 처음부터 다시 시작합니다. 공개판의 저장은 그대로입니다.
 >다시 시작한다|set=trial_restart
@@ -111,10 +103,10 @@
     for (const word of ['하나.', '둘.', '셋.', '넷.']) { yield* w.walk(b, b.x + 11, b.y, 55, .3); b.dir = 2; w.bubble(b, word, .32); yield .18; }
     b.sceneTilt = .15; w.sfx('bonk'); w.kick(2); w.fx('dust', P.tree[0] * T, P.tree[1] * T - 12, { n: 4 }); yield .2; b.bubble = null; b.sceneTilt = 0; p.sceneSpoon = false;
     const food = ['item_redbean_bread', 'item_milk'].map((art, i) => w.add({ kind: 'look', art, x: p.x + 14 + i * 17, y: p.y + 15, draw: (ctx, e, world, r) => r.prop(ctx, RW.PROPS[e.art], e.x, e.y) }));
-    yield { say: 'forest_bioment_offer' }; for (const e of food) w.remove(e);
-    w.set('met_bioment'); w.give('redbean_bread', 1); w.give('milk', 1); w.G.hp = w.G.maxHp; w.fx('heal', p.x, p.y - 20); w.sfx('heal'); yield .5; b.talk = 'forest_bioment_again'; w.camTo = null; w.toast(RW.Objective(w.G)); w.autosave = true;
+    yield { say: 'trial_offer' }; for (const e of food) w.remove(e);
+    w.set('met_bioment'); w.give('redbean_bread', 1); w.give('milk', 1); w.G.hp = w.G.maxHp; w.fx('heal', p.x, p.y - 20); w.sfx('heal'); yield .5; b.talk = 'trial_guide_talk'; b.guide = true; w.camTo = null; w.toast(RW.Objective(w.G)); w.autosave = true;
   };
   X.trial_end = function* (w) { yield { say: 'trial_end' }; if (!w.flag('trial_restart')) return; w.set('trial_restart', false); RW.app.newGame(RW.app.slot); };
 
-  const goal = RW.Objective; RW.Objective = G => { const f = G.flags; if (G.map !== 'forest') return goal(G); return f.met_bioment ? '동쪽 옛터 쪽으로 간다. 시험판은 그 앞까지다.' : f.trial_fell ? '골짜기에서 위로 올라갈 길을 찾는다.' : '산길을 따라 내려간다.'; };
+  const goal = RW.Objective; RW.Objective = G => { const f = G.flags; if (G.map !== 'forest') return goal(G); return f.met_bioment ? RW.TRIAL3.goal(f) : f.trial_fell ? '골짜기에서 위로 올라갈 길을 찾는다.' : '산길을 따라 내려간다.'; };
 })(globalThis);

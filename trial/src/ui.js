@@ -175,15 +175,6 @@
           ctx.drawImage(RW.Pixel.fit(picture, 29, y, 144, 144, 80, 80, secon.src), 0, 0);
           portrait.append(canvas);
         }
-        if (covered) {
-          const cloth = el('span');
-          cloth.style.cssText = 'position:absolute;left:34%;right:27%;top:58%;height:24%;pointer-events:none';
-          const scarf = RW.Pixel.canvas(31, 19), cut = [[0, 0], [11, 1], [22, 0], [31, 2], [26, 15], [19, 19], [5, 17]];
-          scarf.beginPath(); cut.forEach(([px, py], n) => n ? scarf.lineTo(px, py) : scarf.moveTo(px, py)); scarf.clip();
-          for (const [color, from, to] of [['#4b5877', 0, 4], ['#344159', 4, 10], ['#222b40', 10, 19]]) { scarf.fillStyle = color; scarf.fillRect(0, from, 31, to - from); }
-          scarf.canvas.style.cssText = 'width:100%;height:100%;display:block';
-          cloth.append(scarf.canvas); portrait.append(cloth);
-        }
         k.classList.toggle('face', !!P); k.classList.toggle('mono', !d.who);
         k.querySelector('.who').textContent = d.who;
         this.cache.typed = null; frame(k, 'frame');

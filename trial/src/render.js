@@ -202,22 +202,6 @@
         else if (e.side === 'w') { x.fillStyle = 'rgba(16,8,30,.26)'; x.fillRect(l - 1, t, 3, e.h); x.fillStyle = 'rgba(255,244,200,.3)'; x.fillRect(l + 2, t, 2, e.h); }
       }
     }
-    cliffSides(b, m, x0, y0, x1, y1) {
-      for (const e of m.edges || []) {
-        if ((e.side !== 'e' && e.side !== 'w') || e.hi <= e.lo) continue;
-        if (e.x < x0 - 20 || e.x > x1 + 20 || e.y + e.h < y0 || e.y > y1) continue;
-        const width = 6 + Math.min(6, (e.hi - e.lo) * 3);
-        const x = e.side === 'e' ? e.x + 2 : e.x + 2 - width;
-        b.fillStyle = '#514b54';
-        b.fillRect(x, e.y, width, e.h);
-        b.fillStyle = '#817569';
-        b.fillRect(e.side === 'e' ? x : x + width - 2, e.y, 2, e.h);
-        for (let y = e.y + 8; y < e.y + e.h; y += 12) {
-          b.fillStyle = '#65595b';
-          b.fillRect(x + 2, y, width - 4, 2);
-        }
-      }
-    }
     // 소품의 실루엣을 눕혀 만든 해 그림자(빛은 왼쪽 위). 처음 한 번만 만든다
     cast(d) {
       if (d._cast !== undefined) return d._cast; const i = Img.get(d.src); if (!i) return null; const [sx, sy, w, h] = d.rect, [ax, ay] = d.anchor, H = Math.min(ay, 150), W = Math.ceil(w + H * .5) + 2, HH = Math.ceil(H * .3) + 6; if (H < 22) return d._cast = null;
@@ -250,43 +234,6 @@
         b.drawImage(s, u, v, w0, 7, X + dx, Y, w0, 7);
         if (edge) b.restore();
       }
-    }
-    flowers(b, x, y, bells) {
-      const seed = U.rng(Math.round(x * 5 + y * 13));
-      const stems = bells ? 7 : 15, spread = bells ? 19 : 49;
-      for (let i = 0; i < stems; i++) {
-        const dx = Math.round((seed() - .5) * spread), base = y - Math.round(seed() * 6);
-        const h = Math.round(5 + seed() * (bells ? 23 : 12) - Math.abs(dx) * .09);
-        const xx = Math.round(x + dx), top = Math.round(base - h);
-        b.fillStyle = '#47723e'; b.fillRect(xx, top + 2, 1, Math.max(1, h));
-        b.fillStyle = i % 3 ? '#668a45' : '#7b9a4f';
-        b.fillRect(xx - 2, base - 3, 4, 1);
-        b.fillRect(xx + 1, base - 5, 3, 1);
-        b.fillStyle = bells ? '#b989bd' : '#f3e9d1';
-        b.fillRect(xx - 2, top, 5, 2); b.fillRect(xx, top - 1, 1, 4);
-        if (bells && h > 13) { b.fillRect(xx - 1, top + 4, 4, 2); b.fillRect(xx - 2, top + 8, 4, 2); }
-        b.fillStyle = bells ? '#754873' : '#cf9a4a';
-        b.fillRect(xx, top, 1, 1);
-      }
-    }
-    tunnelMouth(b, x, y, a) {
-      b.save(); b.globalAlpha = a;
-      const row = (color, dy, width, height, offset = 0) => {
-        b.fillStyle = color; b.fillRect(x - Math.round(width / 2) + offset, y + dy, width, height);
-      };
-      row('#332936', -62, 72, 64); row('#44383f', -71, 58, 18);
-      row('#67535a', -77, 46, 10); row('#a58572', -74, 50, 5);
-      row('#81695f', -67, 63, 10); row('#9b7961', -57, 68, 6);
-      row('#79625b', -51, 68, 51); row('#5f4e51', -44, 68, 4);
-      row('#4b3c44', -27, 68, 3); row('#4b3c44', -13, 68, 3);
-      row('#382b38', -57, 48, 59); row('#1e1925', -62, 34, 10);
-      row('#1e1925', -53, 42, 51); row('#4e3c41', -6, 46, 9);
-      for (let i = 0; i < 4; i++) {
-        row('#27212a', -8 + i * 4, 48 + i * 4, 2);
-        row('#9c8775', -9 + i * 4, 3, 9, -8 - i * 2); row('#776c69', -9 + i * 4, 3, 9, 8 + i * 2);
-      }
-      row('#66564d', -51, 5, 40, -26); row('#b48f65', -49, 3, 33, 27);
-      b.restore();
     }
     containerShade(b, d, x, y) {
       const R = RW.PROPS;
@@ -340,20 +287,15 @@
       }
     }
     prop(b, d, x, y, a = 1) {
-      if (d === RW.PROPS.tunnel_gate) { this.tunnelMouth(b, x, y, a); return; }
-      if (d === RW.PROPS.daisies || d === RW.PROPS.foxglove) {
-        this.flowers(b, x, y, d === RW.PROPS.foxglove);
-        return;
-      }
       if (d === RW.PROPS.bread_basket && (this.w?.temp.bioBasket || (this.w?.map.id === 'home_bio' && this.w.G.items.basket))) return;
       const i = Img.get(d.src); if (!i) return; if (a < 1) b.globalAlpha = a; b.drawImage(i, d.rect[0], d.rect[1], d.rect[2], d.rect[3], x - d.anchor[0], y - d.anchor[1], d.rect[2], d.rect[3]); this.buildingDoor(b, d, i, x, y); if ([RW.PROPS.drill_hole, RW.PROPS.minecart, RW.PROPS.chest_open].includes(d)) this.containerShade(b, d, x, y); if (a < 1) b.globalAlpha = 1; }
     // o: {a 투명도, flash 0..1, rot, color}
     sprite(b, id, row, col, x, y, o = {}) {
-      const s = RW.SPRITES[id], i = s && Img.get(s.src); if (!i) return; const [w, h] = s.cell; x = Math.round(x); y = Math.round(y); let im = i, sx = col * w, sy = row * h;
-      if (o.flash > 0) { const t = this.tint; if (t.canvas.width < w || t.canvas.height < h) { t.canvas.width = Math.max(256, w); t.canvas.height = Math.max(256, h); } t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, w, h); t.drawImage(i, sx, sy, w, h, 0, 0, w, h); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = Math.min(1, o.flash); t.fillStyle = o.color || '#fff'; t.fillRect(0, 0, w, h); im = t.canvas; sx = sy = 0; }
-      const a0 = b.globalAlpha; if (o.a !== undefined) b.globalAlpha = o.a;
-      if (o.rot || o.sx) { b.save(); b.translate(x, y - (o.pivot || 0)); if (o.rot) b.rotate(o.rot); if (o.sx) b.scale(o.sx, o.sy || o.sx); b.drawImage(im, sx, sy, w, h, -s.anchor[0], -s.anchor[1] + (o.pivot || 0), w, h); b.restore(); } else if (o.sink) { const c = Math.round(s.anchor[1] * .72), X = x - s.anchor[0], Y = y - s.anchor[1]; b.drawImage(im, sx, sy + c, w, h - c, X, Y + c, w, h - c); b.drawImage(im, sx, sy, w, c, X, Y + o.sink, w, c); } else b.drawImage(im, sx, sy, w, h, x - s.anchor[0], y - s.anchor[1], w, h);
-      b.globalAlpha = a0;
+      const atlas = RW.SPRITES[id];
+      if (!atlas) return;
+      const engine = RW.Sprite2D, frame = engine.cell(atlas, row, col);
+      const rect = engine.place(frame, x, y, { scale: o.sx, scaleY: o.sy, angle: o.rot, pivot: o.pivot });
+      engine.draw(b, frame, rect, { opacity: o.a, flash: o.flash, color: o.color, sink: o.sink });
     }
     shadow(b, x, y, rx, ry, a = .3) { b.globalAlpha = a; b.drawImage(shadowImg(rx, ry), Math.round(x) - rx, Math.round(y) - ry); b.globalAlpha = 1; }
     icon(b, name, x, y, wd, clip) { const r = RW.UI.icons[name], i = Img.get(RW.UI.src); if (!r || !i) return; const w = clip === undefined ? r[2] : Math.round(r[2] * clip); if (w > 0) b.drawImage(i, r[0], r[1], w, r[3], Math.round(x), Math.round(y), w, r[3]); void wd; }
@@ -369,7 +311,7 @@
       const x0 = o.x, y0 = o.y, x1 = o.x + VW, y1 = o.y + VH;
       if (m.bg) { const i = Img.get(m.bg); if (i) b.drawImage(i, 0, 0); }
       else { const fr = Math.floor(this.now * 3) % 4; for (let cy = Math.max(0, Math.floor(y0 / CP)); cy * CP < y1 && cy * CH < m.h; cy++) for (let cx = Math.max(0, Math.floor(x0 / CP)); cx * CP < x1 && cx * CH < m.w; cx++) { const c = this.chunk(cx, cy, fr); if (c) b.drawImage(c, cx * CP, cy * CP); } }
-      for (const p of this.flat) this.prop(b, p.d, p.x, p.y); this.grass(b, w); this.cliffSides(b, m, x0, y0, x1, y1);
+      for (const p of this.flat) this.prop(b, p.d, p.x, p.y); this.grass(b, w);
       const sh = this.sun ? this.sh : null; if (sh) { sh.setTransform(1, 0, 0, 1, 0, 0); sh.clearRect(0, 0, VW, VH); sh.setTransform(1, 0, 0, 1, -o.x, -o.y); }
       // 보이는 소품 모으기
       const L = [], p = w.player, hiders = w.ents.filter(e => !e.gone && !e.hidden && (e.kind === 'robot' && e.aggro || w.script && e.kind === 'npc'));
@@ -430,19 +372,6 @@
         b.restore(); return;
       }
       if (e.id === 'greedy_earth') return this.greedy(b, e, w);
-      if (e.id === 'secon' && e.broken) {
-        const sheet = RW.BATTLE_SPRITES?.secon, img = sheet && Img.get(sheet.src);
-        if (img) {
-          b.save(); b.translate(x, y - 3); b.rotate(Math.PI);
-          b.drawImage(img, 0, 103, sheet.cell[0], sheet.cell[1] - 103, -44, -1, 88, 49);
-          b.restore();
-          b.save(); b.translate(x + 25, y + 2); b.scale(.7, .7);
-          this.prop(b, RW.PROPS.crate_s, 0, 0);
-          b.fillStyle = '#d1ad78'; b.fillRect(-5, -17, 9, 7);
-          b.fillStyle = '#946348'; b.fillRect(-1, -17, 2, 7);
-          b.restore(); return;
-        }
-      }
       const q = V.robotPose(e, RW.SPRITES); if (!q) return; let dx = 0, dy = 0;
       if (e.act === 'warn' && !e.broken) dx = Math.floor(this.now * 30) % 2 ? 1 : -1; if (e.shake > .15) dx += Math.round(Math.sin(this.now * 40) * e.shake * 2);
       let sink = 0; if (!e.moving && !e.broken && !e.act && e.id !== 'clod') sink = Math.sin(this.now * 2.1 + e.x) > .2 ? 1 : 0; else if (e.moving && e.id !== 'clod') dy = Math.floor((e.stride || 0) / 9) % 2 ? -1 : 0;
@@ -496,18 +425,6 @@
         }
       }
       if (e.sceneLamp) this.fx.glint(b, x + (e.dir === 2 ? -13 : 13), y - 56, 1.3);
-      if (e.id === 'secon' && e.broken) {
-        b.save(); b.translate(x + 22, y - 3); b.scale(.58, .58);
-        this.prop(b, RW.PROPS.crate_s, 0, 0);
-        b.fillStyle = '#dbcc99'; b.fillRect(-4, -13, 8, 5);
-        b.restore();
-      }
-      if (e.id === 'terby' && e.broken && e.brokeAt === undefined) {
-        const by = y - 31 + (Math.sin(this.now * 2) > .65 ? -1 : 0);
-        b.fillStyle = '#473444'; b.fillRect(x + 4, by, 10, 5); b.fillRect(x + 10, by - 3, 6, 6);
-        b.fillStyle = '#ddbe7e'; b.fillRect(x + 16, by, 3, 1);
-        b.fillStyle = '#b79378'; b.fillRect(x + 7, by + 1, 4, 2);
-      }
       if (e.stun > 0 && !e.broken) this.fx.stars(b, x, y - (RW.SPRITES[q.id].anchor[1] * .8));
     }
     greedy(b, e, w) {
@@ -532,7 +449,6 @@
       if (board) { const s = RW.SPRITES.acid_board; this.sprite(b, 'acid_board', s.rows[DIR[p.dir]], Math.floor(this.now * 8) % 4, p.x, y + 2); y -= 7; if (q.id === 'aaron') q.col = 1; }
       if (p.fall) { const k = 1 - U.clamp(p.fall.t / .5, 0, 1); if (k > .05) this.sprite(b, q.id, q.row, q.col, p.x, p.y, { sx: k, a: k, rot: (1 - k) * 2, pivot: 20 }); return; }
       if (w.mode === 'dead') { this.sprite(b, q.id, q.row, q.col, p.x, p.y - 6, { rot: Math.min(1, w.deadT * 3) * 1.45, pivot: 8 }); return; }
-      if (p.wearJet && p.dir !== 1) this.jetpack(b, p, y);
       this.sprite(b, q.id, q.row, q.col, p.x, y, { flash: p.hurtT > .1 ? .6 : 0, color: '#ff6a50', sink, rot: p.sceneTilt || 0, pivot: 8 });
       if (p.sceneSpoon) {
         const side = p.dir === 2 ? -1 : 1;
@@ -543,20 +459,12 @@
         b.fillStyle = '#e5ddc5'; b.fillRect(7, -1, 4, 1); b.fillRect(11, 0, 2, 2);
         b.restore();
       }
-      if (w.map.id === 'village' && q.id === 'aaron' && p.dir !== 1 && !p.sceneTilt) {
-        const front = p.dir === 0, x = Math.round(p.x) + (p.dir === 2 ? -8 : p.dir === 3 ? 8 : 0);
-        const top = Math.round(y) - (front ? 42 : 41) + sink;
-        b.fillStyle = '#21283c'; b.fillRect(x - (front ? 7 : 5), top, front ? 14 : 9, 7);
-        b.fillStyle = '#495471'; b.fillRect(x - (front ? 6 : 4), top + 1, front ? 12 : 7, 2);
-        b.fillStyle = '#35425b'; b.fillRect(x - (front ? 5 : 3), top + 3, front ? 10 : 6, 2);
-      }
       if (w.temp.subBlanket && p.sceneSeat) {
         const x = Math.round(p.x), h = Math.round(y);
         b.fillStyle = '#57424b'; b.fillRect(x - 12, h - 13, 24, 10);
         b.fillStyle = '#9e7464'; b.fillRect(x - 11, h - 12, 22, 8);
         b.fillStyle = '#c39a79'; b.fillRect(x - 10, h - 11, 19, 2);
       }
-      if (p.wearJet && p.dir === 1) this.jetpack(b, p, y);
       if (!p.z && !m_bg(w) && /tallgrass/.test(w.tileAt(p.x, p.y - 2))) this.grassFeet(b, w, p);
     }
     bioSupperProps(b, w) {
@@ -595,22 +503,6 @@
       b.beginPath(); b.moveTo(bx - 8, by); b.quadraticCurveTo(bx + q * 5, by - 15 - q * 4, bx + 8, by); b.stroke();
       b.fillStyle = '#efbc7c'; b.fillRect(bx + Math.round(q * 6), by - 8, 3, 2);
     }
-    jetpack(b, p, y) {
-      const px = Math.round(p.x) + (p.dir === 2 ? 11 : p.dir === 3 ? -11 : 0);
-      const py = Math.round(y) - 28;
-      const tanks = p.dir === 2 || p.dir === 3 ? [px] : [px - 8, px + 3];
-      for (const x of tanks) {
-        b.fillStyle = '#271d30'; b.fillRect(x, py, 7, 17);
-        b.fillStyle = '#7691a0'; b.fillRect(x + 1, py + 1, 4, 12);
-        b.fillStyle = '#ca9860'; b.fillRect(x + 1, py + 4, 4, 3);
-        b.fillStyle = '#485364'; b.fillRect(x + 2, py + 13, 3, 4);
-        if (p.jet) {
-          const h = 5 + Math.floor(this.now * 25) % 5;
-          b.fillStyle = '#f49048'; b.fillRect(x + 1, py + 17, 5, h);
-          b.fillStyle = '#ffe4a0'; b.fillRect(x + 2, py + 17, 3, h - 2);
-        }
-      }
-    }
     // 키 큰 풀은 발등을 덮는다
     grassFeet(b, w, p) { const nm = w.tileAt(p.x, p.y - 2), sheet = Img.get((RW.TILES.sheetOf && RW.TILES.sheetOf[nm]) || RW.TILES.src), i = Math.floor(p.x / T), j = Math.floor((p.y - 2) / T), q = RW.tileCell(nm, i, j); if (sheet && q) { const h = 9, top = Math.round(p.y) - h - j * T; if (top >= 0 && top + h <= T) b.drawImage(sheet, q[0] * T + 0, q[1] * T + top, T, h, i * T, j * T + top, T, h); } }
     acid(b, w, a) {
@@ -624,15 +516,7 @@
           b.fillStyle = '#ecce9b'; b.fillRect(x - 4, y - 2, 2, 1);
         }
         return;
-      } this.sprite(b, 'acid', S.acid.rows[d], a.moving ? Math.floor(a.stride / 11) % 4 : 1, a.x, a.y - height, { sink: a.sceneSeat ? 11 : !a.moving && Math.sin(this.now * 1.7 + 1) > .3 ? 1 : 0, rot: a.sceneTilt || 0, pivot: 10 }); if (w.flag('plate_restored') && a.dir !== 1) {
-        const palette = { bio: '#9bce82', water: '#73c1d7', heat: '#eb8b73', light: '#ead899' };
-        const hue = Object.keys(palette).find(k => w.flag('acid_energy_' + k));
-        if (hue) {
-          const x = Math.round(a.x) + (a.dir === 2 ? -5 : a.dir === 3 ? 4 : 0), y = Math.round(a.y - 26);
-          b.fillStyle = palette[hue];
-          for (const dy of [0, 3, 6]) b.fillRect(x - 3, y + dy, a.dir === 0 ? 6 : 3, 1);
-        }
-      }
+      } this.sprite(b, 'acid', S.acid.rows[d], a.moving ? Math.floor(a.stride / 11) % 4 : 1, a.x, a.y - height, { sink: a.sceneSeat ? 11 : !a.moving && Math.sin(this.now * 1.7 + 1) > .3 ? 1 : 0, rot: a.sceneTilt || 0, pivot: 10 });
       if (!m_bg(w) && /tallgrass/.test(w.tileAt(a.x, a.y - 2))) this.grassFeet(b, w, a);
     }
     // 머리 위 표시와 게이지

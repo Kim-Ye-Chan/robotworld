@@ -8,6 +8,12 @@
   const beneath = (b, kind) => [b.me.x, b.me.d, kind];
   function* grow(b, w, cells, wave = 0) {
     const patches = [];
+    let opened = false;
+    const open = () => {
+      if (opened) return;
+      opened = true;
+      B.pose(b, wave ? 'cast' : 'attack');
+    };
     for (const [x, d, kind] of cells) {
       const moss = kind === MOSS, at = { x, d }, r = moss ? 24 : 20;
       if (G.hits(b, w, at, 3) || patches.some(a => G.dist(a, at) < 32)) continue;
@@ -18,11 +24,11 @@
         warnT: (moss ? .98 : 1.18) * (b.mem.soft ? 1.16 : 1),
         liveT: moss ? .82 : .92, dmg: moss ? 2 : wave ? 4 : 3,
         silent: !first, sfx: first ? 'step_grass' : null,
-        onLive: first ? () => B.pose(b, 'attack') : null
+        onLive: open
       }));
     }
     if (!patches.length) { yield .28; return; }
-    B.pose(b, 'warn');
+    B.pose(b, wave ? 'castReady' : 'warn');
     yield K.until(...patches);
   }
   function* spring(b, w) {
@@ -36,7 +42,7 @@
   K.define('bioment', { hp: 44, story: true, music: 'greedy_final', noCircle: true, energy: 'bio', energyStart: 0, talkText: '공구를 내리고, 왜 떠나는지 말한다.',
     skill: { name: '숲이 깨어난다', tint: '103,219,104',
       warning: '땅이 들썩이는 곳을 보렴. 잎이 펴지면 그 옆으로 돌아가거라.',
-      releaseEnergyOnCast: true, recoveryPose: 'unsure',
+      releaseEnergyOnCast: true, chargePose: 'charge', castPose: 'castReady', recoveryPose: 'unsure',
       recoveryText: '바이오먼트가 손을 거두자 잎이 천천히 가라앉는다.', run: spring },
     parts: [P('shoulder', '왼쪽 어깨', [.3, .3], '이끼가 말라 있다. 빵 바구니를 오른손으로만 들던 까닭이다. 팔을 들어 올릴 때마다 어깨가 삐걱거린다.'), P('eyes', '눈', [.5, .18], '화난 눈이 아니다. 문이 아니라 나를 보고 있다. 말을 걸면 들을 것 같다.'), P('hand', '큰 손', [.7, .65], '힘을 주지 않으려고 손가락을 다 펴고 있다. 다치게 할 생각이 없다.')],
     init(b) { b.foe.atk = 4; }, gentle(b, w) { b.gen = null; b.wait = null; b.attacks = []; b.mem.push = 0; w.sfx('heal'); w.G.hp = Math.ceil(w.G.maxHp * .5); b.mem.soft = true; B.say(b, '아이고, 다쳤니. …숨 좀 돌리렴. 급할 것 없잖니.', '바이오먼트', 2.6); },

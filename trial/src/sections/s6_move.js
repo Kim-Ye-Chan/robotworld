@@ -55,7 +55,7 @@
   D('s6_hatch', { init(e) { e.draw = H.art && H.art.hatch; } }); D('s6_scale', { init(e) { e.draw = H.art && H.art.scale; } });
   // 화면 전체에 덧입히는 것들
   for (const k of ['tint', 'stars', 'sun', 'tracks', 'floor']) D('s6_' + k, { init(e) { e.floorDraw = e.floorDraw || (H.floor && H.floor[k]); } });
-  for (const k of ['helmet', 'veil', 'overlay']) D('s6_' + k, { init(e) { e.draw = e.draw || (H.art && H.art[k]); }, update(e, w) { if (e.follow) { e.follow(e, w); return; } if (k === 'helmet') { e.x = w.player.x; e.y = w.player.y + .3; e.z = 0; } else { e.x = w.cam.x; e.y = w.cam.y + 400; } } });
+  for (const k of ['helmet', 'veil', 'overlay']) D('s6_' + k, { init(e) { e.draw = e.draw || (H.art && H.art[k]); if (!e.draw) e.hidden = true; /* 헬멧은 그림이 없다. 헬멧을 쓴 아론을 새로 그리면 그 시트로 바꾼다 */ }, update(e, w) { if (e.follow) { e.follow(e, w); return; } if (k === 'helmet') { e.x = w.player.x; e.y = w.player.y + .3; e.z = 0; } else { e.x = w.cam.x; e.y = w.cam.y + 400; } } });
 
   // ---- 저중력: 두 배로 높고 오래 난다 ----
   P.modes.s6_low = (p, w, inp) => { P.step(p, w, inp); if (p.z > 0 && !p.fall) p.vz += 640 * .56 * DT; if (Math.abs(p.kx) + Math.abs(p.ky) > 6) { const f = Math.exp(5 * DT); p.kx *= f; p.ky *= f; } };
