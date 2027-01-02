@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const RW = g.RW, S = RW.State, X = RW.Scripts, D = RW.Things.define, Z = RW.S3, T = 32, say = id => ({ say: id }), line = (who, text) => ({ say: [{ who, text }] });
-  const obj0 = RW.Objective; RW.Objective = G => { const f = G.flags; if (G.section !== 3) return obj0 ? obj0(G) : ''; if (!f.s3_shade) return '그늘까지 간다.'; if (!f.sos_done) return '나무 여섯을 밀어 O를 채운다.'; if (!f.s3_escaped) return '붉은 눈을 피해 숲으로 달린다.'; if (!f.s3_food_done) return '과일 다섯, 물고기 둘.'; if (!f.s3_night_past) return '북서쪽 동굴에서 밤을 넘긴다.'; if (!f.s3_taken) return '숲을 지나 북동쪽으로 간다. 쉬어도 된다.'; if (G.map === 's3_range' && !f.s3_three_done) return '두 눈빛을 잇는 선 위에 선다.'; if (!f.toolbox_back) return '창고에서 공구상자를 되찾는다.'; if (!f.s3_power) return '지하 연료동에서 관을 잠그고 전원을 돌린다.'; if (f.hostile && !f.titan_done) return '군항으로 간다.'; if (!f.s3_jener_over && !f.hostile) return '북쪽 지휘실 앞마당으로 간다.'; if (!f.s3_fire_over) return '서쪽 소각로로 간다.'; return '군항의 배에 오른다.'; };
+  const obj0 = RW.Objective; RW.Objective = G => { const f = G.flags; if (G.section !== 3) return obj0 ? obj0(G) : ''; if (!f.s3_shade) return '북쪽 야자수 그늘까지 간다.'; if (!f.sos_done) return '나무 여섯을 밀어 O를 채운다.'; if (!f.s3_escaped) return '붉은 눈을 피해 숲으로 달린다.'; if (!f.s3_food_done) return '과일 다섯, 물고기 둘.'; if (!f.s3_night_past) return '북서쪽 동굴에서 밤을 넘긴다.'; if (!f.s3_taken) return '숲을 지나 북동쪽으로 간다. 쉬어도 된다.'; if (G.map === 's3_range' && !f.s3_three_done) return '두 눈빛을 잇는 선 위에 선다.'; if (!f.toolbox_back) return '창고에서 공구상자를 되찾는다.'; if (!f.s3_power) return '지하 연료동에서 관을 잠그고 전원을 돌린다.'; if (f.hostile && !f.titan_done) return '군항으로 간다.'; if (!f.s3_jener_over && !f.hostile) return '북쪽 지휘실 앞마당으로 간다.'; if (!f.s3_fire_over) return '서쪽 소각로로 간다.'; return '군항의 배에 오른다.'; };
 
   X.s3_base_enter = function* (w) {
     if (w.flag('s3_lift_return')) {

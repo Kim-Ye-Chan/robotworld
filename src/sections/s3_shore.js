@@ -16,10 +16,10 @@
     p.sceneTilt = .87; yield .55;
     yield say(injured ? 's3_wake' : 's3_wake_alone');
     p.sceneTilt = 0; if (a) w.remove(a); w.camTo = null; carry(w, true);
-    w.toast(w.flag('acid_repaired') ? '물이 차오른다. 어시드를 업고 그늘까지 간다.' : '물이 차오른다. 짐을 안고 그늘까지 간다.'); w.autosave = true;
+    w.toast(w.flag('acid_repaired') ? '물이 차오른다. 어시드를 업고 북쪽 야자수 그늘까지 간다.' : '물이 차오른다. 짐을 안고 북쪽 야자수 그늘까지 간다.'); w.autosave = true;
   };
   X.s3_beach_retry = function* () {};
-  X.s3_beach_deny = function* (w) { yield line('아론', w.flag('sos_done') ? '빛이 온다. 지금은 피하는 게 먼저다.' : '숲은 나중에. 먼저 누가 볼 수 있게 해 두자.'); };
+  X.s3_beach_deny = function* (w) { yield line('아론', w.flag('sos_done') ? (w.flag('acid_repaired') && !w.flag('s3_carry') ? '어시드를 두고 갈 순 없다.' : '빛이 온다. 지금은 피하는 게 먼저다.') : '숲은 나중에. 먼저 누가 볼 수 있게 해 두자.'); };
   X.s3_shade = function* (w) { carry(w, false); w.set('s3_shade'); w.sfx('pickup'); if (w.flag('acid_repaired')) w.add({ kind: 'acid_lying', x: 21.4 * T, y: 10 * T }); yield line('아론', w.flag('acid_repaired') ? '여기 있어. 그늘이니까. 금방 올게. …이번엔 진짜 금방.' : '라디오는 그늘에. 두루마기는 바위에. 됐다.'); w.toast('나무를 밀어 비어 있는 O 자리에 맞춘다.'); w.autosave = true; };
   // 밀물: 60초마다 젖은 모래까지 차오른다. 물에 잠긴 나무는 제자리로 떠내려간다
   Z.tide = w => { const t = w.time % 60; return t < 40 ? 0 : t < 43 ? (t - 40) / 3 : t < 56 ? 1 : (60 - t) / 4; };
@@ -27,7 +27,18 @@
   Z.logHome = (w, e) => { w.delBlock(e.block); e.x = e.home.x; e.y = e.home.y; e.to = null; e.block.x = e.x - e.block.w / 2; e.block.y = e.y - e.block.h; w.addBlock(e.block); };
   const PB = RW.Things.get('pushbox'), cell = e => [Math.floor(e.x / T), Math.floor((e.y - 16) / T)], inSlot = e => RW.S3Maps.slots.some(([x, y]) => cell(e)[0] === x && cell(e)[1] === y);
   D('sos_log', { init(e, w) { PB.init(e, w); e.home = { x: e.x, y: e.y }; e.art = 'sos_log'; e.onMove = q => { const n = q.ents.filter(o => o.kind === 'sos_log' && inSlot(o)).length; if (inSlot(e)) { q.sfx('clunk'); q.fx('dust', e.x, e.y, { n: 6 }); } q.temp.slots = n; if (n >= 6 && !q.flag('sos_done')) q.run('s3_sos_done'); }; }, update(e, w, dt) { if (w.flag('sos_done')) return; PB.update(e, w, dt); } });
-  D('sos_marks', { init(e) { e.floorDraw = (b, q, w) => { if (!w.flag('sos_done')) {
+  D('sos_marks', { init(e) { e.floorDraw = (b, q, w) => { if (w.flag('s3_carry') && !w.flag('s3_shade')) {
+        const sx = Math.round(20.5 * T), sy = Math.round(9.6 * T), blink = Math.floor(w.time * 2) % 2 === 0;
+        b.fillStyle = 'rgba(20,38,32,.38)'; b.fillRect(sx - 24, sy - 10, 48, 20);
+        b.fillStyle = blink ? '#f6e79c' : '#d5b663';
+        b.fillRect(sx - 24, sy - 10, 48, 2); b.fillRect(sx - 24, sy + 8, 48, 2);
+        b.fillRect(sx - 24, sy - 8, 2, 16); b.fillRect(sx + 22, sy - 8, 2, 16);
+      } if (w.flag('sos_done') && !w.flag('s3_carry') && !w.flag('s3_escaped') && w.flag('acid_repaired')) {
+        const ax = Math.round(21.4 * T), ay = Math.round(10 * T), blink = Math.floor(w.time * 3) % 2 === 0;
+        b.fillStyle = blink ? '#f6e79c' : '#d5b663';
+        b.fillRect(ax - 22, ay - 12, 44, 2); b.fillRect(ax - 22, ay + 10, 44, 2);
+        b.fillRect(ax - 22, ay - 10, 2, 20); b.fillRect(ax + 20, ay - 10, 2, 20);
+      } if (!w.flag('sos_done')) {
         const filled = w.ents.filter(o => o.kind === 'sos_log' && !o.to).map(cell);
         for (const [x, y] of RW.S3Maps.slots) {
           if (filled.some(([px, py]) => px === x && py === y)) continue;
@@ -35,16 +46,29 @@
           b.fillStyle = '#745938'; b.fillRect(x * T + 5, y * T + 13, 22, 2);
           b.fillStyle = '#d0a971'; b.fillRect(x * T + 5, y * T + 22, 22, 2);
         }
-      } const k = Z.tide(w); if (k > 0) { b.fillStyle = 'rgba(70,140,190,.45)'; const y = (28 - 4 * k) * T; b.fillRect(0, y, 60 * T, 28 * T - y); b.fillStyle = 'rgba(230,245,255,.6)'; for (let x = 0; x < 60 * T; x += 24) b.fillRect(x, y + Math.sin(x * .05 + w.time * 2) * 4, 16, 2); } }; } });
+      } }; } });
+  X.s3_pickup_acid = function* (w) {
+    if (!w.flag('acid_repaired') || w.flag('s3_carry')) return;
+    for (const e of w.ents) if (e.kind === 'acid_lying') e.gone = true;
+    w.sfx('pickup'); carry(w, true);
+    w.toast('어시드를 업었다! 붉은 선이 멈추면 옆으로 비킨다.');
+  };
   X.s3_sos_reset = function* (w) { for (const e of w.ents) if (e.kind === 'sos_log') Z.logHome(w, e); w.temp.slots = 0; w.sfx('rubble'); yield .2; };
   X.s3_sos_start = function* (w) { w.set('ev_s3_sos_read'); yield say('s3_sos_start'); };
   X.s3_sos_done = function* (w) {
-    w.look(30 * T, 16 * T, 1); w.kick(4); yield .8; yield say('s3_sos'); w.set('sos_done'); const p = w.player, j = w.add({ kind: 'npc', sprite: 'jener', name: 'jener_far', x: 29 * T, y: 23.4 * T, dir: 1 }); w.look(29 * T, 21 * T, 1.2); yield 1; yield say('s3_jener_first'); w.camTo = null; if (w.flag('acid_repaired')) { for (const e of w.ents) if (e.kind === 'acid_lying') e.gone = true; }
-    p.x = 22 * T; p.y = 11.4 * T; p.dir = 3; carry(w, true); j.gone = true; w.add({ kind: 'jener_chase', x: 29 * T, y: 22 * T }); w.toast('숲으로! 붉은 선이 멈추면 옆으로 비킨다.');
+    w.look(30 * T, 16 * T, 1); w.kick(4); yield .8; yield say('s3_sos'); w.set('sos_done');
+    const j = w.add({ kind: 'npc', sprite: 'jener', name: 'jener_far', x: 29 * T, y: 27.6 * T, dir: 1 });
+    w.look(29 * T, 22.5 * T, 1.15);
+    yield* w.walk(j, 29 * T, 23.4 * T, 75, 2.2);
+    yield .25; yield say('s3_jener_first');
+    w.camTo = null;
+    const jx = j.x, jy = j.y; j.gone = true;
+    w.add({ kind: 'jener_chase', x: jx, y: jy });
+    w.toast(w.flag('acid_repaired') ? '붉은 선을 피해 그늘의 어시드를 업는다!' : '숲으로! 붉은 선이 멈추면 옆으로 비킨다.');
   };
   // 도망: 레이저 세 번. 세 번째는 누가 막아 주거나, 등이 막아 주거나, 스스로 피한다
   D('jener_chase', { init(e) { e.sprite = 'jener'; e.dir = 1; e.n = 0; e.cd = 1.4; }, update(e, w, dt) {
-    const p = w.player; if (w.flag('s3_escaped')) { e.gone = true; return; } const d = U.dist(e, p); if (d > 250) { const a = U.ang(e, p); e.x += Math.cos(a) * 70 * dt; e.y += Math.sin(a) * 70 * dt; e.moving = true; e.stride = (e.stride || 0) + 1.2; } else e.moving = false; e.dir = U.dir4(p.x - e.x, p.y - e.y); e.cd -= dt; if (e.cd > 0 || e.busy) return; e.n++; e.busy = true; const last = e.n >= 3, story = last && !w.flag('hostile'); let a = 0; const o = { x: e.x, y: e.y - 20 };
+    const p = w.player; if (w.flag('s3_escaped')) { e.gone = true; return; } const d = U.dist(e, p); if (d > 250) { const a = U.ang(e, p); e.x += Math.cos(a) * 70 * dt; e.y += Math.sin(a) * 70 * dt; e.moving = true; e.stride = (e.stride || 0) + 1.2; } else e.moving = false; e.dir = U.dir4(p.x - e.x, p.y - e.y); e.cd -= dt; if (e.cd > 0 || e.busy) return; e.n++; e.busy = true; const needAcid = w.flag('acid_repaired') && !w.flag('s3_carry'); const last = !needAcid && e.n >= 3, story = last && !w.flag('hostile'); let a = 0; const o = { x: e.x, y: e.y - 20 };
     w.sfx('charge'); w.hazard({ shape: 'line', kind: 'laser', x: o.x, y: o.y, x2: p.x, y2: p.y, w: 20, warn: story ? 1.4 : 1.05, active: .14, dmg: story ? 0 : 14, sfx: 'laser', shakeBy: 7, follow: h => { if (h.warn > .42) a = Math.atan2(p.y - o.y, p.x - o.x); h.x2 = o.x + Math.cos(a) * 620; h.y2 = o.y + Math.sin(a) * 620; }, onActive: () => { e.busy = false; e.cd = 1.7; if (last) w.run(function* () { yield .3; yield* escaped(w, e); }); } });
   } });
   function* escaped(w, e) {
