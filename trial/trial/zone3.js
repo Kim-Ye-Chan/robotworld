@@ -43,7 +43,7 @@
     // ---- 남쪽 길: 펄룻 ----
     b.robot('firut', ...Q.firut, { meetCd: f.trial_firut ? 0 : 1e9 }); b.trigger('firut', 138, 47.2, 16, 3, 'trial_firut', { if: '!trial_firut&!repaired_firut&!broke_firut', once: false }); // 만남 장면이 먼저, 전투는 그다음 b.prop('ruin_wall_v', 142.6, 47.4); b.prop('ruin_cart', 149.4, 54);
     b.trigger('bye', 136, Q.bye, 14, 3, 'trial_bye', { if: 'trial_lesson&!trial_bye', once: false });
-    b.ent('sign', 144.4, 66.4, { scene: 'sign_village' }); b.exit(134, Q.end, 14, 1, 'forest', 'cabin', { if: 'trial_never', deny: 'trial_end' });
+    b.ent('sign', 144.4, 66.4, { scene: 'sign_village' }); b.spawn('north', 140, Q.end - 2.4, 0); b.exit(134, Q.end, 14, 1, 'village', 'south', { if: 'met_bioment', deny: 'forest_bioment' });
     // ---- 안내하는 바이오먼트 ----
     if (f.met_bioment && !f.trial_bye) { const at = f.trial_lesson ? Q.guide[1][2] : Q.guide[0][0]; b.ent('npc', ...at, { sprite: 'bioment', name: 'bioment', guide: true, talk: 'trial_guide_talk' }); }
   };
@@ -128,5 +128,5 @@
   X.trial_bye = function* (w) { const p = w.player, b = yield* bring(w, p.x + 44, p.y - 30, [0, -230]); p.dir = 1; yield { say: 'trial_bye' }; b.guide = false; yield* w.walk(b, (Q.south[2][0] + .5) * T, (Q.end + 5) * T, 130, 5); w.remove(b); w.set('trial_bye'); w.toast(RW.Objective(w.G)); w.autosave = true; };
   // 아직 없는 곳으로 데려가거나 예전 숲의 자리를 쓰는 뒷이야기는 시험판에서 말만 남긴다
   X.secon_ride = function* () { yield { say: 'secon_again' }; }; X['fixed:dinosor'] = function* (w) { RW.State.takeItem(w.G, 'tarp'); yield { say: 'dinosor_fixed' }; };
-  Q.goal = f => f.trial_bye ? '남쪽 길을 끝까지 내려간다. 시험판은 마을 앞까지다.' : f.trial_square ? '옛터를 둘러보고, 남쪽 길로 마을에 간다.' : f.trial_lesson ? '바이오먼트를 따라 옛 광장으로 간다.' : '바이오먼트를 따라 동쪽으로 걷는다.';
+  Q.goal = f => f.trial_bye ? '남쪽 길을 따라 메츄라 마을로 간다.' : f.trial_square ? '옛터를 둘러보고, 남쪽 길로 마을에 간다.' : f.trial_lesson ? '바이오먼트를 따라 옛 광장으로 간다.' : '바이오먼트를 따라 동쪽으로 걷는다.';
 })(globalThis);

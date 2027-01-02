@@ -11,6 +11,7 @@
   const MOOD = {
     forest: { sky: ['#6fa3a0', '#dfe6b4'], far: ['#8fb596', '#5f9478', '#35664f'], shape: 'pines', haze: '#b9d2a4', hz: .13, mote: '#f4f6c8', shade: '20,24,46' },
     village: { sky: ['#6db4d8', '#f7e6c0'], far: ['#a9c9b4', '#86b087', '#5b8a5c'], shape: 'hills', haze: '#e8e6c4', hz: .1, mote: '#fff3cf', shade: '30,22,50' },
+    grove: { ground: 'grass', sky: ['#20272f', '#65715e'], far: ['#596066', '#42494d', '#303639'], shape: 'rocks', haze: '#535c50', hz: .17, mote: '#cfdda2', shade: '21,24,28' },
     cave: { sky: ['#07040d', '#1d1428'], far: ['#1c1429', '#150e20', '#0e0917'], shape: 'rocks', haze: '#120b1d', hz: .24, mote: '#c9a27a', shade: '8,4,18' },
     sea: { sky: ['#5aa7d8', '#f5dcc0'], far: ['#6fb7d6', '#4f9cc6', '#d9c493'], shape: 'sea', haze: '#d8e8ea', hz: .1, mote: '#ffffff', shade: '20,24,60' },
     under: { sky: ['#0e3a52', '#3a8f97'], far: ['#2c7683', '#1f5b6b', '#154554'], shape: 'rocks', haze: '#2f7f88', hz: .16, mote: '#d8fbff', shade: '6,24,44' },
@@ -91,9 +92,13 @@
   const discs = new Map(), disc = (b, rgb, x, y, rx, ry, a) => { let N = 96; while (N < rx * 2 || N < ry * 2) N *= 2; const id = rgb + N; let c = discs.get(id); if (!c) { const q = mk(N, N); q.fillStyle = `rgb(${rgb})`; q.beginPath(); q.arc(N / 2, N / 2, N / 2 - 1, 0, 2 * PI); q.fill(); c = q.canvas; discs.set(id, c); } const o = b.globalAlpha; b.globalAlpha = a; b.drawImage(c, x - rx, y - ry, rx * 2, ry * 2); b.globalAlpha = o; };
   class Scene {
     // A: 로봇이 서 있는 땅과 싸움터(BVMath.field), foe: 배경에서 뺄 물건
-    constructor(w, A, foe) {
-      this.w = w; this.m = w.map; this.A = A; this.mood = moodOf(w.map, A); this.q = MOOD[this.mood]; this.x0 = Math.floor(A.x / T) - (COLS >> 1); this.y0 = Math.floor(A.y / T) - NORTH; this.shots = new Map(); this.retry = 0; this.foe = foe;
-      const d = RW.BACKDROPS || {}; this.art = d[w.map.id] || d[this.mood] || null; this.far = this.art ? [] : this.q.far.map((c, k) => silhouette(this.q.shape, c, k, 11 + k * 7)); this.tex = new Map(); this.job = this.work();
+    constructor(w, A, foe, mood) {
+      this.w = w; this.m = w.map; this.A = A; this.mood = mood || moodOf(w.map, A); this.q = MOOD[this.mood]; this.x0 = Math.floor(A.x / T) - (COLS >> 1); this.y0 = Math.floor(A.y / T) - NORTH; this.shots = new Map(); this.retry = 0; this.foe = foe;
+      const replacement = this.q.ground;
+      this.ground = replacement ? this.m.ground.map((tile, i) =>
+        RW.TileKinds[tile] === 0 && this.m.solid[i] === 0 && !/^(bridge|deck|canal|grass|flowers|tallgrass)/.test(tile) ? replacement : tile
+      ) : this.m.ground;
+      const d = RW.BACKDROPS || {}; this.art = (mood ? d[mood] : d[w.map.id] || d[this.mood]) || null; this.far = this.art ? [] : this.q.far.map((c, k) => silhouette(this.q.shape, c, k, 11 + k * 7)); this.tex = new Map(); this.job = this.work();
     }
     // 준비 일감. next() 한 번이 작은 한 조각이다: 바닥 타일 → 세울 것 모으기 → 장면별 그림 한 장씩
     *work() { yield* this.floor(); this.now = null; this.stand(this.foe); yield; for (const n of [0, 3, 1, 2]) yield* this.shoot(n); this.done = true; }
@@ -105,7 +110,7 @@
     *floor() {
       const m = this.m, TL = RW.TILES, W = COLS * T, H = (NORTH + SOUTH) * T; this.f = this.f || mk(W, H); const x = this.f; x.fillStyle = '#0d0813'; x.fillRect(0, 0, W, H); this.late = false; this.wait = 0; this.now = x.canvas;
       if (m.bg) { const i = RW.Img.get(m.bg); if (i) x.drawImage(i, -this.x0 * T, -this.y0 * T); else this.late = true; return; }
-      const at = (i, j) => m.ground[U.clamp(j, 0, m.h - 1) * m.w + U.clamp(i, 0, m.w - 1)], get = (i, j) => { const q = at(i, j); return q === 'thicket' ? 'forest' : q; };
+      const at = (i, j) => this.ground[U.clamp(j, 0, m.h - 1) * m.w + U.clamp(i, 0, m.w - 1)], get = (i, j) => { const q = at(i, j); return q === 'thicket' ? 'forest' : q; };
       const put = (nm, i, j) => { const a = TL.anim[nm] || (TL.edged[nm] === 'water' ? TL.anim.water : null); if (a) nm = a[0]; const q = RW.tileCell(nm, i, j), s = q && RW.Img.get((TL.sheetOf && TL.sheetOf[nm]) || TL.src); if (q && !s) this.late = true; if (s) x.drawImage(s, q[0] * T, q[1] * T, T, T, (i - this.x0) * T, (j - this.y0) * T, T, T); };
       for (let j = this.y0; j < this.y0 + NORTH + SOUTH; j++) { yield; for (let i = this.x0; i < this.x0 + COLS; i++) {
         const nm = get(i, j); if (!nm) continue;

@@ -111,13 +111,31 @@
         if (!a.live) this.cue(b, V, a, '151,224,111');
       });
     },
+    domainStone(b, V, stone) {
+      const progress = (V.domainProgress - .37 - stone.delay) / .31;
+      if (progress < 0) return;
+      const atlas = RW.BATTLE_SPRITES.bioment.domain, img = RW.Img.get(atlas.src);
+      const q = M.project(V.cam, V.at2(stone.x, stone.d));
+      if (!img || !q) return;
+      const [w, h] = atlas.cell, col = Math.min(stone.height, Math.floor(progress * 3));
+      const scale = Math.min(1, stone.r * q.s / 52);
+      const dw = Math.max(1, Math.round(w * scale)), dh = Math.max(1, Math.round(h * scale));
+      b.save();
+      const radius = dw * (.21 + .065 * col);
+      RW.BVScene.disc(b, V.scene.q.shade, q.x + (stone.x > 0 ? 3 : -3), q.y - 1, radius, radius * .32, .35);
+      b.translate(Math.round(q.x), Math.round(q.y - atlas.anchorY * scale));
+      if (stone.x > 0) b.scale(-1, 1);
+      b.drawImage(img, col * w, h, w, h, -Math.round(dw / 2), 0, dw, dh);
+      b.restore();
+    },
     growth(b, V, a) {
-      const atlas = RW.BATTLE_SPRITES.bioment.growth, img = RW.Img.get(atlas.src);
+      const tree = a.growth === 'tree', sprite = RW.BATTLE_SPRITES.bioment;
+      const atlas = tree ? sprite.domain : sprite.growth, img = RW.Img.get(atlas.src);
       const q = M.project(V.cam, V.at2(a.x, a.d));
       if (!img || !q) return;
       const [w, h] = atlas.cell;
       const col = a.live ? 2 : Number(a.warn >= .5), row = Number(a.growth === 'fern');
-      const index = row * atlas.columns + col;
+      const index = (tree ? sprite.growth.rows : row) * atlas.columns + col;
       let edge = growthMasks[index];
       if (!edge) {
         const mask = RW.BVScene.mk(w, h);
@@ -129,7 +147,7 @@
         mask.fillRect(0, 0, w, h);
         edge = growthMasks[index] = mask.canvas;
       }
-      const scale = Math.min(1, a.r * V.shot.half * q.s / (105 * 96));
+      const scale = Math.min(1, a.r * V.shot.half * q.s / (105 * (tree ? 122 : 96)));
       const dw = Math.max(1, Math.round(w * scale)), dh = Math.max(1, Math.round(h * scale));
       const x = Math.round(q.x - dw / 2), y = Math.round(q.y - atlas.anchorY * scale);
       b.save();

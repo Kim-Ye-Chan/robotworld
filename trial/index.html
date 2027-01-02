@@ -8,192 +8,192 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1d1020">
 <title>[시험판] 로봇월드 · 아론과 금속 심장</title>
-<link rel="stylesheet" href="src/style.css?v=myeb34pk">
+<link rel="stylesheet" href="src/style.css?v=myec7o3k">
 </head>
 <body>
 <main id="stage" aria-label="로봇월드">
   <canvas id="view" width="640" height="360" aria-label="게임 화면"></canvas>
   <div id="ui"></div>
 </main>
-<script src="trial/boot.js?v=myeb34pk"></script>
+<script src="trial/boot.js?v=myec7o3k"></script>
 <!-- scripts:begin -->
-<script src="data/items.js?v=myeb34pk"></script>
-<script src="data/robots.js?v=myeb34pk"></script>
-<script src="data/dialogue.js?v=myeb34pk"></script>
-<script src="data/interludes.js?v=myeb34pk"></script>
-<script src="data/hints.js?v=myeb34pk"></script>
-<script src="data/dialogue_s1b.js?v=myeb34pk"></script>
-<script src="data/dialogue_s1c.js?v=myeb34pk"></script>
-<script src="data/dialogue_s2.js?v=myeb34pk"></script>
-<script src="data/dialogue_s2b.js?v=myeb34pk"></script>
-<script src="data/dialogue_s3.js?v=myeb34pk"></script>
-<script src="data/dialogue_s4.js?v=myeb34pk"></script>
-<script src="data/dialogue_s4b.js?v=myeb34pk"></script>
-<script src="data/dialogue_s4c.js?v=myeb34pk"></script>
-<script src="data/dialogue_s4d.js?v=myeb34pk"></script>
-<script src="data/dialogue_s5.js?v=myeb34pk"></script>
-<script src="data/dialogue_s6.js?v=myeb34pk"></script>
-<script src="data/dialogue_s6b.js?v=myeb34pk"></script>
-<script src="data/dialogue_s7.js?v=myeb34pk"></script>
-<script src="data/dialogue_s7b.js?v=myeb34pk"></script>
-<script src="data/sprites.js?v=myeb34pk"></script>
-<script src="data/sprites_battle.js?v=myeb34pk"></script>
-<script src="data/sprites_s2.js?v=myeb34pk"></script>
-<script src="data/sprites_s2plus.js?v=myeb34pk"></script>
-<script src="data/sprites_s3.js?v=myeb34pk"></script>
-<script src="data/sprites_s4.js?v=myeb34pk"></script>
-<script src="data/sprites_s5.js?v=myeb34pk"></script>
-<script src="data/sprites_s6.js?v=myeb34pk"></script>
-<script src="data/sprites_s7.js?v=myeb34pk"></script>
-<script src="data/sprites_ui_face.js?v=myeb34pk"></script>
-<script src="src/core.js?v=myeb34pk"></script>
-<script src="src/sprite2d.js?v=myeb34pk"></script>
-<script src="src/state.js?v=myeb34pk"></script>
-<script src="src/mapbuilder.js?v=myeb34pk"></script>
-<script src="src/world.js?v=myeb34pk"></script>
-<script src="src/player.js?v=myeb34pk"></script>
-<script src="src/robots.js?v=myeb34pk"></script>
-<script src="src/things.js?v=myeb34pk"></script>
-<script src="data/maps_s1.js?v=myeb34pk"></script>
-<script src="data/maps_s1a.js?v=myeb34pk"></script>
-<script src="data/maps_s1b.js?v=myeb34pk"></script>
-<script src="data/maps_s1c.js?v=myeb34pk"></script>
-<script src="data/maps_s1d.js?v=myeb34pk"></script>
-<script src="data/maps_s1e.js?v=myeb34pk"></script>
-<script src="data/maps_s1f.js?v=myeb34pk"></script>
-<script src="data/maps_s2.js?v=myeb34pk"></script>
-<script src="data/maps_s2b.js?v=myeb34pk"></script>
-<script src="data/maps_s2c.js?v=myeb34pk"></script>
-<script src="data/maps_s2d.js?v=myeb34pk"></script>
-<script src="data/maps_s2e.js?v=myeb34pk"></script>
-<script src="data/maps_s2f.js?v=myeb34pk"></script>
-<script src="data/maps_s3.js?v=myeb34pk"></script>
-<script src="data/maps_s3b.js?v=myeb34pk"></script>
-<script src="data/maps_s3c.js?v=myeb34pk"></script>
-<script src="data/maps_s3d.js?v=myeb34pk"></script>
-<script src="data/maps_s4a.js?v=myeb34pk"></script>
-<script src="data/maps_s4a_sky.js?v=myeb34pk"></script>
-<script src="data/maps_s4a_sky2.js?v=myeb34pk"></script>
-<script src="data/maps_s4b.js?v=myeb34pk"></script>
-<script src="data/maps_s4b2.js?v=myeb34pk"></script>
-<script src="data/maps_s4b3.js?v=myeb34pk"></script>
-<script src="data/maps_s5.js?v=myeb34pk"></script>
-<script src="data/maps_s5b.js?v=myeb34pk"></script>
-<script src="data/maps_s5c.js?v=myeb34pk"></script>
-<script src="data/maps_s6.js?v=myeb34pk"></script>
-<script src="data/maps_s6b.js?v=myeb34pk"></script>
-<script src="data/maps_s6c.js?v=myeb34pk"></script>
-<script src="data/maps_s7.js?v=myeb34pk"></script>
-<script src="data/maps_s7b.js?v=myeb34pk"></script>
-<script src="src/battle.js?v=myeb34pk"></script>
-<script src="src/battle_foe.js?v=myeb34pk"></script>
-<script src="src/battle_ground.js?v=myeb34pk"></script>
-<script src="src/battle_kit.js?v=myeb34pk"></script>
-<script src="src/battle_repair.js?v=myeb34pk"></script>
-<script src="src/sections/s1_antbee.js?v=myeb34pk"></script>
-<script src="src/sections/s1_battlers.js?v=myeb34pk"></script>
-<script src="src/sections/s1_battlers_b.js?v=myeb34pk"></script>
-<script src="src/sections/s1_battlers_c.js?v=myeb34pk"></script>
-<script src="src/sections/s1_events.js?v=myeb34pk"></script>
-<script src="src/sections/s1_greedy.js?v=myeb34pk"></script>
-<script src="src/sections/s1_robots.js?v=myeb34pk"></script>
-<script src="src/sections/s1_side.js?v=myeb34pk"></script>
-<script src="src/sections/s1_things.js?v=myeb34pk"></script>
-<script src="src/sections/s1_world.js?v=myeb34pk"></script>
-<script src="src/sections/s1_z_bioment.js?v=myeb34pk"></script>
-<script src="src/sections/s2_core.js?v=myeb34pk"></script>
-<script src="src/sections/s2_events.js?v=myeb34pk"></script>
-<script src="src/sections/s2_events_b.js?v=myeb34pk"></script>
-<script src="src/sections/s2_events_c.js?v=myeb34pk"></script>
-<script src="src/sections/s2_greedy.js?v=myeb34pk"></script>
-<script src="src/sections/s2_log.js?v=myeb34pk"></script>
-<script src="src/sections/s2_robots.js?v=myeb34pk"></script>
-<script src="src/sections/s2_things.js?v=myeb34pk"></script>
-<script src="src/sections/s2_y_calls.js?v=myeb34pk"></script>
-<script src="src/sections/s2_y_log.js?v=myeb34pk"></script>
-<script src="src/sections/s2_z_battlers.js?v=myeb34pk"></script>
-<script src="src/sections/s3_core.js?v=myeb34pk"></script>
-<script src="src/sections/s3_events.js?v=myeb34pk"></script>
-<script src="src/sections/s3_fire.js?v=myeb34pk"></script>
-<script src="src/sections/s3_jener.js?v=myeb34pk"></script>
-<script src="src/sections/s3_robots.js?v=myeb34pk"></script>
-<script src="src/sections/s3_shore.js?v=myeb34pk"></script>
-<script src="src/sections/s3_z_battlers.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_events.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_flyin.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_greedy.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_road.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_robots.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_things.js?v=myeb34pk"></script>
-<script src="src/sections/s4a_z_battlers.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_blackout.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_city.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_factory.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_mischet.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_office.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_ride.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_robots.js?v=myeb34pk"></script>
-<script src="src/sections/s4b_z_battlers.js?v=myeb34pk"></script>
-<script src="src/sections/s5_core.js?v=myeb34pk"></script>
-<script src="src/sections/s5_events.js?v=myeb34pk"></script>
-<script src="src/sections/s5_gravity.js?v=myeb34pk"></script>
-<script src="src/sections/s5_lab.js?v=myeb34pk"></script>
-<script src="src/sections/s5_robots.js?v=myeb34pk"></script>
-<script src="src/sections/s5_y_cast.js?v=myeb34pk"></script>
-<script src="src/sections/s5_y_cast2.js?v=myeb34pk"></script>
-<script src="src/sections/s5_z_battlers.js?v=myeb34pk"></script>
-<script src="src/sections/s5_z_end.js?v=myeb34pk"></script>
-<script src="src/sections/s5_z_talks.js?v=myeb34pk"></script>
-<script src="src/sections/s6_draw.js?v=myeb34pk"></script>
-<script src="src/sections/s6_draw2.js?v=myeb34pk"></script>
-<script src="src/sections/s6_events.js?v=myeb34pk"></script>
-<script src="src/sections/s6_mars.js?v=myeb34pk"></script>
-<script src="src/sections/s6_move.js?v=myeb34pk"></script>
-<script src="src/sections/s6_rovers.js?v=myeb34pk"></script>
-<script src="src/sections/s6_z_end.js?v=myeb34pk"></script>
-<script src="src/sections/s6_z_goals.js?v=myeb34pk"></script>
-<script src="src/sections/s6_z_last.js?v=myeb34pk"></script>
-<script src="src/sections/s7_a1_meta.js?v=myeb34pk"></script>
-<script src="src/sections/s7_a2_hooks.js?v=myeb34pk"></script>
-<script src="src/sections/s7_events.js?v=myeb34pk"></script>
-<script src="src/sections/s7_max.js?v=myeb34pk"></script>
-<script src="src/sections/s7_scrap.js?v=myeb34pk"></script>
-<script src="src/sections/s7_skilder.js?v=myeb34pk"></script>
-<script src="src/sections/s7_track.js?v=myeb34pk"></script>
-<script src="src/sections/s7_z_battlers.js?v=myeb34pk"></script>
-<script src="src/battle_view_math.js?v=myeb34pk"></script>
-<script src="src/debug.js?v=myeb34pk"></script>
-<script src="src/pixel_contract.js?v=myeb34pk" data-dom></script>
-<script src="src/pixel_text.js?v=myeb34pk" data-dom></script>
-<script src="src/pixel_canvas.js?v=myeb34pk" data-dom></script>
-<script src="src/release.js?v=myeb34pk" data-dom></script>
-<script src="src/audio_bank.js?v=myeb34pk" data-dom></script>
-<script src="src/audio_songs.js?v=myeb34pk" data-dom></script>
-<script src="src/audio_songs2.js?v=myeb34pk" data-dom></script>
-<script src="src/audio_fx.js?v=myeb34pk" data-dom></script>
-<script src="src/audio_score.js?v=myeb34pk" data-dom></script>
-<script src="src/audio_sampler.js?v=myeb34pk" data-dom></script>
-<script src="src/audio.js?v=myeb34pk" data-dom></script>
-<script src="src/input.js?v=myeb34pk" data-dom></script>
-<script src="src/render.js?v=myeb34pk" data-dom></script>
-<script src="src/render_fx.js?v=myeb34pk" data-dom></script>
-<script src="src/pixel_dom.js?v=myeb34pk" data-dom></script>
-<script src="src/ui.js?v=myeb34pk" data-dom></script>
-<script src="src/ui_bag.js?v=myeb34pk" data-dom></script>
-<script src="src/ui_bag2.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_view_kit.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_view_scene.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_view_actor.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_view_hands.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_view_zone.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_view.js?v=myeb34pk" data-dom></script>
-<script src="src/battle_ui.js?v=myeb34pk" data-dom></script>
-<script src="src/feedback_to.js?v=myeb34pk" data-dom></script>
-<script src="src/feedback.js?v=myeb34pk" data-dom></script>
-<script src="src/touch.js?v=myeb34pk" data-dom></script>
-<script src="trial/zone1_2.js?v=myeb34pk" data-dom></script>
-<script src="trial/zone3.js?v=myeb34pk" data-dom></script>
-<script src="src/main.js?v=myeb34pk" data-dom></script>
+<script src="data/items.js?v=myec7o3k"></script>
+<script src="data/robots.js?v=myec7o3k"></script>
+<script src="data/dialogue.js?v=myec7o3k"></script>
+<script src="data/interludes.js?v=myec7o3k"></script>
+<script src="data/hints.js?v=myec7o3k"></script>
+<script src="data/dialogue_s1b.js?v=myec7o3k"></script>
+<script src="data/dialogue_s1c.js?v=myec7o3k"></script>
+<script src="data/dialogue_s2.js?v=myec7o3k"></script>
+<script src="data/dialogue_s2b.js?v=myec7o3k"></script>
+<script src="data/dialogue_s3.js?v=myec7o3k"></script>
+<script src="data/dialogue_s4.js?v=myec7o3k"></script>
+<script src="data/dialogue_s4b.js?v=myec7o3k"></script>
+<script src="data/dialogue_s4c.js?v=myec7o3k"></script>
+<script src="data/dialogue_s4d.js?v=myec7o3k"></script>
+<script src="data/dialogue_s5.js?v=myec7o3k"></script>
+<script src="data/dialogue_s6.js?v=myec7o3k"></script>
+<script src="data/dialogue_s6b.js?v=myec7o3k"></script>
+<script src="data/dialogue_s7.js?v=myec7o3k"></script>
+<script src="data/dialogue_s7b.js?v=myec7o3k"></script>
+<script src="data/sprites.js?v=myec7o3k"></script>
+<script src="data/sprites_battle.js?v=myec7o3k"></script>
+<script src="data/sprites_s2.js?v=myec7o3k"></script>
+<script src="data/sprites_s2plus.js?v=myec7o3k"></script>
+<script src="data/sprites_s3.js?v=myec7o3k"></script>
+<script src="data/sprites_s4.js?v=myec7o3k"></script>
+<script src="data/sprites_s5.js?v=myec7o3k"></script>
+<script src="data/sprites_s6.js?v=myec7o3k"></script>
+<script src="data/sprites_s7.js?v=myec7o3k"></script>
+<script src="data/sprites_ui_face.js?v=myec7o3k"></script>
+<script src="src/core.js?v=myec7o3k"></script>
+<script src="src/sprite2d.js?v=myec7o3k"></script>
+<script src="src/state.js?v=myec7o3k"></script>
+<script src="src/mapbuilder.js?v=myec7o3k"></script>
+<script src="src/world.js?v=myec7o3k"></script>
+<script src="src/player.js?v=myec7o3k"></script>
+<script src="src/robots.js?v=myec7o3k"></script>
+<script src="src/things.js?v=myec7o3k"></script>
+<script src="data/maps_s1.js?v=myec7o3k"></script>
+<script src="data/maps_s1a.js?v=myec7o3k"></script>
+<script src="data/maps_s1b.js?v=myec7o3k"></script>
+<script src="data/maps_s1c.js?v=myec7o3k"></script>
+<script src="data/maps_s1d.js?v=myec7o3k"></script>
+<script src="data/maps_s1e.js?v=myec7o3k"></script>
+<script src="data/maps_s1f.js?v=myec7o3k"></script>
+<script src="data/maps_s2.js?v=myec7o3k"></script>
+<script src="data/maps_s2b.js?v=myec7o3k"></script>
+<script src="data/maps_s2c.js?v=myec7o3k"></script>
+<script src="data/maps_s2d.js?v=myec7o3k"></script>
+<script src="data/maps_s2e.js?v=myec7o3k"></script>
+<script src="data/maps_s2f.js?v=myec7o3k"></script>
+<script src="data/maps_s3.js?v=myec7o3k"></script>
+<script src="data/maps_s3b.js?v=myec7o3k"></script>
+<script src="data/maps_s3c.js?v=myec7o3k"></script>
+<script src="data/maps_s3d.js?v=myec7o3k"></script>
+<script src="data/maps_s4a.js?v=myec7o3k"></script>
+<script src="data/maps_s4a_sky.js?v=myec7o3k"></script>
+<script src="data/maps_s4a_sky2.js?v=myec7o3k"></script>
+<script src="data/maps_s4b.js?v=myec7o3k"></script>
+<script src="data/maps_s4b2.js?v=myec7o3k"></script>
+<script src="data/maps_s4b3.js?v=myec7o3k"></script>
+<script src="data/maps_s5.js?v=myec7o3k"></script>
+<script src="data/maps_s5b.js?v=myec7o3k"></script>
+<script src="data/maps_s5c.js?v=myec7o3k"></script>
+<script src="data/maps_s6.js?v=myec7o3k"></script>
+<script src="data/maps_s6b.js?v=myec7o3k"></script>
+<script src="data/maps_s6c.js?v=myec7o3k"></script>
+<script src="data/maps_s7.js?v=myec7o3k"></script>
+<script src="data/maps_s7b.js?v=myec7o3k"></script>
+<script src="src/battle.js?v=myec7o3k"></script>
+<script src="src/battle_foe.js?v=myec7o3k"></script>
+<script src="src/battle_ground.js?v=myec7o3k"></script>
+<script src="src/battle_kit.js?v=myec7o3k"></script>
+<script src="src/battle_repair.js?v=myec7o3k"></script>
+<script src="src/sections/s1_antbee.js?v=myec7o3k"></script>
+<script src="src/sections/s1_battlers.js?v=myec7o3k"></script>
+<script src="src/sections/s1_battlers_b.js?v=myec7o3k"></script>
+<script src="src/sections/s1_battlers_c.js?v=myec7o3k"></script>
+<script src="src/sections/s1_events.js?v=myec7o3k"></script>
+<script src="src/sections/s1_greedy.js?v=myec7o3k"></script>
+<script src="src/sections/s1_robots.js?v=myec7o3k"></script>
+<script src="src/sections/s1_side.js?v=myec7o3k"></script>
+<script src="src/sections/s1_things.js?v=myec7o3k"></script>
+<script src="src/sections/s1_world.js?v=myec7o3k"></script>
+<script src="src/sections/s1_z_bioment.js?v=myec7o3k"></script>
+<script src="src/sections/s2_core.js?v=myec7o3k"></script>
+<script src="src/sections/s2_events.js?v=myec7o3k"></script>
+<script src="src/sections/s2_events_b.js?v=myec7o3k"></script>
+<script src="src/sections/s2_events_c.js?v=myec7o3k"></script>
+<script src="src/sections/s2_greedy.js?v=myec7o3k"></script>
+<script src="src/sections/s2_log.js?v=myec7o3k"></script>
+<script src="src/sections/s2_robots.js?v=myec7o3k"></script>
+<script src="src/sections/s2_things.js?v=myec7o3k"></script>
+<script src="src/sections/s2_y_calls.js?v=myec7o3k"></script>
+<script src="src/sections/s2_y_log.js?v=myec7o3k"></script>
+<script src="src/sections/s2_z_battlers.js?v=myec7o3k"></script>
+<script src="src/sections/s3_core.js?v=myec7o3k"></script>
+<script src="src/sections/s3_events.js?v=myec7o3k"></script>
+<script src="src/sections/s3_fire.js?v=myec7o3k"></script>
+<script src="src/sections/s3_jener.js?v=myec7o3k"></script>
+<script src="src/sections/s3_robots.js?v=myec7o3k"></script>
+<script src="src/sections/s3_shore.js?v=myec7o3k"></script>
+<script src="src/sections/s3_z_battlers.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_events.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_flyin.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_greedy.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_road.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_robots.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_things.js?v=myec7o3k"></script>
+<script src="src/sections/s4a_z_battlers.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_blackout.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_city.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_factory.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_mischet.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_office.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_ride.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_robots.js?v=myec7o3k"></script>
+<script src="src/sections/s4b_z_battlers.js?v=myec7o3k"></script>
+<script src="src/sections/s5_core.js?v=myec7o3k"></script>
+<script src="src/sections/s5_events.js?v=myec7o3k"></script>
+<script src="src/sections/s5_gravity.js?v=myec7o3k"></script>
+<script src="src/sections/s5_lab.js?v=myec7o3k"></script>
+<script src="src/sections/s5_robots.js?v=myec7o3k"></script>
+<script src="src/sections/s5_y_cast.js?v=myec7o3k"></script>
+<script src="src/sections/s5_y_cast2.js?v=myec7o3k"></script>
+<script src="src/sections/s5_z_battlers.js?v=myec7o3k"></script>
+<script src="src/sections/s5_z_end.js?v=myec7o3k"></script>
+<script src="src/sections/s5_z_talks.js?v=myec7o3k"></script>
+<script src="src/sections/s6_draw.js?v=myec7o3k"></script>
+<script src="src/sections/s6_draw2.js?v=myec7o3k"></script>
+<script src="src/sections/s6_events.js?v=myec7o3k"></script>
+<script src="src/sections/s6_mars.js?v=myec7o3k"></script>
+<script src="src/sections/s6_move.js?v=myec7o3k"></script>
+<script src="src/sections/s6_rovers.js?v=myec7o3k"></script>
+<script src="src/sections/s6_z_end.js?v=myec7o3k"></script>
+<script src="src/sections/s6_z_goals.js?v=myec7o3k"></script>
+<script src="src/sections/s6_z_last.js?v=myec7o3k"></script>
+<script src="src/sections/s7_a1_meta.js?v=myec7o3k"></script>
+<script src="src/sections/s7_a2_hooks.js?v=myec7o3k"></script>
+<script src="src/sections/s7_events.js?v=myec7o3k"></script>
+<script src="src/sections/s7_max.js?v=myec7o3k"></script>
+<script src="src/sections/s7_scrap.js?v=myec7o3k"></script>
+<script src="src/sections/s7_skilder.js?v=myec7o3k"></script>
+<script src="src/sections/s7_track.js?v=myec7o3k"></script>
+<script src="src/sections/s7_z_battlers.js?v=myec7o3k"></script>
+<script src="src/battle_view_math.js?v=myec7o3k"></script>
+<script src="src/debug.js?v=myec7o3k"></script>
+<script src="src/pixel_contract.js?v=myec7o3k" data-dom></script>
+<script src="src/pixel_text.js?v=myec7o3k" data-dom></script>
+<script src="src/pixel_canvas.js?v=myec7o3k" data-dom></script>
+<script src="src/release.js?v=myec7o3k" data-dom></script>
+<script src="src/audio_bank.js?v=myec7o3k" data-dom></script>
+<script src="src/audio_songs.js?v=myec7o3k" data-dom></script>
+<script src="src/audio_songs2.js?v=myec7o3k" data-dom></script>
+<script src="src/audio_fx.js?v=myec7o3k" data-dom></script>
+<script src="src/audio_score.js?v=myec7o3k" data-dom></script>
+<script src="src/audio_sampler.js?v=myec7o3k" data-dom></script>
+<script src="src/audio.js?v=myec7o3k" data-dom></script>
+<script src="src/input.js?v=myec7o3k" data-dom></script>
+<script src="src/render.js?v=myec7o3k" data-dom></script>
+<script src="src/render_fx.js?v=myec7o3k" data-dom></script>
+<script src="src/pixel_dom.js?v=myec7o3k" data-dom></script>
+<script src="src/ui.js?v=myec7o3k" data-dom></script>
+<script src="src/ui_bag.js?v=myec7o3k" data-dom></script>
+<script src="src/ui_bag2.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_view_kit.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_view_scene.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_view_actor.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_view_hands.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_view_zone.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_view.js?v=myec7o3k" data-dom></script>
+<script src="src/battle_ui.js?v=myec7o3k" data-dom></script>
+<script src="src/feedback_to.js?v=myec7o3k" data-dom></script>
+<script src="src/feedback.js?v=myec7o3k" data-dom></script>
+<script src="src/touch.js?v=myec7o3k" data-dom></script>
+<script src="trial/zone1_2.js?v=myec7o3k" data-dom></script>
+<script src="trial/zone3.js?v=myec7o3k" data-dom></script>
+<script src="src/main.js?v=myec7o3k" data-dom></script>
 <!-- scripts:end -->
 </body>
 </html>
