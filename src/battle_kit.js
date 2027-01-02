@@ -98,10 +98,10 @@
   K.skillTurn = function* (b, w) {
     const sk = b.skill, hurt0 = b.stat.hits; if (!sk.releaseEnergyOnCast) b.energy = 0;
     b.casting = 1; b.castMove = 0; B.say(b, sk.warning || `《${sk.name}》`, b.foe.name, 1.5);
-    B.pose(b, 'warn'); w.sfx('charge');
+    B.pose(b, sk.chargePose || 'warn'); w.sfx('charge');
     if (sk.releaseEnergyOnCast) yield .95;
     else { w.kick(5); for (let i = 0; i < 3; i++) { b.foe.shake = 1; b.foe.flash = .1; yield .3; } }
-    b.energy = 0; B.pose(b, 'attack'); yield* sk.run(b, w);
+    b.energy = 0; B.pose(b, sk.castPose || 'attack'); yield* sk.run(b, w);
     b.casting = 0; B.pose(b, sk.recoveryPose || 'hurt'); b.mem.push = 0;
     const p = b.parts.find(q => q.fault && !q.gone); B.say(b, sk.recoveryText || (hurt0 === b.stat.hits ? '하나도 맞지 않고 넘겼다. 힘이 다 빠져 비틀거린다!' : '큰 힘을 쓰고 난 뒤라 숨을 고른다.'), '', 1.6); w.sfx('power_down'); yield .7; const well = !b.def.noSkillOpen && (b.story || b.stat.hits - hurt0 <= 1 && b.castMove > .4); if (!well) { yield .3; return; } if (p && b.def.id !== 'dinosor') B.expose(b, w, p.id); else if (!p) { b.mem.bare = 2; b.opening = true; B.pose(b, 'exposed', 1); } yield .3;
   };

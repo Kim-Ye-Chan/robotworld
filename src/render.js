@@ -291,11 +291,11 @@
       const i = Img.get(d.src); if (!i) return; if (a < 1) b.globalAlpha = a; b.drawImage(i, d.rect[0], d.rect[1], d.rect[2], d.rect[3], x - d.anchor[0], y - d.anchor[1], d.rect[2], d.rect[3]); this.buildingDoor(b, d, i, x, y); if ([RW.PROPS.drill_hole, RW.PROPS.minecart, RW.PROPS.chest_open].includes(d)) this.containerShade(b, d, x, y); if (a < 1) b.globalAlpha = 1; }
     // o: {a 투명도, flash 0..1, rot, color}
     sprite(b, id, row, col, x, y, o = {}) {
-      const s = RW.SPRITES[id], i = s && Img.get(s.src); if (!i) return; const [w, h] = s.cell; x = Math.round(x); y = Math.round(y); let im = i, sx = col * w, sy = row * h;
-      if (o.flash > 0) { const t = this.tint; if (t.canvas.width < w || t.canvas.height < h) { t.canvas.width = Math.max(256, w); t.canvas.height = Math.max(256, h); } t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, w, h); t.drawImage(i, sx, sy, w, h, 0, 0, w, h); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = Math.min(1, o.flash); t.fillStyle = o.color || '#fff'; t.fillRect(0, 0, w, h); im = t.canvas; sx = sy = 0; }
-      const a0 = b.globalAlpha; if (o.a !== undefined) b.globalAlpha = o.a;
-      if (o.rot || o.sx) { b.save(); b.translate(x, y - (o.pivot || 0)); if (o.rot) b.rotate(o.rot); if (o.sx) b.scale(o.sx, o.sy || o.sx); b.drawImage(im, sx, sy, w, h, -s.anchor[0], -s.anchor[1] + (o.pivot || 0), w, h); b.restore(); } else if (o.sink) { const c = Math.round(s.anchor[1] * .72), X = x - s.anchor[0], Y = y - s.anchor[1]; b.drawImage(im, sx, sy + c, w, h - c, X, Y + c, w, h - c); b.drawImage(im, sx, sy, w, c, X, Y + o.sink, w, c); } else b.drawImage(im, sx, sy, w, h, x - s.anchor[0], y - s.anchor[1], w, h);
-      b.globalAlpha = a0;
+      const atlas = RW.SPRITES[id];
+      if (!atlas) return;
+      const engine = RW.Sprite2D, frame = engine.cell(atlas, row, col);
+      const rect = engine.place(frame, x, y, { scale: o.sx, scaleY: o.sy, angle: o.rot, pivot: o.pivot });
+      engine.draw(b, frame, rect, { opacity: o.a, flash: o.flash, color: o.color, sink: o.sink });
     }
     shadow(b, x, y, rx, ry, a = .3) { b.globalAlpha = a; b.drawImage(shadowImg(rx, ry), Math.round(x) - rx, Math.round(y) - ry); b.globalAlpha = 1; }
     icon(b, name, x, y, wd, clip) { const r = RW.UI.icons[name], i = Img.get(RW.UI.src); if (!r || !i) return; const w = clip === undefined ? r[2] : Math.round(r[2] * clip); if (w > 0) b.drawImage(i, r[0], r[1], w, r[3], Math.round(x), Math.round(y), w, r[3]); void wd; }
