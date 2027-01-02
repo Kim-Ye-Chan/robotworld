@@ -114,7 +114,7 @@
     }
     spin(b, d, x, y, a) { if (!d) return; const i = RW.Img.get(d.src); if (!i) return; b.save(); b.translate(Math.round(x), Math.round(y)); b.rotate(Math.round(a / .5236) * .5236); b.drawImage(i, ...d.rect, -d.rect[2] >> 1, -d.rect[3] >> 1, d.rect[2], d.rect[3]); b.restore(); }
     special(b, name, e) { if (name === 'arrow') { const c = Math.cos(e.ang), s = Math.sin(e.ang), y = e.y - 20; b.lineWidth = 3; b.strokeStyle = '#1d1020'; b.beginPath(); b.moveTo(e.x - c * 11, y - s * 11); b.lineTo(e.x + c * 7, y + s * 7); b.stroke(); b.lineWidth = 1.5; b.strokeStyle = '#d8c090'; b.stroke(); b.fillStyle = '#e8eef6'; b.fillRect(Math.round(e.x + c * 7) - 1, Math.round(y + s * 7) - 1, 3, 3); } }
-    glint(b, x, y, k) { const i = glow('#ffd98a', 84), s = 34 * k + 8; b.globalCompositeOperation = 'lighter'; b.globalAlpha = .28 + .1 * Math.sin(this.r.now * 5); b.drawImage(i, x - s, y - s, s * 2, s * 2); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; }
+    glint(b, x, y, k) { const s = 34 * k + 8, i = glow('#ffd98a', s * 2); b.globalCompositeOperation = 'lighter'; b.globalAlpha = .28 + .1 * Math.sin(this.r.now * 5); b.drawImage(i, x - s, y - s, s * 2, s * 2); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; }
     stars(b, x, y) { for (let i = 0; i < 3; i++) { const a = this.r.now * 5 + i * 2.09, X = Math.round(x + Math.cos(a) * 13), Y = Math.round(y + Math.sin(a) * 4); b.fillStyle = '#ffe27a'; b.fillRect(X - 1, Y, 3, 1); b.fillRect(X, Y - 1, 1, 3); } }
     // 어두운 곳: 아론 둘레와 등불만 밝다
     light(b, w) {
