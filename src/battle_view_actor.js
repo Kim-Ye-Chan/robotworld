@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   const RW = g.RW, U = RW.U, M = RW.BVMath, PI = Math.PI, R = Math.random, sin = Math.sin;
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; };
+  const mk = (w, h) => RW.Pixel.canvas(w, h);
   const FIELD = { idle: ['down', 0], warn: ['act', 0], attack: ['act', 1], hurt: ['act', 2], exposed: ['act', 2], broken: ['act', 3], joy: ['down', 1] };
   const BOSS = { idle: 'idle', warn: 'raise', attack: 'slam', hurt: 'idle', exposed: 'open', broken: 'fall', joy: 'idle' };
   const AARON = { idle: ['aaron', 'up', 1], step: ['aaron', 'up', -1], jump: ['act', 'jump', 1], guard: ['act', 'guard', 1], hit: ['act', 'hit', 1], swing: ['act', 'atk_up', -2], throw: ['act', 'aim', 1] };
@@ -56,13 +56,15 @@
       }
     },
     tint: null,
-    // 그림자가 될 검은 그림은 칸마다 한 번만, 반 크기로 만든다
-    shades: new Map(), shade(c, i) { const k = c.src + c.sx + ',' + c.sy; let q = this.shades.get(k); if (!q) { if (this.shades.size > 60) this.shades.clear(); const x = mk(c.w >> 1, c.h >> 1); x.drawImage(i, c.sx, c.sy, c.w, c.h, 0, 0, c.w >> 1, c.h >> 1); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#150a26'; x.fillRect(0, 0, c.w, c.h); q = x.canvas; this.shades.set(k, q); } return q; },
+    // 그림자가 될 검은 그림은 칸마다 한 번만 만든다
+    shades: new Map(), shade(c, i) { const k = c.src + c.sx + ',' + c.sy; let q = this.shades.get(k); if (!q) { if (this.shades.size > 60) this.shades.clear(); const x = mk(c.w, c.h); x.drawImage(i, c.sx, c.sy, c.w, c.h, 0, 0, c.w, c.h); x.globalCompositeOperation = 'source-atop'; x.fillStyle = '#150a26'; x.fillRect(0, 0, c.w, c.h); q = x.canvas; this.shades.set(k, q); } return q; },
+    // 화면 칸에 맞게 줄인 그림 위에 번쩍임을 얹는다
+    lit(c, i, W, H, o) { const q = this.glare && this.glare.canvas.width === W && this.glare.canvas.height === H ? this.glare : this.glare = mk(W, H); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, W, H); q.drawImage(RW.Pixel.fit(i, c.sx, c.sy, c.w, c.h, W, H, c.src), 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = Math.min(1, o.flash); q.fillStyle = o.color || '#fff'; q.fillRect(0, 0, W, H); return q.canvas; },
     // 발밑을 축으로 그린다. o: {flash, color, shadow, a}
     blit(b, c, x, y, k, m, o = {}) {
       const i = RW.BVPic(c.src); if (!i) return; const { w, h } = c; let im = i, sx = c.sx, sy = c.sy; if (o.shadow) { im = this.shade(c, i); sx = sy = 0; }
       else if (o.flash > 0) { const t = this.tint = this.tint && this.tint.canvas.width >= w && this.tint.canvas.height >= h ? this.tint : mk(Math.max(320, w), Math.max(320, h)); t.globalCompositeOperation = 'source-over'; t.globalAlpha = 1; t.clearRect(0, 0, w, h); t.drawImage(i, sx, sy, w, h, 0, 0, w, h); t.globalCompositeOperation = 'source-atop'; t.globalAlpha = Math.min(1, o.flash); t.fillStyle = o.color || '#fff'; t.fillRect(0, 0, w, h); im = t.canvas; sx = sy = 0; }
-      b.save(); b.translate(x + (m.x || 0) * k, y + (m.y || 0) * k); if (o.shadow) { b.globalAlpha = o.shadow; b.transform(1, 0, -.75, .26, 0, 0); } else if (o.a !== undefined) b.globalAlpha = o.a; if (m.r) b.rotate(m.r); b.scale(k * (m.sx || 1), k * (m.sy || 1)); if (o.shadow) b.drawImage(im, -c.ax, -c.ay, w, h); else b.drawImage(im, sx, sy, w, h, -c.ax, -c.ay, w, h); b.restore();
+      b.save(); b.translate(x + (m.x || 0) * k, y + (m.y || 0) * k); if (o.shadow) { b.globalAlpha = o.shadow; b.transform(1, 0, -.75, .26, 0, 0); } else if (o.a !== undefined) b.globalAlpha = o.a; if (m.r) b.rotate(m.r); let kx = k * (m.sx || 1), ky = k * (m.sy || 1); kx = Math.min(1, kx); ky = Math.min(1, ky); /* 어떤 그림도 제 크기까지만 늘었다 준다 */ if (o.shadow && m.r) { const q = Math.cos(m.r), e = Math.sin(m.r), f = Math.max(1, Math.hypot(q - .75 * e, .26 * e), Math.hypot(e + .75 * q, .26 * q)); kx /= f; ky /= f; } /* 기운 몸의 그림자가 늘어나지 않게 */ b.scale(kx, ky); if (o.shadow) b.drawImage(im, -c.ax, -c.ay, w, h); else if (c.big && k < .8) { const W = Math.max(1, Math.round(w * kx)), H = Math.max(1, Math.round(h * ky)); b.drawImage(im === i ? RW.Pixel.fit(i, c.sx, c.sy, w, h, W, H, c.src) : this.lit(c, i, W, H, o), -c.ax, -c.ay, W / kx, H / ky); } else b.drawImage(im, sx, sy, w, h, -c.ax, -c.ay, w, h); b.restore();
     },
     blob(b, c, rx, a = .34, rat = .26) { RW.BVScene.disc(b, '18,8,24', c.x, c.y - c.s, rx * c.s, Math.max(1.5, rx * rat * c.s), a); },
 
@@ -75,13 +77,13 @@
       if (repairing && f.id === 'jener' && V.B.repair.step < 3) pose = 'repair_kneel';
       const waterStep = f.id === 'greedy_water' && V.B.mem.stage;
       const waterSprite = drained ? 'greedy_water_s' : waterStep === 3 ? 'greedy_water_m' : null;
-      const a = burnerBack && pose !== 'broken' ? this.cell('burner', RW.SPRITES.burner.rows.up, 1) : waterSprite && pose !== 'broken' ? this.cell(waterSprite, RW.SPRITES[waterSprite].rows.down, Math.floor(V.now * 4) % 4) : this.foeArt(f, pose, V.fp.t, V.now); if (!a) return; const k0 = a.k * this.foeScale(a) * (drained ? .69 : f.id === 'greedy_fire' && V.B.mem.bare ? .76 : 1), k = c.s * k0, m = this.foeMotion(a.big && /exposed|joy|warn/.test(V.fp.pose) ? 'idle' : V.fp.pose, V.fp.t, V.now), y = c.y - z * c.s, fade = (V.u > .5 && c.s > 2.35 ? Math.max(0, 1 - (c.s - 2.35) / .5) : 1) * V.veil; if (a.big) { m.x /= a.k; m.y /= a.k; } if (V.fp.pose === 'warn') m.x += sin(V.now * 46) * .7 / a.k; if (f.shake > 0) m.x += sin(V.now * 58) * 2.4 * f.shake / a.k;
+      const a = burnerBack && pose !== 'broken' ? this.cell('burner', RW.SPRITES.burner.rows.up, 1) : waterSprite && pose !== 'broken' ? this.cell(waterSprite, RW.SPRITES[waterSprite].rows.down, Math.floor(V.now * 4) % 4) : this.foeArt(f, pose, V.fp.t, V.now); if (!a) return; const k0 = a.k * this.foeScale(a) * (drained ? .69 : f.id === 'greedy_fire' && V.B.mem.bare ? .76 : 1), k = Math.min(1, c.s * k0), m = this.foeMotion(a.big && /exposed|joy|warn/.test(V.fp.pose) ? 'idle' : V.fp.pose, V.fp.t, V.now), y = c.y - z * c.s, fade = (V.u > .5 && c.s > 2.35 ? Math.max(0, 1 - (c.s - 2.35) / .5) : 1) * V.veil; if (a.big) { m.x /= a.k; m.y /= a.k; } if (V.fp.pose === 'warn') m.x += sin(V.now * 46) * .7 / a.k; if (f.shake > 0) m.x += sin(V.now * 58) * 2.4 * f.shake / a.k;
       if (f.id === 'secon' && pose === 'broken') {
         const fall = Math.min(1, V.fp.t / .48);
         m.r = -Math.PI * M.ease(fall); m.y = -86 * fall;
       }
-      this.blob(b, c, a.big ? 34 : a.w * k0 * .3, (z > 2 ? .2 : .36) * fade * V.veil, V.rat); if (!V.w.map.dark && z < 2 && fade > .99) this.blit(b, a, c.x, c.y - 1, k, m, { shadow: .2, color: '#150a26' });
-      const warm = V.fp.pose === 'warn' ? .1 + .08 * sin(V.now * 18) : 0; this.blit(b, a, c.x, y, k, m, Object.assign({ a: fade }, f.flash > 0 ? { flash: .5, color: '#fff0d0' } : warm ? { flash: warm, color: '#ff9a3c' } : {}));
+      this.blob(b, c, a.big ? 34 : a.w * k / c.s * .3, (z > 2 ? .2 : .36) * fade * V.veil, V.rat); if (!V.w.map.dark && z < 2 && fade > .99) this.blit(b, a, c.x, c.y - 1, k, m, { shadow: .2, color: '#150a26' });
+      const warm = V.fp.pose === 'warn' ? .1 + .08 * sin(V.now * 18) : 0; this.blit(b, a, c.x, y, k, m, Object.assign({ a: fade }, f.flash > 0 ? { flash: .5, color: '#fff0d0' } : warm ? { flash: warm, color: f.id === 'bioment' ? '#9de8a4' : '#ff9a3c' } : {}));
       if (f.id === 'jener' && pose === 'repair_kneel') {
         b.save();
         b.translate(Math.round(c.x + k * 26), Math.round(y + k * 6)); b.scale(k, k);
@@ -138,7 +140,7 @@
         const box = RW.PROPS.crate_s, picture = box && RW.Img.get(box.src);
         if (picture) {
           b.save(); b.translate(x, y); b.rotate((1 - t) * -.78);
-          b.drawImage(picture, ...box.rect, -10, -22, 23, 23);
+          b.drawImage(picture, ...box.rect, -10, -22, Math.min(23, box.rect[2]), Math.min(23, box.rect[3]));
           b.fillStyle = '#d1ad78'; b.fillRect(-5, -18, 9, 7);
           b.fillStyle = '#946348'; b.fillRect(-1, -18, 2, 7);
           b.restore();
@@ -152,7 +154,7 @@
       }
       if (drained) {
         const art = RW.PROPS.capsule_sea, img = art && RW.Img.get(art.src);
-        if (img) b.drawImage(img, ...art.rect, c.x - 16, c.y - 16, 32, 17);
+        if (img) b.drawImage(img, ...art.rect, c.x - 16, c.y - 16, Math.min(32, art.rect[2]), Math.min(17, art.rect[3]));
       }
     },
     // 부위가 지금 화면 어디에 있는가. 전투용 그림은 자세와 프레임마다 자리가 따로 있다
@@ -169,7 +171,7 @@
       return this.cell('aaron', RW.SPRITES.aaron.rows[D], pose === 'step' ? Math.floor(V.stride / 13) % 4 : 1);
     },
     aaron(b, V, me) {
-      const c = M.project(V.cam, V.meAt); if (!c) return; const z = (me.z || 0) * this.Z, pose = V.mp.pose, t = V.mp.t, a = V.u > .5 ? this.aaronWide(V, pose, t) : this.aaronArt(V.w, pose, t, { s: V.stride / 13, now: V.now, lean: V.lean }), k = c.s * a.k, breathe = pose === 'idle' || pose === 'look' ? sin(V.now * 2.4) : 0, down = pose === 'down' ? U.clamp(t / .35, 0, 1) : 0;
+      const c = M.project(V.cam, V.meAt); if (!c) return; const z = (me.z || 0) * this.Z, pose = V.mp.pose, t = V.mp.t, a = V.u > .5 ? this.aaronWide(V, pose, t) : this.aaronArt(V.w, pose, t, { s: V.stride / 13, now: V.now, lean: V.lean }), k = Math.min(1, c.s * a.k), breathe = pose === 'idle' || pose === 'look' ? sin(V.now * 2.4) : 0, down = pose === 'down' ? U.clamp(t / .35, 0, 1) : 0;
       const m = { x: pose === 'hit' ? sin(V.now * 55) * 2 / a.k * Math.max(0, 1 - t / .3) : 0, y: down * 6 / a.k, sx: 1 - breathe * .004, sy: 1 + breathe * .009 + (z > 6 ? .04 : 0) - V.land * .1, r: U.clamp(V.lean, -1, 1) * .07 + down * 1.3 }; if (pose === 'roll') { const q = U.clamp(t / .34, 0, 1), an = q * 2 * PI * (V.dir === 2 ? -1 : 1); m.r = an; m.x = Math.sin(an) * 22; m.y = -22 + Math.cos(an) * 22; }
       this.blob(b, c, z > 1 ? 10 : 13, z > 1 ? .22 : .38, V.rat);  const y = c.y - z * c.s; if (!V.w.map.dark && z < 1) this.blit(b, a, c.x, c.y - 1, k, m, { shadow: .18, color: '#150a26' });
       this.blit(b, a, c.x, y, k, m, V.hurtT > 0 ? { flash: Math.min(.55, V.hurtT * 3), color: '#ff5a48' } : {}); V.meC = c; V.meR = { x: c.x - a.ax * k, y: y - a.ay * k, w: a.w * k, h: a.h * k };

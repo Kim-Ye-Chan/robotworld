@@ -1,5 +1,5 @@
 // 화면 그리기: 타일, 캐릭터, 겹침 순서, 카메라. World의 상태를 읽기만 한다.
-// 세계는 640x360 버퍼에 1:1 정수 좌표로 그리고, 화면 크기에 맞춘 정수 배율로 옮긴다. 글자는 큰 화면에 바로 쓴다.
+// 세계와 글자를 모두 640x360 장에 그린다. 화면으로 내보내는 일은 pixel_dom.js의 PixelScreen만 한다.
 (function (g) {
   'use strict';
   const RW = g.RW, U = RW.U, T = 32, VW = 640, VH = 360, CH = 8, CP = CH * T;
@@ -16,14 +16,18 @@
   const cache = new Map(), failed = [], pins = new Set(), CAP = 150e6, now = () => (g.performance ? g.performance.now() : 0); let pending = 0, held = 0;
   const Img = RW.Img = {
     failed, pin: src => pins.add(src), pending: () => pending, held: () => held,
+    status(src) {
+      const r = cache.get(src);
+      return !r ? 'new' : r.ok ? 'ready' : r.error ? 'failed' : 'loading';
+    },
     get(src) {
       if (!src) return null; let r = cache.get(src);
       if (!r) {
         const i = new Image(); r = { i, ok: false, bytes: 0, t: 0 }; pending++;
         r.p = new Promise(done => {
-          const end = () => { pending--; done(); }, ok = q => { if (q) r.i = q; r.ok = true; r.bytes = (r.i.width || 0) * (r.i.height || 0) * 4; held += r.bytes; end(); };
+          const end = () => { pending--; done(); }, ok = q => { if (q) r.i = q; if (RW.Pixel) RW.Pixel.asset(r.i, src); r.ok = true; r.bytes = (r.i.width || 0) * (r.i.height || 0) * 4; held += r.bytes; end(); };
           i.onload = () => { if (typeof createImageBitmap === 'function') createImageBitmap(i).then(ok, () => ok()); else ok(); };
-          i.onerror = () => { r.tries = (r.tries || 0) + 1; if (RW.LITE && r.tries < 3) { setTimeout(() => { i.src = src + (src.includes('?') ? '&' : '?') + 'r=' + r.tries; }, 600 * r.tries); return; } failed.push(src); end(); }; // 휴대폰 통신은 가끔 끊긴다. 두 번 더 청한다
+          i.onerror = () => { r.tries = (r.tries || 0) + 1; if (RW.LITE && r.tries < 3) { setTimeout(() => { i.src = src + (src.includes('?') ? '&' : '?') + 'r=' + r.tries; }, 600 * r.tries); return; } r.error = true; failed.push(src); end(); }; // 휴대폰 통신은 가끔 끊긴다. 두 번 더 청한다
         }); i.src = src; cache.set(src, r);
       }
       r.t = now(); return r.ok ? r.i : null;
@@ -31,13 +35,24 @@
     load(list, onEach) { let n = 0; return Promise.all(list.map(s => { this.get(s); return cache.get(s).p.then(() => onEach && onEach(++n, list.length)); })); },
     // 내려놓을 것 고르기: 크기 합이 cap 아래로 갈 때까지 오래된 순서로. 방금 쓴 것과 고정한 것은 두고 간다
     stale(L, cap, t, keep = 6000) { let sum = L.reduce((a, q) => a + q.bytes, 0); const out = []; for (const q of L.filter(e => !e.pin && t - e.t > keep).sort((a, c) => a.t - c.t)) { if (sum <= cap) break; out.push(q.src); sum -= q.bytes; } return out; },
-    sweep() { const L = [...cache].filter(([, r]) => r.ok).map(([src, r]) => ({ src, bytes: r.bytes, t: r.t, pin: pins.has(src) })); for (const src of Img.stale(L, CAP, now())) { const r = cache.get(src); cache.delete(src); held -= r.bytes; if (r.i.close) r.i.close(); } },
+    sweep({ accept = () => true, cap = CAP } = {}) {
+      const candidates = [...cache].filter(([src, r]) => r.ok && accept(src))
+        .map(([src, r]) => ({ src, bytes: r.bytes, t: r.t, pin: pins.has(src) }));
+      for (const src of Img.stale(candidates, cap, now())) {
+        const r = cache.get(src);
+        cache.delete(src);
+        held -= r.bytes;
+        if (r.i.close) r.i.close();
+      }
+    },
   };
   if (RW.LITE && g.setInterval && g.document) g.setInterval(() => Img.sweep(), 2000);
 
   // ---- 계산(화면 없이 검사한다) ----
   const V = RW.View = {
     fit(w, h, dpr = 1) { const k = Math.min(w / VW, h / VH); return { k, w: Math.floor(VW * k * 100) / 100, h: Math.floor(VH * k * 100) / 100, scale: U.clamp(Math.ceil(k * dpr - .05), 1, 4) }; },
+    // 도트 한 칸의 화면 px. 기기 화소로 두 칸 이상이면 정수로 맞춰 굵기를 고르게 하고, 그보다 작은 화면과 화소가 촘촘한 휴대폰은 꽉 채운다
+    grid(w, h, dpr = 1) { const k = Math.min(w / VW, h / VH) * dpr, n = k >= 2 && dpr < 2 ? Math.floor(k + .001) : k; return { k: n / dpr, w: VW * n / dpr, h: VH * n / dpr }; },
     origin: cam => ({ x: Math.round(cam.x - VW / 2), y: Math.round(cam.y - VH / 2) }),
     // 한 축의 화면 원점. prev={cam,off}. 카메라가 멈춰 있으면 카메라를, 움직이면 아론과의 간격을 기준으로 반올림한다
     steady(cam, p, prev) { const pr = Math.round(p); let off; if (!prev || Math.abs(cam - prev.cam) < .02 || Math.abs(cam - prev.cam) > 40) off = Math.round(cam) - pr; else { const want = cam - p; off = Math.abs(want - prev.off) < .8 ? prev.off : Math.round(want); } return { cam, off, at: pr + off }; },
@@ -116,7 +131,7 @@
   function drawFoldedBlanket(b, e) { drawBlanket(b, Math.round(e.x), Math.round(e.y), false); }
 
   // ---- 그리기 ----
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; };
+  const mk = (w, h) => RW.Pixel.canvas(w, h);
   // 풀밭에 찍는 작은 도장 아홉 개(6x6): 들꽃 다섯, 자갈 둘, 풀잎 둘
   let stampC = null;
   function stamps() {
@@ -129,7 +144,7 @@
   function shadowImg(rx, ry) { const k = rx + ',' + ry; let s = shadows.get(k); if (!s) { const x = mk(rx * 2 + 1, ry * 2 + 1); x.fillStyle = '#150a1e'; for (let j = -ry; j <= ry; j++) { const h = Math.round(rx * Math.sqrt(Math.max(0, 1 - j * j / (ry * ry + .01)))); x.fillRect(rx - h, j + ry, h * 2 + 1, 1); } s = x.canvas; shadows.set(k, s); } return s; }
 
   class Renderer {
-    constructor(canvas) { this.out = canvas.getContext('2d'); this.canvas = canvas; this.b = mk(VW, VH); this.tint = mk(256, 256); this.S = 1; this.now = 0; this.o = { x: 0, y: 0 }; this.fx = new RW.Fx(this); this.fps = 60; this.sh = mk(VW, VH); this.act = null; this.idleT = 0; }
+    constructor() { this.out = mk(VW, VH); this.b = mk(VW, VH); this.tint = mk(256, 256); this.S = 1; this.now = 0; this.o = { x: 0, y: 0 }; this.fx = new RW.Fx(this); this.fps = 60; this.sh = mk(VW, VH); this.act = null; this.idleT = 0; }
     // 아론의 짧은 동작을 시작한다: 'pick' 줍기, 'look' 살펴보기, 'open' 열기, 'sit' 앉기, 'turn' 둘러보기
     pose(name, hold) { if (this.act && this.act.name === name && !this.act.done) return; this.act = { name, t: 0, dur: .5, hold: !!hold }; }
     // 상태를 보고 동작을 고른다: 물건을 살피는 대사 동안은 숙이고, 오래 서 있으면 둘러본다
@@ -139,7 +154,6 @@
       const still = !p.moving && !d && !w.script && !w.menu && w.mode === 'play'; this.idleT = still && !a ? this.idleT + dt : 0; if (this.idleT > 6) { this.idleT = -5; this.pose('turn'); }
       if (a) { a.t += dt; const f = RW.SPRITES.aaron_field, has = f && (f.rows[a.name + '_down'] !== undefined || f.rows[a.name] !== undefined); if (p.moving || p.z > 0 || a.done || (!has && a.t >= a.dur && !a.hold)) this.act = null; }
     }
-    resize(scale) { this.S = scale; this.canvas.width = VW * scale; this.canvas.height = VH * scale; this.out.imageSmoothingEnabled = false; }
     setMap(map, same) {
       this.map = map; this.chunks = new Map(); this.bins = new Map(); if (!same) { this.fx.reset(); this.act = null; this.ox = this.oy = null; this.cover = { t: 0 }; this.queue = null; } this.flat = []; this.sun = V.sunny(map);
       map.props.forEach(p => { const d = RW.PROPS[p.name]; if (!d) return; p.d = d; p.a = 1; if (isFlat(p.name)) { this.flat.push(p); return; } const k = (p.x >> 8) + ',' + (p.y >> 8); if (!this.bins.has(k)) this.bins.set(k, []); this.bins.get(k).push(p); });
@@ -169,7 +183,7 @@
     meadow(x, m, cx, cy) {
       const N = CH + 2, S = U.hash(m.id) % 997, at = (i, j) => i < 0 || j < 0 || i >= m.w || j >= m.h ? null : m.ground[j * m.w + i], soft = /^(grass|forest|flowers|leaves|cliff_top|forest_cliff_top|forest_flowers)(_[bc])?$/, k = this.noise || (this.noise = mk(N, N)), I0 = k.createImageData(N, N), D = I0.data; let any = false;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const I = cx * CH + i - 1, J = cy * CH + j - 1, g = at(I, J); if (!g || !soft.test(g)) continue; any = true; const n = U.smooth(I * .21, J * .21, S) - .5, q = (j * N + i) * 4; D.set(n < 0 ? [12, 40, 44, Math.min(61, -n * 153)] : [255, 232, 140, Math.min(33, n * 82)], q); }
-      if (!any) return; k.putImageData(I0, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(k.canvas, 0, 0, N, N, -T, -T, N * T, N * T); x.imageSmoothingEnabled = false;
+      if (!any) return; k.putImageData(I0, 0, 0); RW.Pixel.spread(x, k, -T, -T, N * T, N * T);
       const st = stamps(); for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {
         const I = cx * CH + i, J = cy * CH + j, g = at(I, J); if (!g || !/^(grass|forest)(_[bc])?$/.test(g) || m.over[J * m.w + I]) continue; const p = U.smooth(I * .3 + 40, J * .3, S + 7), wood = g[0] === 'f';
         for (let q = 0; q < 2; q++) { let h = Math.imul(I * 374761393 + J * 668265263 + q * 1274126177 + S, 1103515245); h = Math.imul(h ^ (h >>> 13), 1274126177); h = (h ^ (h >>> 16)) >>> 0; const roll = h % 100; if (roll > (p > .55 ? 62 : 26)) continue;
@@ -179,7 +193,7 @@
     shade(x, m, cx, cy) {
       const ox = cx * CP, oy = cy * CP, at = (i, j) => i < 0 || j < 0 || i >= m.w || j >= m.h ? null : m.ground[j * m.w + i], N = CH + 2, k = mk(N, N); let any = false;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if ((at(cx * CH + i - 1, cy * CH + j - 1) || 'thicket') === 'thicket' && at(cx * CH + i - 1, cy * CH + j - 1) !== undefined) { k.fillStyle = 'rgba(18,14,40,.6)'; k.fillRect(i, j, 1, 1); any = true; }
-      if (any) { x.imageSmoothingEnabled = true; x.drawImage(k.canvas, 0, 0, N, N, -T, -T, N * T, N * T); x.imageSmoothingEnabled = false; }
+      if (any) RW.Pixel.spread(x, k, -T, -T, N * T, N * T);
       for (let j = cy * CH; j < cy * CH + CH; j++) for (let i = cx * CH; i < cx * CH + CH; i++) { const up = at(i, j - 1), q = at(i, j); if (!q || !up || !/_(face|base|one)$/.test(up) || /_(face|base|one|top|wall)$|^cave_top/.test(q)) continue; for (let n = 0; n < 4; n++) { x.fillStyle = `rgba(16,8,30,${[.36, .26, .16, .08][n]})`; x.fillRect(i * T - ox, j * T - oy + n * 3, T, 3); } }
       for (const e of m.edges || []) {
         const l = e.x - ox, t = e.y - oy; if (l > CP + 16 || t > CP + 16 || l + e.w < -16 || t + e.h < -16) continue; const dh = Math.max(1, (e.hi || 1) - (e.lo || 0));
@@ -308,9 +322,10 @@
       const travel = this.w && this.w.fading;
       const nearby = travel && Math.abs(this.w.player.x - (X + width / 2)) < 48
         && Math.abs(this.w.player.y - (Y + height)) < 48;
+      const panel = RW.Pixel.extend(image, sx + left, sy + top, sw, sh, width, height, d.src);
       const swing = room && nearby && travel.map === room ? U.clamp(travel.t / .19, 0, 1) : 0;
       if (!swing) {
-        if (d !== r.cabin_story_door) b.drawImage(image, sx + left, sy + top, sw, sh, X, Y, width, height);
+        if (d !== r.cabin_story_door) b.drawImage(panel, X, Y);
         return;
       }
       {
@@ -320,7 +335,7 @@
       const leaf = Math.max(6, Math.round(width * (1 - .74 * swing)));
       for (let u = 0; u < leaf; u++) {
         const part = u / leaf, lift = Math.round(swing * part * 6);
-        b.drawImage(image, sx + left + Math.floor(part * sw), sy + top, 1, sh,
+        b.drawImage(panel, Math.floor(part * width), 0, 1, height,
           X + u, Y + lift, 1, height - lift);
       }
     }
@@ -431,7 +446,7 @@
       const q = V.robotPose(e, RW.SPRITES); if (!q) return; let dx = 0, dy = 0;
       if (e.act === 'warn' && !e.broken) dx = Math.floor(this.now * 30) % 2 ? 1 : -1; if (e.shake > .15) dx += Math.round(Math.sin(this.now * 40) * e.shake * 2);
       let sink = 0; if (!e.moving && !e.broken && !e.act && e.id !== 'clod') sink = Math.sin(this.now * 2.1 + e.x) > .2 ? 1 : 0; else if (e.moving && e.id !== 'clod') dy = Math.floor((e.stride || 0) / 9) % 2 ? -1 : 0;
-      const o = { flash: fl, sink: e.railSeated ? 13 : e.sceneSeat ? 12 : sink, rot: e.sceneTilt || 0, pivot: 12 }; if (e.id === 'dinosor') o.sx = 1.62; if (e.act === 'warn' && !fl) { o.flash = .18 + .18 * Math.sin(this.now * 22); o.color = '#ffb050'; } if (e.spin && e.state === 'roll') { o.rot = Math.round(e.spin / .785) * .785; o.pivot = 12; }
+      const o = { flash: fl, sink: e.railSeated ? 13 : e.sceneSeat ? 12 : sink, rot: e.sceneTilt || 0, pivot: 12 }; if (e.act === 'warn' && !fl) { o.flash = .18 + .18 * Math.sin(this.now * 22); o.color = '#ffb050'; } if (e.spin && e.state === 'roll') { o.rot = Math.round(e.spin / .785) * .785; o.pivot = 12; }
       if (e.act === 'attack' && e.id === 'secon' && e.dir !== 0) dy += 1;
       if (e.sinkUnder > 0) {
         b.save();
@@ -634,10 +649,10 @@
     }
     blit(w, z) {
       const c = this.out, S = this.S; c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.globalAlpha = 1; const vw = VW / z, vh = VH / z; const tilt = w.temp.shipTilt || 0;
-      if (tilt) {
+      if (tilt) { // 기울면 드러나는 구석은 기울이지 않은 같은 장면이 채운다
+        c.drawImage(this.b.canvas, 0, 0);
         c.translate(VW * S / 2, VH * S / 2);
         c.rotate(tilt);
-        c.scale(1.13, 1.13);
         c.translate(-VW * S / 2, -VH * S / 2);
       }
       c.drawImage(this.b.canvas, (VW - vw) / 2, (VH - vh) / 2, vw, vh, 0, 0, VW * S, VH * S);
@@ -654,8 +669,7 @@
       c.fillStyle = '#a6bec8'; c.fillRect(215, 65, 136, 12); c.fillRect(257, 61, 44, 7);
       c.fillStyle = '#d2d8ce'; c.fillRect(245, 88, 121, 13); c.fillRect(275, 81, 57, 8);
       c.fillStyle = '#4b697d'; c.fillRect(215, 155, 211, 25);
-      this.sprite(c, 'aaron', RW.SPRITES.aaron.rows.down, 1, 220, 223, { sx: 2.35, sy: 2.35 });
-      this.sprite(c, 'flyin', RW.SPRITES.flyin.rows.down, 1, 414, 314, { sx: 2.7, sy: 2.7 });
+      for (const [id, x] of [['aaron', 219], ['flyin', 326]]) { const q = RW.PORTRAITS[id], i = q && RW.Img.get(q.src); if (i) c.drawImage(i, x, 84); }
       c.restore(); c.restore();
     }
     gridCut(c, scene, now) {
@@ -684,7 +698,7 @@
         for (let i = 0; i < 21; i++) block(102 + (i * 37) % 425, 231 + (i * 11) % 52, 12 + i % 17, 2, '#466674');
         block(102, 197, 170, 21, '#554959');
         const ship = RW.PROPS.ship_mil, image = RW.Img.get(ship.src);
-        if (image) c.drawImage(image, ...ship.rect, 243, 131, 217, 134);
+        if (image) c.drawImage(image, ...ship.rect, 259, 150, ship.rect[2], ship.rect[3]);
         for (let i = 0; i < 3; i++) {
           if (progress < .28 + i * .24) continue;
           block(289 + i * 18, 183, 13, 7, '#f6da86');
@@ -704,10 +718,9 @@
           block(left, 61 + i * 15, 124, 1, '#a5917b');
           if (i < 7) block(left + 4, 59 + i * 15, 47 + i * 9 % 68, 1, '#8d7b6b');
         }
-        block(326, 157, 139, 46, '#ebdca6');
-        c.fillStyle = '#5f4f46'; c.font = '10px sans-serif'; c.textAlign = 'left';
-        c.fillText('메츄라 산길 끝 집. 라디오 1.', 334, 171);
-        c.fillText('아기가 노래를 좋아한다고 함.', 334, 187);
+        block(326, 147, 139, 62, '#ebdca6');
+        c.fillStyle = '#5f4f46'; c.font = '12px sans-serif'; c.textAlign = 'left';
+        ['메츄라 산길 끝 집.', '라디오 1.', '아기가 노래를', '좋아한다고 함.'].forEach((line, i) => c.fillText(line, 334, 161 + i * 14));
       } else {
         block(197, 36, 246, 182, '#53515c'); block(200, 34, 240, 179, '#d6c3a1');
         if (page === 'back') {
@@ -726,7 +739,7 @@
           for (let dx = 0; dx < 19; dx += 3) block(275 + dx, 135, 1, 9, '#5b4d45');
           block(302, 136, 6, 6, '#c2ab83'); block(257, 147, 15, 7, '#927359');
           block(318, 146, 11, 7, '#927359');
-          this.sprite(c, 'acid', RW.SPRITES.acid.rows.down, 1, 359, 175, { sx: 1.07, sy: 1.07 });
+          this.sprite(c, 'acid', RW.SPRITES.acid.rows.down, 1, 359, 175);
           block(345, 134, 27, 5, '#594d4a');
           block(350, 135, 6, 1, '#c29d68'); block(363, 135, 6, 1, '#c29d68');
           c.fillStyle = 'rgba(153,117,78,.25)'; c.fillRect(212, 47, 216, 137);
@@ -734,10 +747,10 @@
       }
       c.restore();
     }
-    // 말풍선, 숫자, 상호작용 안내: 큰 화면에 또렷한 글자로
+    // 말풍선, 숫자, 상호작용 안내
     text(w, dt) {
       const c = this.out, S = this.S, o = this.o, z = this.z; c.setTransform(S, 0, 0, S, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-      const pill = (s, x, y, fg, bg, px = 11) => { c.font = `700 ${px}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif`; const wd = c.measureText(s).width + 12, h = px + 8; x = U.clamp(x, wd / 2 + 4, VW - wd / 2 - 4); y = Math.max(h, y); c.fillStyle = bg; c.beginPath(); c.roundRect(x - wd / 2, y - h / 2, wd, h, 4); c.fill(); c.fillStyle = fg; c.fillText(s, x, y + .5); };
+      const pill = (s, x, y, fg, bg, px = 12) => { c.font = `700 ${px}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif`; const wd = c.measureText(s).width + 12, h = px + 8; x = U.clamp(x, wd / 2 + 4, VW - wd / 2 - 4); y = Math.max(h, y); c.fillStyle = bg; c.beginPath(); c.roundRect(x - wd / 2, y - h / 2, wd, h, 4); c.fill(); c.fillStyle = fg; c.fillText(s, x, y); };
       for (const e of w.ents) if (!w.dialogue && e.bubble && !e.hidden) { const s = RW.SPRITES[e.sprite || e.id], q = V.toScreen(e.x, e.y - (e.z || 0) - (s ? s.anchor[1] : 40) - 8, o, z); if (q.x < 0 || q.x > VW || q.y < 0 || q.y > VH) continue; pill(e.bubble.text, q.x, q.y, '#2b1a2b', '#fff6df'); }
       this.fx.pops = this.fx.pops.filter(q => (q.t += dt) < .9); for (const q of this.fx.pops) { const s = V.toScreen(q.x, q.y - 26 * (1 - Math.pow(1 - q.t / .9, 3)), o, z); c.globalAlpha = q.t > .6 ? (.9 - q.t) / .3 : 1; c.font = '800 14px "Malgun Gothic","Noto Sans CJK KR",sans-serif'; c.lineWidth = 3.5; c.strokeStyle = '#1d1020'; c.strokeText(q.text, s.x, s.y); c.fillStyle = q.color || '#fff'; c.fillText(q.text, s.x, s.y); c.globalAlpha = 1; }
       const t = w.promptTarget; if (t && !w.ents.some(e => !e.gone && !e.hidden && e.bubble && U.dist(e, t.e) < 64) && w.mode === 'play' && !w.dialogue && !w.script && !w.menu && !w.fading && !(t.fix && t.e.fixing)) { const e = t.e, s = RW.SPRITES[e.sprite || e.id], up = e.kind === 'pickup' && e.manual ? -23 : t.fix ? (s ? s.anchor[1] * .92 : 50) + 36 : e.kind === 'robot' || e.kind === 'npc' ? (s ? s.anchor[1] : 50) + 12 : 40, q = V.toScreen(e.x + (e.useX || 0), e.y + (e.useY || 0) - up, o, z); pill(t.fix ? RW.keyText(t.label) : (RW.LITE ? '행동 · ' : 'E  ') + t.label, q.x, q.y, '#ffe9b0', 'rgba(29,16,32,.9)'); }

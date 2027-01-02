@@ -33,7 +33,7 @@
         menu: null, aim: null, attacks: [], repair: null, place: [], line: null, result: null, gen: null, wait: null, after: null, tail: [], said: 0,
         mem: {}, looks: 0, slow: 0, shield: 0, cover: 0, opening: false, openTurns: 0, focus: 0,
       });
-      { const K = RW.BattleKit, id = def.energy || K.ENERGY[e.id]; b.skill = id && def.skill !== false ? Object.assign({}, K.SKILL[id], def.skill) : null; b.energy = b.story ? .34 : 0; }
+      { const K = RW.BattleKit, id = def.energy || K.ENERGY[e.id]; b.skill = id && def.skill !== false ? Object.assign({}, K.SKILL[id], def.skill) : null; b.energy = def.energyStart ?? (b.story ? .34 : 0); }
       B.lay(b, w, e); e.hidden = false; e.z = 0; e.act = null; e.mem.over = 0; w.set('know_met_' + e.id); b.others = b.queue.map(q => ({ id: q.id, name: (RW.ROBOTS[q.id] || {}).name || q.id, hp: q.hp, hpMax: q.maxHp })); b.place = RW.BattleKit.places(b, w);
       if (def.stages) B.stage(b, w, def.keepStage ? w.G.flags['ev_stage_' + e.id] || 1 : 1, true); if (def.init) def.init(b, w);
     },

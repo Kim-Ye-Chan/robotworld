@@ -3,28 +3,36 @@
   'use strict';
   const RW = g.RW, U = RW.U, S = RW.State, X = RW.Scripts, has = id => !!RW.DIALOGUE[id];
   RW.registerSection(1, { n: 1, name: '메츄라 숲에서 바다까지', enemies: ['secon', 'terby', 'firut', 'toyrup', 'prat', 'construp', 'dicker', 'spanner'], start: { map: 'cabin', spawn: 'start' } });
-  RW.Objective = G => { const f = G.flags; if (f.section1_done && RW.goalOf && RW.goalOf(G)) return RW.goalOf(G); if (f.met_bioment && f.ev_bio_village && !f.bioment_test_done && !f.broke_bioment) { const n = RW.Scripts.bioLeft(G); return n ? `마을의 아픈 로봇을 돌본다. (${n}대 남음)` : f.ev_bio_supper ? '열세 그루 길을 지나 터널로 간다.' : '마을 북동쪽, 터널로 가는 길목으로 간다.'; } if (!f.acid_decided) return '어시드를 살펴본다.'; if (!f.got_gear) return '두루마기와 공구상자를 챙긴다.'; if (!f.met_bioment) return '숲길을 따라 북쪽으로 간다.'; if (!f.seen_village) return '숲 북쪽 끝, 로봇 마을로 간다.'; if (!f.bioment_test_done) return '마을에서 바이오먼트를 만난다.'; if (!f.greedy_earth_done) { if (G.map === 'greedy_hall') return '흙의 방에서 그리디를 상대한다.'; if (G.map === 's1_prices') return '값표가 붙은 물건들을 지나 굴 안으로 간다.'; if (G.map === 'tunnel_rest' || G.map === 'tunnel_rail') return '동쪽 선로를 따라 바다 쪽으로 간다.'; if (G.map?.startsWith('tunnel_')) return '지하터널에서 선로로 이어지는 길을 찾는다.'; if (G.map === 's1_road') return '열세 그루 길 끝에서 터널 입구를 찾는다.'; return '마을 북동쪽 산길로 간다.'; } return '바다로 내려간다.'; };
+  RW.Objective = G => { const f = G.flags; if (f.section1_done && RW.goalOf && RW.goalOf(G)) return RW.goalOf(G); if (G.map === 'village' || G.map === 'home_bio') {
+    if (X.canLeaveVillage(G)) return '마을 북동쪽 길로 터널에 간다.';
+    if (f.ev_supper_on && !f.broke_bioment) return '광장 북쪽에 있는 바이오먼트의 집에 들어간다.';
+    if (f.ev_bio_village || f.broke_bioment) {
+      const remaining = X.bioLeft(G);
+      return remaining ? `마을 로봇의 문제를 해결한다. (${remaining}대 남음)` : '광장에서 바이오먼트에게 돌아간다.';
+    }
+    return '광장에서 바이오먼트와 이야기한다.';
+  } if (!f.acid_decided) return '어시드를 살펴본다.'; if (!f.got_gear) return '두루마기와 공구상자를 챙긴다.'; if (G.map === 'cabin') return '오두막을 나서 바닷가로 가는 길을 찾는다.'; if (!f.met_bioment) return '숲길을 따라 북쪽으로 간다.'; if (!f.seen_village) return '숲 북쪽 끝, 로봇 마을로 간다.'; if (!f.bioment_test_done) return '마을에서 바이오먼트를 만난다.'; if (!f.greedy_earth_done) { if (G.map === 'greedy_hall') return '흙의 방에서 그리디를 상대한다.'; if (G.map === 's1_prices') return '값표가 붙은 물건들을 지나 굴 안으로 간다.'; if (G.map === 'tunnel_rest' || G.map === 'tunnel_rail') return '동쪽 선로를 따라 바다 쪽으로 간다.'; if (G.map?.startsWith('tunnel_')) return '지하터널에서 선로로 이어지는 길을 찾는다.'; if (G.map === 's1_road') return '열세 그루 길 끝에서 터널 입구를 찾는다.'; return '마을 북동쪽 산길로 간다.'; } return '바다로 내려간다.'; };
   // 로봇 등장 장면: 그 로봇을 비추고 말을 들은 뒤 덤벼든다. 첫 로봇이면 고장 읽는 법을 알려 준다
   const meet = (id, scene, zoom = 1.3) => { X[id + '_meet'] = function* (w) { const e = w.robots(id)[0]; if (!e || e.repaired || e.broken) return; w.look((e.x + w.player.x) / 2, (e.y + w.player.y) / 2 - 16, zoom); yield .7; yield { say: scene || id + '_meet' }; if (!w.flag('ev_first_read')) { w.set('ev_first_read'); yield { say: 'acid_first' }; } e.aggro = true; e.t = 0; }; };
   for (const id of ['secon', 'terby', 'firut']) meet(id); meet('construp', 'village_construp'); meet('dicker', 'village_dicker'); meet('prat', 'village_prat'); meet('spanner', 'tunnel_spanner');
 
   // ---- 오두막 ----
-  X.cabin_enter = function* (w) { if (w.flag('ev_wake')) return; w.set('ev_wake'); w.set('bed_time'); S.addItem(w.G, 'power_coil'); w.sfx('radio'); w.look(150, 180, 1.35); yield 1; yield { say: 'wake' }; };
+  X.cabin_enter = function* (w) { if (w.flag('ev_wake')) return; w.set('ev_wake'); w.set('bed_time'); S.addItem(w.G, 'power_coil'); w.sfx('radio'); w.look(150, 180, 1.35); yield 1; yield { say: 'wake' }; w.toast(RW.Objective(w.G)); };
   X.look_cups = function* (w) { yield { say: w.flag('saw_cups') && has('look_cups2') ? 'look_cups2' : 'look_cups' }; w.set('saw_cups'); };
   X.cabin_deny = function* (w) { yield { say: w.flag('got_gear') ? 'hut_leave_acid' : 'hut_leave_block' }; };
-  X.gear = function* (w) { yield { say: 'gear' }; w.set('got_gear'); w.give('wrench', 1, true); w.give('robe', 1, true); for (const k of ['toolbox', 'wrist_tag', 'radio', 'fourth_cup']) S.addItem(w.G, k); w.reload(); w.sfx('item_get'); w.toast('공구상자, 멍키 스패너, 두루마기', 'wrench'); w.autosave = true; };
+  X.gear = function* (w) { yield { say: 'gear' }; w.set('got_gear'); w.give('wrench', 1, true); w.give('robe', 1, true); for (const k of ['toolbox', 'wrist_tag', 'radio', 'fourth_cup']) S.addItem(w.G, k); w.reload(); w.sfx('item_get'); w.toast('공구상자, 멍키 스패너, 두루마기', 'wrench'); w.toast(RW.Objective(w.G)); w.autosave = true; };
   RW.Things.define('acid_seat', { solid: [-15, -12, 30, 14], init(e) { e.rad = 14; }, usable: (e, w) => ({ label: '어시드 살펴보기', r: 4, use: () => w.run('acid_seat', e) }) });
   X.acid_seat = function* (w, e) {
     const f = w.G.flags; w.look((e.x + w.player.x) / 2, e.y - 25, 1.45); w.temp.dialogueBottom = true;
     if (!f.saw_plate) { yield { say: 'look_acid_plate' }; f.saw_plate = true; } // 뒤 섹션이 읽는다. 고친 뒤에는 볼 자리가 없으니 처음에 보인다
     if (f.acid_decided && !S.count(w.G, 'power_coil')) { yield { say: 'acid_return_nocoil' }; w.temp.dialogueBottom = false; w.camTo = null; return; }
     if (f.acid_left && f.seen_forest) yield { say: 'acid_return' }; else if (f.acid_decided) yield { say: 'acid_return' }; else yield { say: 'acid_choice' };
-    const last = w.lastScene; if (last !== 'acid_repairing') { w.temp.dialogueBottom = false; w.camTo = null; if (f.acid_left && !f.acid_decided) { f.acid_decided = true; S.addItem(w.G, 'receipt'); w.autosave = true; } return; }
+    const last = w.lastScene; if (last !== 'acid_repairing') { w.temp.dialogueBottom = false; w.camTo = null; if (f.acid_left && !f.acid_decided) { f.acid_decided = true; S.addItem(w.G, 'receipt'); w.toast(RW.Objective(w.G)); w.autosave = true; } return; }
     // 첫 수리: E를 누르고 있으면 채워지고, 떼면 처음부터
     f.acid_fixing = true; e.fix = 0; e.act = 'exposed'; w.temp.hint = 'E를 누르고 있기'; let tick = 0;
     yield () => { const on = w.input.held.act; if (on) { e.fix += RW.DT / 1.7; const n = Math.floor(e.fix * 12); if (n !== tick) { tick = n; w.sfx('repair_tick', { pitch: .8 + e.fix * .8 }); w.fx('spark', e.x + 4, e.y - 22, { n: 4 }); } } else { if (e.fix > .05) w.sfx('repair_break'); e.fix = 0; tick = 0; } return e.fix >= 1; };
     delete f.acid_fixing; e.fix = 0; e.act = null; w.temp.hint = null; S.takeItem(w.G, 'power_coil'); w.sfx('acid_repair'); w.fx('repaired', e.x, e.y - 20); e.wake = w.time; yield .9; const back = !!f.acid_left;
-    yield { say: back ? 'acid_return_fixed' : 'acid_repaired' }; f.acid_repaired = true; delete f.acid_left; f.acid_decided = true; if (!S.count(w.G, 'receipt')) S.addItem(w.G, 'receipt'); w.remove(e); w.add({ kind: 'cabin_blanket', x: e.x + 15, y: e.y + 4 }); w.joinAcid(e.x, e.y); w.temp.dialogueBottom = false; w.camTo = null; w.toast('어시드와 함께 간다. Q로 주변의 시간을 늦춘다.', 'acid'); w.autosave = true;
+    yield { say: back ? 'acid_return_fixed' : 'acid_repaired' }; f.acid_repaired = true; delete f.acid_left; f.acid_decided = true; if (!S.count(w.G, 'receipt')) S.addItem(w.G, 'receipt'); w.remove(e); w.add({ kind: 'cabin_blanket', x: e.x + 15, y: e.y + 4 }); w.joinAcid(e.x, e.y); w.temp.dialogueBottom = false; w.camTo = null; w.toast('어시드와 함께 간다. Q로 주변의 시간을 늦춘다.', 'acid'); w.toast(RW.Objective(w.G)); w.autosave = true;
   };
 
   // ---- 숲 ----
@@ -111,13 +119,19 @@
   const HELP = ['toyrup', 'firut', 'prat', 'dicker', 'construp', 'dinosor'];
   const harmedVillage = f => HELP.some(k => f['broke_' + k] || f['mended_' + k]);
   X.bioLeft = G => Math.max(0, (G.flags.acid_repaired ? 2 : 1) - HELP.filter(k => G.flags['repaired_' + k] || G.flags['broke_' + k]).length);
+  X.canLeaveVillage = G => {
+    const f = G.flags;
+    return f.ev_bio_supper || f.bioment_test_done || (f.broke_bioment && X.bioLeft(G) === 0);
+  };
   X.tunnel_deny = function* (w) {
-    const f = w.G.flags, p = w.player; if (!f.ev_bio_village) { yield { say: has('tunnel_deny') ? 'tunnel_deny' : [{ who: '아론', text: '바이오먼트가 마을에 들르라고 했지. 만나고 가자.' }] }; return; } if (X.bioLeft(w.G)) { yield { say: 'tunnel_early' }; return; }
-    if (f.broke_bioment) return; const bio = w.robots().find(e => e.id === 'bioment'); if (bio) { bio.x = p.x + 52; bio.y = p.y + 18; bio.dir = 2; p.dir = 3; w.look((bio.x + p.x) / 2, p.y - 20, 1.2); } w.map.dark = .13; w.fade = 0; yield { say: 'bio_supper_call' }; w.set('ev_supper_on'); w.fade = 1; yield .6; w.fade = 0; w.travel('home_bio', 'door');
+    const f = w.G.flags;
+    if (!f.ev_bio_village && !f.broke_bioment) { yield { say: 'tunnel_deny' }; return; }
+    if (X.bioLeft(w.G)) { yield { say: 'tunnel_early' }; return; }
+    yield { say: f.ev_supper_on ? 'tunnel_after_invite' : 'tunnel_return_to_bioment' };
   };
   // 떠나기 전날 저녁. 먹고, 묻고, 하룻밤을 잔다
   X.bio_supper = function* (w) {
-    const f = w.G.flags; if (!f.ev_supper_on || f.ev_bio_supper) return; const p = w.player, b = w.add({ kind: 'npc', sprite: 'bioment', name: 'bio_cook', x: 5.6 * 32, y: 6.6 * 32, talk: null, dir: 0 }); w.emit({ music: 'village_night' }); w.map.dark = .3; yield .4; yield* w.walk(p, 9 * 32, 9.6 * 32, 110, 4); p.dir = 1; p.sceneSeat = true; w.look(8.4 * 32, 7.3 * 32, 1.7); b.x = 9 * 32; b.y = 6.6 * 32; yield { say: 'bio_supper_1' }; yield* w.walk(b, 5.7 * 32, 5.7 * 32, 75, 3); b.dir = 1; yield { say: 'bio_supper_hearth' }; yield* w.walk(b, 9 * 32, 6.6 * 32, 75, 3); b.dir = 0; yield { say: 'bio_supper_ask' }; yield { say: 'bio_supper_2' };
+    const f = w.G.flags; if (!f.ev_supper_on || f.ev_bio_supper) return; const p = w.player, b = w.add({ kind: 'npc', sprite: 'bioment', name: 'bio_cook', x: 5.6 * 32, y: 6.6 * 32, talk: null, dir: 0 }); w.emit({ music: 'village_night' }); w.map.dark = .3; yield .4; yield* w.walk(p, 9 * 32, 9.6 * 32, 110, 4); p.dir = 1; p.sceneSeat = true; w.look(8.4 * 32, 7.3 * 32, 1.7); yield* w.walk(b, 9 * 32, 6.6 * 32, 78, 3); b.dir = 0; yield { say: 'bio_supper_1' }; yield* w.walk(b, 5.7 * 32, 5.7 * 32, 75, 3); b.dir = 1; yield { say: 'bio_supper_hearth' }; yield* w.walk(b, 9 * 32, 6.6 * 32, 75, 3); b.dir = 0; yield { say: 'bio_supper_ask' }; yield { say: 'bio_supper_2' };
     w.temp.bioBed = { x: 13.9 * 32, y: 8.42 * 32 };
     const bed = w.temp.bioBed;
     yield* w.walk(b, 12.1 * 32, 8.1 * 32, 84, 3);
@@ -171,7 +185,29 @@
   };
   X.bioment_talk = function* (w, e) {
     const f = w.G.flags; if (f.broke_bioment) return; if (f.bioment_test_done) { if (w.G.hp < w.G.maxHp) { w.G.hp = w.G.maxHp; w.sfx('heal'); w.fx('heal', w.player.x, w.player.y - 20); } const k = e.mem.n = (e.mem.n || 0) + 1; if (f.greedy_earth_done && !f.ev_bio_after) { f.ev_bio_after = true; yield { say: 'bioment_after' }; return; } if (k > 2 && !e.repaired) { yield* X.bioment_shoulder(w, e); return; } yield { say: k % 2 ? 'bioment_again' : e.repaired ? 'bioment_again3' : 'bioment_again2' }; return; }
-    w.look((e.x + w.player.x) / 2, e.y + 10, 1.25); if (!f.ev_bio_village) { f.ev_bio_village = true; yield { say: 'village_bioment' }; } else yield { say: X.bioLeft(w.G) ? 'bioment_wait' : harmedVillage(f) ? 'bioment_ready_hurt' : 'bioment_ready' }; w.camTo = null;
+    w.look((e.x + w.player.x) / 2, e.y + 10, 1.25);
+    if (!f.ev_bio_village) {
+      f.ev_bio_village = true;
+      yield { say: 'village_bioment' };
+    } else if (X.bioLeft(w.G)) {
+      yield { say: 'bioment_wait' };
+    } else if (!f.ev_supper_on) {
+      if (harmedVillage(f)) yield { say: 'bioment_ready_hurt' };
+      yield { say: 'bio_supper_call' };
+      w.set('ev_supper_on');
+      w.map.dark = Math.max(w.map.dark || 0, .18);
+      w.camTo = null;
+      const T = RW.TILE;
+      if (e.y > 35 * T) {
+        yield* w.walk(e, 35.6 * T, 37.9 * T, 92, 4);
+        yield* w.walk(e, 38.4 * T, 34.1 * T, 92, 4);
+      }
+      yield* w.walk(e, 38.94 * T, 31.6 * T, 92, 5);
+      yield* w.walk(e, 38.94 * T, 30.57 * T, 68, 2);
+      w.remove(e);
+      w.autosave = true;
+    }
+    w.camTo = null;
   };
   // 부순 수에 따라 물건이 줄지 않게, 가진 장비만 뺀다
   X.medica_talk = function* (w) {

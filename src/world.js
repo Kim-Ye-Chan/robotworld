@@ -335,7 +335,7 @@ const near = 30, stop = 40; // 이 거리 안쪽이면 옆으로 비켜서고, �
     }
     snapCam() { this.cam.zoom = 1; const c = this.camTarget(); this.cam.x = c.x; this.cam.y = c.y; }
     camTarget() {
-      const W = this.map.w * T, H = this.map.def.pxH || this.map.h * T, z = this.camTo ? this.camTo.zoom || 1 : 1, vw = RW.VIEW_W / 2 / z, vh = RW.VIEW_H / 2 / z, p = this.player, q = this.camTo || { x: p.x + Math.cos(p.aim) * 14, y: p.y - 14 + Math.sin(p.aim) * 10 };
+      const W = this.map.w * T, H = this.map.def.pxH || this.map.h * T, z = 1 /* 화면을 키우면 도트가 굵어진다. 눈길을 줄 곳으로 옮기기만 한다 */, vw = RW.VIEW_W / 2 / z, vh = RW.VIEW_H / 2 / z, p = this.player, q = this.camTo || { x: p.x + Math.cos(p.aim) * 14, y: p.y - 14 + Math.sin(p.aim) * 10 };
       return { x: W < vw * 2 ? W / 2 : U.clamp(q.x, vw, W - vw), y: H < vh * 2 ? H / 2 : U.clamp(q.y, vh, H - vh), zoom: z };
     }
     stepCam() { const c = this.camTarget(), k = 1 - Math.exp(-DT * (this.camTo ? 3.2 : 7)); this.cam.x = U.lerp(this.cam.x, c.x, k); this.cam.y = U.lerp(this.cam.y, c.y, k); this.cam.zoom = U.lerp(this.cam.zoom, c.zoom, k); }

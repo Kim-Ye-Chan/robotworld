@@ -2,10 +2,10 @@
 (function (g) {
   'use strict';
   const RW = g.RW, U = RW.U, VW = 640, VH = 360, R = Math.random, PI = Math.PI;
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d'); };
+  const mk = (w, h) => RW.Pixel.canvas(w, h);
   const COL = { dirt: ['#6b4a34', '#8a6243', '#4d3329', '#a57b52'], dust: ['#b8a488', '#94826c', '#d2c3a4'], spark: ['#fff3b0', '#ffd257', '#ff9a3c'], leaves: ['#5f9a4a', '#3f7440', '#8fbf5a', '#2f5a38'], wood: ['#a8733f', '#7c4f2c', '#c9995c'], rock: ['#8d8792', '#6a6472', '#b1aab5'], green: ['#9df0a8', '#d8ffd0', '#5fd88a'], blue: ['#9fdcff', '#d6f3ff', '#5fb4e8'], white: ['#ffffff', '#e8f0ff'] };
   const glows = new Map();
-  function glow(color) { let c = glows.get(color); if (!c) { const x = mk(128, 128), q = x.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, color); q.addColorStop(.35, color + '99'); q.addColorStop(1, color + '00'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); c = x.canvas; glows.set(color, c); } return c; }
+  function glow(color, need = 128) { let N = 128; while (N < need) N *= 2; const id = color + N, h = N / 2; let c = glows.get(id); if (!c) { const x = mk(N, N), q = x.createRadialGradient(h, h, 0, h, h, h); q.addColorStop(0, color); q.addColorStop(.35, color + '99'); q.addColorStop(1, color + '00'); x.fillStyle = q; x.fillRect(0, 0, N, N); c = x.canvas; glows.set(id, c); } return c; }
 
   class Fx {
     constructor(r) { this.r = r; this.reset(); }
@@ -102,7 +102,7 @@
         if (h.kind === 'rock' && h.warn < .4) this.r.prop(b, P.boulder, Math.round(h.x), Math.round(h.y + 6 - h.warn / .4 * 260));
         if (h.kind === 'fist' && h.warn > 0 && h.warn < .3) this.r.prop(b, P.greedy_arm, Math.round(h.x), Math.round(h.y - h.warn / .3 * 280));
         if (h.kind === 'arm_throw' && h.src) { const x = U.lerp(h.src.x, h.x, k), y = U.lerp(h.src.y - 110, h.y - 10, k) - Math.sin(k * PI) * 60; this.spin(b, P.greedy_arm_flying, x, y, w.time * 9); }
-        if (/^bread/.test(h.kind || '') && h.from) { const x = U.lerp(h.from.x, h.x, k), y = U.lerp(h.from.y - 40, h.y - 16, k) - Math.sin(k * PI) * 46, s = h.kind === 'bread_big' ? 2 : 1; const d = P.item_redbean_bread; if (d) { b.save(); b.translate(Math.round(x), Math.round(y)); b.scale(s, s); this.r.prop(b, d, 0, 8); b.restore(); } }
+        if (/^bread/.test(h.kind || '') && h.from) { const x = U.lerp(h.from.x, h.x, k), y = U.lerp(h.from.y - 40, h.y - 16, k) - Math.sin(k * PI) * 46, s = 1; const d = P.item_redbean_bread; if (d) { b.save(); b.translate(Math.round(x), Math.round(y)); b.scale(s, s); this.r.prop(b, d, 0, 8); b.restore(); } }
       }
       const g = w.robots ? w.robots('greedy_earth')[0] : null; if (g && g.throwAt) { const k = U.clamp((w.time - g.throwAt.t) / .5, 0, 1); this.spin(b, RW.PROPS.greedy_arm_flying, U.lerp(g.x, g.throwAt.x, k), U.lerp(g.y - 110, g.throwAt.y - 20, k) - Math.sin(k * PI) * 40, w.time * 9); }
       this.parts = this.parts.filter(p => (p.t += dt) < p.life);
@@ -114,20 +114,20 @@
     }
     spin(b, d, x, y, a) { if (!d) return; const i = RW.Img.get(d.src); if (!i) return; b.save(); b.translate(Math.round(x), Math.round(y)); b.rotate(Math.round(a / .5236) * .5236); b.drawImage(i, ...d.rect, -d.rect[2] >> 1, -d.rect[3] >> 1, d.rect[2], d.rect[3]); b.restore(); }
     special(b, name, e) { if (name === 'arrow') { const c = Math.cos(e.ang), s = Math.sin(e.ang), y = e.y - 20; b.lineWidth = 3; b.strokeStyle = '#1d1020'; b.beginPath(); b.moveTo(e.x - c * 11, y - s * 11); b.lineTo(e.x + c * 7, y + s * 7); b.stroke(); b.lineWidth = 1.5; b.strokeStyle = '#d8c090'; b.stroke(); b.fillStyle = '#e8eef6'; b.fillRect(Math.round(e.x + c * 7) - 1, Math.round(y + s * 7) - 1, 3, 3); } }
-    glint(b, x, y, k) { const i = glow('#ffd98a'), s = 34 * k + 8; b.globalCompositeOperation = 'lighter'; b.globalAlpha = .28 + .1 * Math.sin(this.r.now * 5); b.drawImage(i, x - s, y - s, s * 2, s * 2); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; }
+    glint(b, x, y, k) { const i = glow('#ffd98a', 84), s = 34 * k + 8; b.globalCompositeOperation = 'lighter'; b.globalAlpha = .28 + .1 * Math.sin(this.r.now * 5); b.drawImage(i, x - s, y - s, s * 2, s * 2); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; }
     stars(b, x, y) { for (let i = 0; i < 3; i++) { const a = this.r.now * 5 + i * 2.09, X = Math.round(x + Math.cos(a) * 13), Y = Math.round(y + Math.sin(a) * 4); b.fillStyle = '#ffe27a'; b.fillRect(X - 1, Y, 3, 1); b.fillRect(X, Y - 1, 1, 3); } }
     // 어두운 곳: 아론 둘레와 등불만 밝다
     light(b, w) {
-      const m = w.map, o = this.r.o; if (!m.dark) { return; } if (!this.dark) this.dark = mk(VW / 2, VH / 2); const d = this.dark; d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.clearRect(0, 0, VW / 2, VH / 2); d.fillStyle = `rgba(14,8,32,${Math.min(.88, m.dark + .1)})`; d.fillRect(0, 0, VW / 2, VH / 2); d.globalCompositeOperation = 'destination-out'; const hole = (x, y, r, a = 1) => { d.globalAlpha = a; r *= 1.25; d.drawImage(glow('#ffffff'), (x - o.x - r) / 2, (y - o.y - r) / 2, r, r); };
+      const m = w.map, o = this.r.o; if (!m.dark) { return; } if (!this.dark) this.dark = mk(VW, VH); const d = this.dark; d.setTransform(1, 0, 0, 1, 0, 0); d.globalCompositeOperation = 'source-over'; d.globalAlpha = 1; d.clearRect(0, 0, VW, VH); d.fillStyle = `rgba(14,8,32,${Math.min(.88, m.dark + .1)})`; d.fillRect(0, 0, VW, VH); d.globalCompositeOperation = 'destination-out'; const hole = (x, y, r, a = 1) => { d.globalAlpha = a; r *= 1.25; d.drawImage(glow('#ffffff', r * 2), x - o.x - r, y - o.y - r, r * 2, r * 2); };
       const p = w.player, fl = 1 + .03 * Math.sin(this.r.now * 9) + .02 * Math.sin(this.r.now * 23); hole(p.x, p.y - 20, w.acid ? 150 : 128); hole(p.x, p.y - 20, 70, .8); if (w.acid && w.acid.form !== 'board') hole(w.acid.x, w.acid.y - 24, 74, .7);
       for (const l of m.lights) hole(l.x, l.y, l.r * 1.15 * fl); for (const h of w.hazards) hole(h.x2 ? (h.x + h.x2) / 2 : h.x, h.y2 ? (h.y + h.y2) / 2 : h.y, (h.r || 80) + 30, .6); for (const e of w.ents) if (e.kind === 'robot' && !e.hidden && !e.broken && (e.aggro || e.repaired)) hole(e.x, e.y - 20, 60, .55);
-      b.save(); b.setTransform(1, 0, 0, 1, 0, 0); b.imageSmoothingEnabled = true; b.drawImage(d.canvas, 0, 0, VW, VH); b.imageSmoothingEnabled = false; b.restore();
-      b.globalCompositeOperation = 'overlay'; for (const l of m.lights) { const r = l.r * .95 * fl; if (l.x + r < o.x || l.x - r > o.x + VW || l.y + r < o.y || l.y - r > o.y + VH) continue; b.globalAlpha = .55; b.drawImage(glow(l.color || '#ffcf7a'), l.x - r, l.y - r, r * 2, r * 2); } b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+      b.save(); b.setTransform(1, 0, 0, 1, 0, 0); b.drawImage(d.canvas, 0, 0, VW, VH); b.restore();
+      b.globalCompositeOperation = 'overlay'; for (const l of m.lights) { const r = l.r * .95 * fl; if (l.x + r < o.x || l.x - r > o.x + VW || l.y + r < o.y || l.y - r > o.y + VH) continue; b.globalAlpha = .55; b.drawImage(glow(l.color || '#ffcf7a', r * 2), l.x - r, l.y - r, r * 2, r * 2); } b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
     }
     // 낮의 구름 그림자와 떠다니는 것(숲 낙엽, 마을 홀씨, 어두운 곳의 먼지와 반딧불). 위치는 시간만으로 정해져 저장할 것이 없다
     air(b, w) {
       const m = w.map, o = this.r.o, t = this.r.now, sun = this.r.sun, kind = /forest/.test(m.id) ? 'leaf' : m.dark ? 'dust' : sun ? 'seed' : 'dust'; if (m.bg) return;
-      if (sun) { const i = glow('#140c30'), W = 900, H = 620; b.globalAlpha = .15; for (let k = 0; k < 3; k++) { const sx = 520 + k * 90, x = ((k * 410 + t * 13 - o.x) % W + W) % W - 260, y = ((k * 270 + t * 5 - o.y) % H + H) % H - 200; b.drawImage(i, o.x + x - sx / 2 + 130, o.y + y - 100, sx, 300); } b.globalAlpha = 1; }
+      if (sun) { const i = glow('#140c30', 720), W = 900, H = 620; b.globalAlpha = .15; for (let k = 0; k < 3; k++) { const sx = 520 + k * 90, x = ((k * 410 + t * 13 - o.x) % W + W) % W - 260, y = ((k * 270 + t * 5 - o.y) % H + H) % H - 200; b.drawImage(i, o.x + x - sx / 2 + 130, o.y + y - 100, sx, 300); } b.globalAlpha = 1; }
       const n = kind === 'leaf' ? 12 : kind === 'seed' ? 9 : 14, W = VW + 40, H = VH + 40;
       for (let k = 0; k < n; k++) {
         const s = ((k * 2654435761) >>> 0) % 9973 / 7, vx = kind === 'leaf' ? 16 : kind === 'seed' ? 9 : 3, vy = kind === 'leaf' ? 13 : kind === 'seed' ? -3 : -4, x = o.x - 20 + (((s * 7 + t * vx + Math.sin(t * .9 + s) * 12 - o.x) % W) + W) % W, y = o.y - 20 + (((s * 3.1 + t * vy + Math.cos(t * .7 + s) * 7 - o.y) % H) + H) % H, X = Math.round(x), Y = Math.round(y);

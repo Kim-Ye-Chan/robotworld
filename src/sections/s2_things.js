@@ -57,7 +57,7 @@
         b.fillStyle = '#644b50'; b.fillRect(-6, -51, 7, 1); b.fillRect(-1, -53, 2, 4);
       } else if (q.fixture === 'manifest') {
         box(b, -21, -35, 42, 23, '#a38975');
-        b.font = '700 7px sans-serif'; b.fillStyle = '#493b43'; b.fillText('정원 120명', -17, -26);
+        b.fillStyle = '#493b43'; RW.Pixel.scrawl(b, -17, -31, 9); RW.Pixel.tiny(b, '120', -5, -32); RW.Pixel.scrawl(b, 9, -31, 5);
         for (let i = 0; i < 5; i++) b.fillRect(-16 + i * 4, -22 + i % 2, 1, 6);
       } else if (q.fixture === 'lifeboat') {
         for (let i = 0; i < 6; i++) {
@@ -153,11 +153,10 @@
       }
       if (q.exhibit === 'names') {
         box('#343944', -35, -50, 70, 39); box('#b8a695', -34, -49, 68, 37); box('#6d6f74', -31, -46, 62, 31);
-        b.fillStyle = '#e0cdb3'; b.font = '7px monospace'; b.textAlign = 'left';
-        b.fillText('조이니호', x - 16, y - 38);
-        for (let i = 0; i < 3; i++) b.fillText(['이…', '최…', '김…'][i], x - 23, y - 30 + i * 6);
+        b.fillStyle = '#e0cdb3'; RW.Pixel.scrawl(b, x - 14, y - 43, 28);
+        for (let i = 0; i < 3; i++) RW.Pixel.scrawl(b, x - 27, y - 35 + i * 6, 13 + i * 3);
         box('#4d515e', -4, -32, 28, 9);
-        if (w.flag('s2_monument_done')) b.fillText('조이 전파사', x - 3, y - 26);
+        if (w.flag('s2_monument_done')) RW.Pixel.scrawl(b, x - 1, y - 30, 22);
         return;
       }
       box('#352b3d', -34, -45, 68, 43); box('#756568', -31, -40, 62, 34);
@@ -172,7 +171,7 @@
         box('#6d5661', -6, -26, 5, 1); box('#6d5661', -2, -29, 3, 3);
       } else {
         box('#665b61', -25, -34, 31, 11); box('#d8c9ab', -24, -33, 29, 9); box('#c2b5a1', 10, -34, 13, 13);
-        b.fillStyle = '#504d58'; b.font = 'bold 5px monospace'; b.textAlign = 'left'; b.fillText('ASSIST-D', x - 22, y - 27);
+        b.fillStyle = '#504d58'; RW.Pixel.tiny(b, 'ASSIST', x - 22, y - 31);
       }
       box('#b2c7c3', -31, -42, 62, 2); box('#9ea9ac', -30, -17, 60, 3);
       box('#9b8578', -31, -13, 62, 2); box('#4f4556', -27, -4, 54, 2);
@@ -194,13 +193,11 @@
     };
     e.draw = (b, q, w, r) => {
       const x = Math.round(q.x), y = Math.round(q.y);
-      b.save(); b.translate(x, y); b.scale(1.69, 1.45);
-      b.filter = 'saturate(.68)';
-      r.prop(b, RW.PROPS.wreck_hull, 0, 0);
-      b.filter = 'none';
-      b.fillStyle = '#374e53'; b.fillRect(-82, -50, 62, 11);
-      b.fillStyle = '#8fa19b'; b.fillRect(-80, -49, 59, 1);
-      b.fillStyle = '#ccbd99'; b.font = '700 8px sans-serif'; b.fillText('조이니호', -72, -41);
+      b.save(); b.translate(x, y); 
+      { const hull = RW.PROPS.wreck_hull, sheet = RW.Img.get(hull.src); if (sheet) b.drawImage(RW.Pixel.faded(sheet, hull.rect, .68, hull.src), -hull.anchor[0], -hull.anchor[1]); }
+      b.fillStyle = '#374e53'; b.fillRect(-82, -54, 62, 15);
+      b.fillStyle = '#8fa19b'; b.fillRect(-80, -53, 59, 1);
+      b.fillStyle = '#ccbd99'; b.font = '12px sans-serif'; b.fillText('조이니호', -75, -42);
       b.fillStyle = '#242f3d'; b.fillRect(-11, -28, 37, 24);
       b.fillStyle = '#748384'; b.fillRect(-11, -26, 3, 21); b.fillRect(20, -26, 3, 19);
       const log = w.find('npc', 'log_door');
@@ -226,10 +223,8 @@
     e.draw = (b, q, w, r) => {
       const x = Math.round(q.x), y = Math.round(q.y + Math.sin(w.time * 2.8) * 2), art = RW.PROPS.taxi_sub;
       r.shadow(b, x, Math.round(q.y) + 3, 42, 7, .32);
-      b.save(); b.translate(x, y); b.scale(1.72, 1.62);
-      b.filter = 'saturate(.68)';
-      r.prop(b, art, 0, 0);
-      b.filter = 'none';
+      b.save(); b.translate(x, y); 
+      { const hull = art, sheet = RW.Img.get(hull.src); if (sheet) b.drawImage(RW.Pixel.faded(sheet, hull.rect, .68, hull.src), -hull.anchor[0], -hull.anchor[1]); }
       b.fillStyle = '#344755'; b.fillRect(-17, -33, 38, 14);
       b.fillStyle = '#222a37'; b.fillRect(-15, -32, 34, 12);
       for (const p of [-10, 3, 13]) { b.fillStyle = '#46515b'; b.fillRect(p, -27, 6, 6); }

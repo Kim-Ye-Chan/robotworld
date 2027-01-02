@@ -5,9 +5,10 @@
   const RW = g.RW, U = RW.U, M = RW.BVMath, A = RW.BVActors, VW = 640, VH = 360, PI = Math.PI, R = Math.random, mk = RW.BVScene.mk;
   const WIDE = /enemy|flee|down/, CLOSE = /aim|repair|break|outro/; // 물러난 시점, 조금 더 다가선 시점
   const COL = { spark: ['#fff3b0', '#ffd257', '#ff9a3c'], dirt: ['#6b4a34', '#8a6243', '#a57b52'], dust: ['#b8a488', '#94826c', '#d2c3a4'], blue: ['#9fdcff', '#d6f3ff', '#5fb4e8'], green: ['#9df0a8', '#d8ffd0', '#5fd88a'], white: ['#ffffff', '#ffe9c0'], smoke: ['#5a5262', '#7a7284', '#3c3444'] };
-  const pic = new Map(); RW.BVPic = src => pic.get(src) || RW.Img.get(src); // 풀어 둔 그림이 있으면 그것을
+  const battleTexture = src => src.startsWith('assets/battle/');
+  RW.BVPic = src => RW.Img.get(src);
   RW.BattleView = {
-    now: 0, miss: 0, queue: [], B: null, w: null, hands: new RW.BVHands(), outT: 0, parts: [], pops: [], rings: [],
+    now: 0, B: null, w: null, hands: new RW.BVHands(), outT: 0, parts: [], pops: [], rings: [],
     active: w => !!(w && w.mode === 'battle' && w.battle),
     // 지금 흘러야 할 곡. null이면 필드의 곡을 그대로 쓴다. ''는 정적
     tune(w) { const b = w && w.battle; if (!this.active(w)) return null; if (b.phase === 'down') return ''; if (b.phase === 'break') return 'win_break'; if (b.phase === 'outro') return b.result && b.result.kind === 'broken' ? 'win_break' : b.result && b.result.kind === 'repaired' ? 'win_fix' : w.map.music || ''; if (b.phase === 'intro' && !b.short) return b.def.stages ? 'boss_in' : 'battle_in'; if (b.phase === 'repair') return 'repair'; return b.music || 'battle'; },
@@ -33,7 +34,7 @@
       const gh = this.ghost; this.foeAt = gh ? at(gh.x + gh.vx * gh.t, gh.d + gh.vd * gh.t) : at(U.lerp(0, f.x, enemy ? 1 : wide), U.lerp(1, f.d, enemy ? 1 : wide) + this.re * .8); if (enemy && f.pose === 'attack' && !gh && R() < dt * 40) this.burst(1, this.foeAt, COL.dust, { v: 40, vz: 24 });
       this.veil = ease(this.veil, enemy && me.d > f.d + .03 && Math.abs(me.x - f.x) < .36 ? .45 : 1, 10); // 로봇 뒤로 들어가면 로봇이 비친다
       this.cam = M.camera(this.A, sh); this.rat = Math.min(.42, M.flat(this.cam, sh.sa)); const q = w.shake > .3 ? Math.min(5, w.shake * .42) : 0; this.sx = (R() * 2 - 1) * q; this.sy = (R() * 2 - 1) * q;
-      for (const a of B.attacks || []) if (a.live && !this.seen.has(a)) { this.seen.add(a); if (M.shape(a) === 'round') { const p = at(a.x, a.d); this.burst(18, p, COL.dirt, { v: 80, vz: 90 }); this.ring(p, 40, '#e8c890'); } }
+      for (const a of B.attacks || []) if (a.live && !this.seen.has(a)) { this.seen.add(a); if (!a.growth && M.shape(a) === 'round') { const p = at(a.x, a.d); this.burst(18, p, COL.dirt, { v: 80, vz: 90 }); this.ring(p, 40, '#e8c890'); } }
       const it = B.menu && B.menu.items[B.menu.cursor], path = B.menu && B.menu.path[B.menu.path.length - 1]; this.picking = ph === 'aim' || ph === 'menu' && path === 'look'; this.sel = ph === 'aim' && B.aim ? B.aim.part : path === 'look' && it ? it.id : null; this.hands.step(ph === 'repair' ? B.repair : null, dt); if (ph === 'repair') this.lastRepair = B.repair;
     },
     // ---- 사건 ----
@@ -71,8 +72,8 @@
       if (this.B !== w.battle) this.begin(w); const B = this.B, raw = Math.min(dt, .1); dt = w.hitstop > 0 ? 0 : Math.min(dt, .05); this.track(w, dt); this.S = S; const sc = this.scene, intro = B.phase === 'intro', I = M.intro(intro ? U.clamp(B.t / ((B.def && B.def.introT || .95) * (B.short ? .6 : 1)), 0, 1) * M.INTRO.total : M.INTRO.total), hk = this.hands.k, repair = B.repair || this.lastRepair, inset = hk > 0 && repair;
       sc.pump(Math.ceil(raw * 60 * (intro ? 3 : 1))); sc.again(); b.setTransform(S, 0, 0, S, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.imageSmoothingEnabled = false;
       if (I.field < 1) {
-        const z = intro ? 1 + I.dolly * .3 : 1; b.save(); if (z > 1.001) { b.translate(320, 170); b.scale(z, z); b.translate(-320, -170); } b.translate(this.sx, this.sy); sc.draw(b, this.u, this.cam, this.shot); A.ground(b, this, B.attacks);
-        const L = [{ D: this.cam.y - this.foeAt.y, k: 0 }, { D: this.cam.y - this.meAt.y, k: 1 }]; if (B.acid) L.push({ D: this.cam.y - this.acidAt.y, k: 2 }); if (this.u > .02) for (const o of this.A.obstacles || []) if (!o.tile && !o.gone) L.push({ D: this.cam.y - o.py, k: 3, o }); for (const q of M.order(L)) { if (q.k === 3) this.cover(b, q.o); else if (q.k === 0) A.foe(b, this, B.foe); else if (q.k === 1) A.aaron(b, this, B.me); else A.acid(b, this, B.acid); }
+        b.save(); b.translate(this.sx, this.sy); sc.draw(b, this.u, this.cam, this.shot); A.ground(b, this, B.attacks);
+        const L = [{ D: this.cam.y - this.foeAt.y, k: 0 }, { D: this.cam.y - this.meAt.y, k: 1 }]; if (B.acid) L.push({ D: this.cam.y - this.acidAt.y, k: 2 }); if (this.u > .02) for (const o of this.A.obstacles || []) if (!o.tile && !o.gone) L.push({ D: this.cam.y - o.py, k: 3, o }); for (const a of B.attacks || []) if (a.growth) L.push({ D: this.cam.y - this.at2(a.x, a.d).y, k: 4, a }); for (const q of M.order(L)) { if (q.k === 4) A.growth(b, this, q.a); else if (q.k === 3) this.cover(b, q.o); else if (q.k === 0) A.foe(b, this, B.foe); else if (q.k === 1) A.aaron(b, this, B.me); else A.acid(b, this, B.acid); }
         A.air(b, this, B.attacks); if (B.foe.id === 'greedy_water') this.waterCurrent(b); if (hk <= 0) this.fxDraw(b, dt); this.air(b, dt); if (B.slow > 0 && B.phase === 'enemy') { b.fillStyle = 'rgba(52,104,214,.17)'; b.fillRect(-60, -20, VW + 120, VH + 40); } A.marks(b, this, B, this.sel); b.restore();
       }
       if (inset) {
@@ -81,7 +82,7 @@
 
       }
       if (intro) this.intro(b, I); const dark = B.phase === 'flee' ? U.clamp(B.t / .9, 0, 1) * .7 : B.phase === 'down' ? U.clamp(B.t / 1.1, 0, 1) : 0; if (dark) { b.fillStyle = `rgba(7,4,11,${dark})`; b.fillRect(0, 0, VW, VH); }
-      this.text(b, S, dt); if (B.phase === 'outro' || B.phase === 'flee') { const k = this.b = this.b || mk(VW * 2, VH * 2); k.drawImage(b.canvas, 0, 0, VW * 2, VH * 2); this.outT = .5; }
+      this.text(b, S, dt); if (B.phase === 'outro' || B.phase === 'flee') { const k = this.b = this.b || mk(VW, VH); k.drawImage(b.canvas, 0, 0); this.outT = .5; }
     },
     waterCurrent(b) {
       const m = this.B.mem, f = M.project(this.cam, this.foeAt);
@@ -102,7 +103,7 @@
         if (m.pump) {
           const item = RW.PROPS.item_pump, art = item && RW.Img.get(item.src);
           const x = Math.round(p.x + 13), y = Math.round(p.y - 37);
-          if (art) b.drawImage(art, ...item.rect, x - 8, y - 12, 24, 24);
+          if (art) b.drawImage(art, ...item.rect, x - 8, y - 12, Math.min(24, item.rect[2]), Math.min(24, item.rect[3]));
           else {
             b.fillStyle = '#2d394d'; b.fillRect(x - 7, y - 6, 18, 11);
             b.fillStyle = '#88999b'; b.fillRect(x - 6, y - 5, 14, 7);
@@ -123,22 +124,54 @@
     },
     // 엄폐물: 아론이나 로봇이 뒤에 있으면 비친다
     cover(b, o) { const P = RW.PROPS[o.prop]; if (!P) return; const hides = q => q && q.y < o.py - 1 && Math.abs(q.x - o.px) < P.rect[2] * .5 && o.py - q.y < P.rect[3] * .8; o.va = o.va === undefined ? 1 : o.va + ((P.rect[3] > 34 && hides(this.meAt) ? .45 : 1) - o.va) * .2; if (o.hit > 0) o.hit -= 1 / 60; this.scene.solid(b, this.cam, o, o.va > .98 ? 1 : o.va, o.hit > 0 ? Math.sin(this.now * 60) * 2 : 0); },
-    // 멈춤 → 충격 → 빨려 들어감. 필드의 마지막 화면이 로봇 쪽으로 커지다 녹는다
+    // 멈춤 → 충격 → 빨려 들어감. 필드의 마지막 화면이 흔들리다 녹는다. 화면을 키우면 도트가 굵어지므로 조여드는 선과 고리로 힘을 준다
     intro(b, I) {
-      const F = this.focus || { x: 320, y: 180 }; if (this.snap && I.field > 0) { b.save(); b.globalAlpha = I.field; const k = 1 - Math.exp(-(I.zoom - 1) * 1.4); b.translate(F.x + (320 - F.x) * k + (R() * 2 - 1) * I.shake, F.y + (165 - F.y) * k + (R() * 2 - 1) * I.shake); b.scale(I.zoom, I.zoom); b.drawImage(this.snap.canvas, -F.x, -F.y); b.restore(); }
+      const F = this.focus || { x: 320, y: 180 }; if (this.snap && I.field > 0) { b.save(); b.globalAlpha = I.field; b.drawImage(this.snap.canvas, (R() * 2 - 1) * I.shake, (R() * 2 - 1) * I.shake); b.restore(); }
       b.globalAlpha = I.dim * I.field; b.fillStyle = '#0a0514'; b.fillRect(0, 0, VW, VH); b.globalAlpha = 1; const near = I.field * (I.zoom < 1.3 ? 1 : .4), cx = 320 + (F.x - 320) * near, cy = 165 + (F.y - 165) * near;
       if (I.ring > 0 && I.ring < 1) for (let i = 0; i < 2; i++) { b.globalAlpha = (1 - I.ring) * (i ? .35 : .75); b.strokeStyle = '#ffe2b0'; b.lineWidth = (1 - I.ring) * 9 + 1; b.beginPath(); b.arc(cx, cy, 20 + M.out3(I.ring) * (230 + i * 70), 0, 2 * PI); b.stroke(); } b.globalAlpha = 1;
       if (I.lines > .01) { const r = U.rng(7 + Math.floor(this.now * 24)), P = (a, d) => [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; b.fillStyle = `rgba(14,6,26,${.75 * I.lines})`; for (let i = 0; i < 34; i++) { const a = r() * 2 * PI, w = .012 + r() * .03; b.beginPath(); b.moveTo(...P(a, 120 + r() * 120)); b.lineTo(...P(a - w, 520)); b.lineTo(...P(a + w, 520)); b.fill(); } }
       if (I.white > .01) { b.fillStyle = `rgba(255,240,214,${I.white})`; b.fillRect(0, 0, VW, VH); }
     },
     text(c, S, dt) { c.setTransform(S, 0, 0, S, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; this.pops = this.pops.filter(p => (p.t += dt) < 1); for (const p of this.pops) { const k = M.out3(Math.min(1, p.t / .35)), px = p.big ? 26 : 21, y = p.y - 26 * k; c.globalAlpha = p.t > .7 ? (1 - p.t) / .3 : 1; c.font = `800 ${px * (1.3 - .3 * k)}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif`; c.lineWidth = 5; c.strokeStyle = '#1d1020'; c.strokeText(p.text, p.x, y); c.fillStyle = p.c; c.fillText(p.text, p.x, y); } c.globalAlpha = 1; },
-    // 필드에 있는 동안: 이 맵에서 만날 로봇과 아론의 그림을 한 장씩 풀어 둔다(첫 전투에서 멈칫하지 않게)
+    // 현재 조우에 필요한 화면 리소스를 준비한다. 실패하면 기존 필드 도트가 대체한다.
+    actorSources(w, foe) {
+      const sprites = RW.BATTLE_SPRITES, id = foe.sprite || foe.id;
+      const equipped = RW.ITEMS[w.G.weapon] || {};
+      const aaron = sprites['aaron_back_' + (equipped.upgradeFrom || w.G.weapon)] || sprites.aaron_back;
+      const hero = [aaron?.src, w.acid && sprites.acid_back?.src];
+      const sprite = foe.repaired && sprites[id + '_fixed'] || sprites[id];
+      return [...new Set([sprite?.src || RW.SPRITES[id]?.src, ...hero, id === 'bioment' && RW.BATTLE_SPRITES.bioment.growth.src].filter(Boolean))];
+    },
+    prepare(w) {
+      const f = w.battle.foe;
+      const sources = this.actorSources(w, f.ent || f);
+      for (const src of sources) RW.Img.get(src);
+      return sources.every(src => RW.Img.status(src) !== 'loading');
+    },
+    // 가까운 조우만 한 장씩 미리 준비한다. 디코딩과 그리기는 같은 Img 캐시를 쓴다.
     warm(w) {
-      if (this.warmFor !== w.map) { this.warmFor = w.map; const S = RW.BATTLE_SPRITES || {}, it = RW.ITEMS[w.G.weapon] || {}, L = []; for (const e of w.ents) if (e.kind === 'robot') for (const id of [e.sprite || e.id, (e.sprite || e.id) + '_fixed']) if (S[id]) { L.push(S[id].src); for (const k in (RW.HANDS || {}).parts || {}) if (k.startsWith(id + '/')) L.push(RW.HANDS.parts[k].src); } if (L.length) { const t = 'aaron_back_' + (it.upgradeFrom || w.G.weapon), H = RW.HANDS || {}; L.push((S[t] || S.aaron_back || {}).src, w.acid && (S.acid_back || {}).src, ((H.tools || {}).wrench || {}).src, ((H.pieces || {}).screw || {}).src); for (const d of (RW.BACKDROPS || {})[w.map.id] || Object.values(RW.BACKDROPS || {}).flat()) L.push(d.src); } this.queue = [...new Set(L.filter(Boolean))]; }
-      if (this.queue.length && !this.busy) { const src = this.queue[0], i = RW.Img.get(src); if (i) { this.queue.shift(); if (!RW.LITE && !pic.has(src) && g.createImageBitmap) { this.busy = true; g.createImageBitmap(i).then(q => pic.set(src, q)).catch(() => {}).then(() => { this.busy = false; }); } } else if (++this.miss > 200) { this.miss = 0; this.queue.shift(); } }
+      const now = g.performance.now();
+      if (w.map === this.warmMap && now < this.nextWarm) return;
+      this.warmMap = w.map;
+      this.nextWarm = now + 140;
+      if (now >= (this.nextTrim || 0)) {
+        this.nextTrim = now + 2000;
+        if (!RW.LITE) RW.Img.sweep({ accept: battleTexture, cap: 48 * 1024 * 1024 });
+      }
+      if (RW.Img.pending() >= 3) return;
+      const nearby = w.robots().filter(e => !e.gone && !e.broken && !e.repaired &&
+        RW.BATTLE_SPRITES[e.sprite || e.id] && U.dist(e, w.player) < 420);
+      nearby.sort((a, b) => U.dist(a, w.player) - U.dist(b, w.player));
+      if (!nearby.length) return;
+      const art = [
+        ...nearby.flatMap(e => this.actorSources(w, e)),
+        ...['dust', 'impact', 'spark'].map(id => RW.BATTLE_FX?.[id]?.src)
+      ];
+      const next = art.find(src => src && RW.Img.status(src) === 'new');
+      if (next) RW.Img.get(next);
     },
     // 필드로 돌아온 뒤: 마지막 전투 화면이 옅어지며 물러난다
-    after(ctx, w, dt, S) { this.warm(w); if (!(this.outT > 0) || this.active(w)) return; if (w !== this.w) { this.outT = 0; return; } this.B = null; this.outT -= Math.min(dt, .05); const k = U.clamp(this.outT / .5, 0, 1); if (k <= 0 || !this.b) return; const z = 1 + (1 - k) * .16, W = VW * S * z, H = VH * S * z; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = M.ease(k); ctx.imageSmoothingEnabled = true; ctx.drawImage(this.b.canvas, (VW * S - W) / 2, (VH * S - H) / 2, W, H); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1; },
+    after(ctx, w, dt, S) { this.warm(w); if (!(this.outT > 0) || this.active(w)) return; if (w !== this.w) { this.outT = 0; return; } this.B = null; this.outT -= Math.min(dt, .05); const k = U.clamp(this.outT / .5, 0, 1); if (k <= 0 || !this.b) return; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = M.ease(k); ctx.drawImage(this.b.canvas, 0, 0); ctx.globalAlpha = 1; },
   };
-  if (RW.BATTLE_UI) RW.Img.get(RW.BATTLE_UI.src); if (!RW.LITE) for (const d of Object.values(RW.BATTLE_FX || {})) RW.Img.get(d.src); if (!RW.LITE) for (const d of Object.values(RW.BATTLE_SPRITES || {})) RW.Img.get(d.src); // 첫 전투에서 그림이 늦지 않게 미리 부른다
+  if (RW.BATTLE_UI) RW.Img.get(RW.BATTLE_UI.src);
 })(globalThis);

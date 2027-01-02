@@ -2,11 +2,72 @@
 (function (g) {
   'use strict';
   const RW = g.RW, U = RW.U, M = RW.BVMath, PI = Math.PI, R = Math.random, sin = Math.sin;
+  const growthMasks = [];
+  const PIXEL = 2;
+  const rimPaths = new WeakMap(), plantPaths = new WeakMap();
+  const snap = n => Math.round(n / PIXEL) * PIXEL;
+  const cameraKey = ({ cam: c, shot: s }) => [c.x, c.y, c.h, c.f, c.hy, s.half, s.gap].join(',');
+  const project = (V, x, d) => M.project(V.cam, V.at2(x, d));
+
+  function dash(path, p, q) {
+    let x = snap(p.x), y = snap(p.y);
+    const endX = snap(q.x), endY = snap(q.y);
+    const dx = Math.abs(endX - x), dy = -Math.abs(endY - y);
+    const sx = x < endX ? PIXEL : -PIXEL, sy = y < endY ? PIXEL : -PIXEL;
+    let error = dx + dy, step = 0;
+    for (;;) {
+      if (step++ % 7 < 4) path.rect(x, y, PIXEL, PIXEL);
+      if (x === endX && y === endY) break;
+      const next = error * 2;
+      if (next >= dy) { error += dy; x += sx; }
+      if (next <= dx) { error += dx; y += sy; }
+    }
+  }
+
+  function plantShape(V, a) {
+    const G = RW.Battle.ground, depth = a.r / G.H;
+    const top = project(V, a.x, a.d + depth), bottom = project(V, a.x, a.d - depth);
+    const fill = new RW.Pixel.Path(), edge = new RW.Pixel.Path();
+    if (!top || !bottom) return { fill, edge };
+    const rows = [];
+    for (let y = Math.max(0, snap(top.y)); y < Math.min(M.VH, snap(bottom.y)); y += PIXEL) {
+      const line = M.row(V.cam, y + PIXEL / 2);
+      if (!line) continue;
+      const d = 1 - (line.y - V.A.y) / V.shot.gap, dy = (d - a.d) * G.H;
+      if (Math.abs(dy) >= a.r) continue;
+      const half = Math.sqrt(a.r ** 2 - dy ** 2) * V.shot.half / (G.W / 2);
+      const center = V.A.x + a.x * V.shot.half;
+      const x0 = snap((center - half - line.x0) * line.s);
+      const x1 = snap((center + half - line.x0) * line.s);
+      if (x1 > x0) rows.push([y, x0, x1]);
+    }
+    rows.forEach(([y, x0, x1], i) => {
+      fill.rect(x0, y, x1 - x0, PIXEL);
+      const above = rows[i - 1], below = rows[i + 1];
+      const left = above && below ? Math.max(x0 + PIXEL, above[1], below[1]) : x1;
+      const right = above && below ? Math.min(x1 - PIXEL, above[2], below[2]) : x0;
+      if (left >= right) edge.rect(x0, y, x1 - x0, PIXEL);
+      else {
+        edge.rect(x0, y, left - x0, PIXEL);
+        edge.rect(right, y, x1 - right, PIXEL);
+      }
+    });
+    return { fill, edge };
+  }
+
+  function pixelLayer(b, V, draw) {
+    b.save();
+    // 화면 흔들림도 픽셀 단위로 맞춰 사각 픽셀의 중간에 걸치지 않게 한다.
+    b.translate(snap(V.sx) - V.sx, snap(V.sy) - V.sy);
+    draw();
+    b.restore();
+  }
   Object.assign(RW.BVActors, {
     // ---- 땅 위의 위험 ----
-    color: a => /root/.test(a.kind) ? '181,143,85' : /^(waterfist|water_drop|puddle|wave|whirl)$/.test(a.kind) ? '98,191,240' : a.height === 'low' ? '110,214,255' : a.height === 'high' ? '255,206,92' : a.tint || '255,96,62',
+    color: a => a.growth ? '103,219,104' : /root/.test(a.kind) ? '181,143,85' : /^(waterfist|water_drop|puddle|wave|whirl)$/.test(a.kind) ? '98,191,240' : a.height === 'low' ? '110,214,255' : a.height === 'high' ? '255,206,92' : a.tint || '255,96,62',
     ground(b, V, list) {
       for (const a0 of list || []) {
+        if (a0.growth) { this.plantZone(b, V, a0); continue; }
         const a = M.toView(a0), c = this.color(a), al = M.warnAlpha(a), P = (x, d) => M.project(V.cam, V.at2(x, d)), quad = (x0, x1, d0, d1, f) => { const q = [P(x0, d0), P(x1, d0), P(x1, d1), P(x0, d1)]; if (q.some(v => !v)) return null; b.fillStyle = f; b.beginPath(); q.forEach((v, i) => i ? b.lineTo(v.x, v.y) : b.moveTo(v.x, v.y)); b.closePath(); b.fill(); return q; };
         const edge = (q, k) => { if (!q) return; b.strokeStyle = `rgba(${c},${k})`; b.lineWidth = 1.5; b.beginPath(); q.forEach((v, i) => i ? b.lineTo(v.x, v.y) : b.moveTo(v.x, v.y)); b.closePath(); b.stroke(); }, hw = (a.w || .4) / 2, ks = M.shape(a);
         if (a.dmg < 0) continue; if (ks === 'throw' || ks === 'round') { const gx = ks === 'throw' && a.to !== undefined ? a.to : a.x, q = P(gx, ks === 'throw' ? .12 : a.d || 0); if (!q) continue; const rx = (a.r !== undefined ? a.r : hw) * V.shot.half * q.s, ry = (a.rd !== undefined ? a.rd * V.shot.gap * q.s : rx) * M.flat(V.cam, q.s); b.fillStyle = `rgba(${c},${al * .7})`; b.beginPath(); b.ellipse(q.x, q.y, rx, ry, 0, 0, 2 * PI); b.fill(); b.fillStyle = `rgba(18,8,24,${.25 + .3 * (a.warn || 0)})`; b.beginPath(); b.ellipse(q.x, q.y, rx * (.3 + .55 * (a.warn || 0)), ry * (.3 + .55 * (a.warn || 0)), 0, 0, 2 * PI); b.fill(); b.strokeStyle = `rgba(${c},${.5 + al * .6})`; b.lineWidth = 1.6; b.beginPath(); b.ellipse(q.x, q.y, rx, ry, 0, 0, 2 * PI); b.stroke(); }
@@ -15,6 +76,68 @@
         else { const x = a.x, n = 9, k = a.live ? 1 : U.clamp(a.warn || 0, 0, 1); edge(quad(x - hw, x + hw, .94, -.12, `rgba(${c},${al * .5})`), .35 + al * .6); for (let i = 0; i < n; i++) { const e0 = .94 - ((i + (V.now * 2.4) % 1) / n) * 1.06, e1 = Math.max(-.12, e0 - .055); if (e0 < .94 - 1.06 * (.25 + .75 * k)) break; quad(x - hw * .8, x + hw * .8, e0, e1, `rgba(${c},${.12 + al * .6})`); } }
         if (!a.live && !/trail|ring/.test(ks)) this.cue(b, V, a, c);
       }
+    },
+    arenaRim(b, V) {
+      if (V.u <= .6 || !V.B.arena) return;
+      const arena = V.B.arena, key = cameraKey(V);
+      let cached = rimPaths.get(arena);
+      if (!cached || cached.key !== key) {
+        const path = new RW.Pixel.Path();
+        for (const [x0, d0, x1, d1] of RW.Battle.ground.rim(V.B)) {
+          const p = project(V, x0, d0), q = project(V, x1, d1);
+          if (p && q) dash(path, p, q);
+        }
+        cached = { key, path };
+        rimPaths.set(arena, cached);
+      }
+      pixelLayer(b, V, () => {
+        b.fillStyle = 'rgba(223,207,165,.5)';
+        b.fill(cached.path);
+      });
+    },
+    plantZone(b, V, a) {
+      const key = cameraKey(V);
+      let cached = plantPaths.get(a);
+      if (!cached || cached.key !== key) {
+        cached = { key, ...plantShape(V, a) };
+        plantPaths.set(a, cached);
+      }
+      const bright = a.live || a.warn >= .5;
+      pixelLayer(b, V, () => {
+        b.fillStyle = bright ? 'rgba(32,76,41,.44)' : 'rgba(32,76,41,.28)';
+        b.fill(cached.fill);
+        b.fillStyle = bright ? 'rgba(141,221,96,.88)' : 'rgba(111,181,85,.68)';
+        b.fill(cached.edge);
+        if (!a.live) this.cue(b, V, a, '151,224,111');
+      });
+    },
+    growth(b, V, a) {
+      const atlas = RW.BATTLE_SPRITES.bioment.growth, img = RW.Img.get(atlas.src);
+      const q = M.project(V.cam, V.at2(a.x, a.d));
+      if (!img || !q) return;
+      const [w, h] = atlas.cell;
+      const col = a.live ? 2 : Number(a.warn >= .5), row = Number(a.growth === 'fern');
+      const index = row * atlas.columns + col;
+      let edge = growthMasks[index];
+      if (!edge) {
+        const mask = RW.BVScene.mk(w, h);
+        for (const [x, y] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+          mask.drawImage(img, col * w, row * h, w, h, x, y, w, h);
+        }
+        mask.globalCompositeOperation = 'source-in';
+        mask.fillStyle = '#9eff78';
+        mask.fillRect(0, 0, w, h);
+        edge = growthMasks[index] = mask.canvas;
+      }
+      const scale = Math.min(1, a.r * V.shot.half * q.s / (105 * 96));
+      const dw = Math.max(1, Math.round(w * scale)), dh = Math.max(1, Math.round(h * scale));
+      const x = Math.round(q.x - dw / 2), y = Math.round(q.y - atlas.anchorY * scale);
+      b.save();
+      b.globalAlpha = a.surge ? .85 + .15 * sin(V.now * 12) : .78;
+      b.drawImage(edge, x, y, dw, dh);
+      b.globalAlpha = 1;
+      b.drawImage(img, col * w, row * h, w, h, x, y, dw, dh);
+      b.restore();
     },
     // 넓은 땅의 위험: 퍼지는 고리, 부채꼴, 곧은 띠, 남아 있는 자국
     zone(b, V, a, ks, c, al) {
@@ -28,7 +151,10 @@
     },
     // 피하는 법을 모양으로도 알린다: 낮으면 위로(뛰기), 높으면 방패(막기), 전부면 좌우(비키기)
     cue(b, V, a, c) {
-      const q = M.project(V.cam, V.at2(a.to !== undefined ? a.to : /sweep|wave/.test(M.shape(a)) ? 0 : U.clamp(a.x, -.9, .9), /round|sweep|fan/.test(M.shape(a)) ? a.d || 0 : a.to !== undefined ? .16 : .5)); if (!q) return; const s = 2, y = q.y - 3 - Math.abs(sin(V.now * 5)) * 3, px = (x, Y, w, h) => { b.fillStyle = '#1d1020'; b.fillRect(q.x + x * s - 1.5, y + Y * s - 1.5, w * s + 3, h * s + 3); }, on = (x, Y, w, h) => { b.fillStyle = `rgb(${c})`; b.fillRect(q.x + x * s, y + Y * s, w * s, h * s); };
+      const q = M.project(V.cam, V.at2(a.to !== undefined ? a.to : /sweep|wave/.test(M.shape(a)) ? 0 : U.clamp(a.x, -.9, .9), /round|sweep|fan/.test(M.shape(a)) ? a.d || 0 : a.to !== undefined ? .16 : .5)); if (!q) return; const s = 2, float = q.y - 3 - Math.abs(sin(V.now * 5)) * 3;
+      const qx = a.growth ? snap(q.x) : q.x, y = a.growth ? snap(float) : float, edge = a.growth ? PIXEL : 1.5;
+      const px = (x, Y, w, h) => { b.fillStyle = '#1d1020'; b.fillRect(qx + x * s - edge, y + Y * s - edge, w * s + edge * 2, h * s + edge * 2); };
+      const on = (x, Y, w, h) => { b.fillStyle = `rgb(${c})`; b.fillRect(qx + x * s, y + Y * s, w * s, h * s); };
       const S = a.height === 'low' ? [[-1, -9, 2, 2], [-2, -7, 4, 2], [-3, -5, 6, 1], [-1, -4, 2, 4]] : a.height === 'high' ? [[-3, -9, 6, 4], [-2, -5, 4, 2], [-1, -3, 2, 2]] : [[-7, -5, 2, 2], [-6, -6, 2, 4], [-4, -5, 3, 2], [1, -5, 3, 2], [4, -6, 2, 4], [5, -5, 2, 2]]; S.forEach(r => px(...r)); S.forEach(r => on(...r));
     },
     // 날아오는 것, 휘두르는 자국
@@ -76,18 +202,18 @@
           b.fillStyle = '#aa5b44'; b.fillRect(-7, -2, 12, 4);
           b.fillStyle = '#ffe5a4'; b.fillRect(-4, -1, 9, 2);
         }
-      } else if (im) { const w = P.rect[2], h = P.rect[3], g = (a.kind === 'arm_throw' ? 62 : /^bread/.test(a.kind) ? 40 : 27) / Math.max(w, h) * big * q.s; b.rotate(Math.round(V.now * 7 / .4) * .4); b.scale(g, g); b.drawImage(im, ...P.rect, -w / 2, -h / 2, w, h); }
+      } else if (im) { const w = P.rect[2], h = P.rect[3], g = Math.min(1, (a.kind === 'arm_throw' ? 62 : /^bread/.test(a.kind) ? 40 : 27) / Math.max(w, h) * big * q.s); b.rotate(Math.round(V.now * 7 / .4) * .4); b.scale(g, g); b.drawImage(im, ...P.rect, -w / 2, -h / 2, w, h); }
       else { const w = Math.round(6 * big * q.s), t = Math.floor(V.now * 14) % 2; b.fillStyle = `rgba(${c},.35)`; b.fillRect(-w * 1.6, -w * .8, w * 3.2, w * 1.6); b.fillRect(-w * .8, -w * 1.6, w * 1.6, w * 3.2); b.fillStyle = `rgb(${c})`; b.fillRect(-w, -w, w * 2, w * 2); b.fillStyle = '#fff'; b.fillRect(-w * .5 + t, -w * .5, w, w); }
       b.restore(); return true;
     },
     // 로봇의 에너지: 머리 위의 작은 막대. 다 차면 스킬이 나온다
-    gauge(b, V) { const B = V.B, sk = B.skill; if (!sk || V.u < .3 && B.phase !== 'menu') return; const q = M.project(V.cam, V.at2(B.foe.x, B.foe.d), V.u > .5 ? 74 : 60); if (!q) return; const w = 44, x = Math.round(q.x - w / 2), y = Math.round(Math.max(40, V.B.foe.id === 'bioment' && V.foeR ? V.foeR.y - 11 : q.y)); b.fillStyle = '#1d1020'; b.fillRect(x - 2, y - 2, w + 4, 8); b.fillStyle = '#4a4660'; b.fillRect(x, y, w, 4); b.fillStyle = B.energy >= 1 && Math.floor(V.now * 8) % 2 ? '#fff' : `rgb(${sk.tint})`; b.fillRect(x, y, Math.round(w * Math.min(1, B.energy)), 4); },
+    gauge(b, V) { const B = V.B, sk = B.skill; if (!sk || B.foe.id === 'bioment' || V.u < .3 && B.phase !== 'menu') return; const q = M.project(V.cam, V.at2(B.foe.x, B.foe.d), V.u > .5 ? 74 : 60); if (!q) return; const w = 44, x = Math.round(q.x - w / 2), y = Math.round(Math.max(40, q.y)); b.fillStyle = '#1d1020'; b.fillRect(x - 2, y - 2, w + 4, 8); b.fillStyle = '#4a4660'; b.fillRect(x, y, w, 4); b.fillStyle = B.energy >= 1 && Math.floor(V.now * 8) % 2 ? '#fff' : `rgb(${sk.tint})`; b.fillRect(x, y, Math.round(w * Math.min(1, B.energy)), 4); },
     earthGreedy(b, V) {
       if (V.B.foe.id !== 'greedy_earth' || !V.foeR) return;
       const m = V.B.mem, r = V.foeR, fist = RW.BVActors.partXY(V, RW.Battle.part(V.B, 'fist'));
       const prop = (name, at, width, angle = 0) => {
         const p = RW.PROPS[name], img = RW.Img.get(p.src);
-        if (!img || !at) return;
+        if (!img || !at) return; width = Math.min(width, p.rect[2]);
         const ratio = width / p.rect[2], h = p.rect[3] * ratio;
         b.save(); b.translate(at.x, at.y); b.rotate(angle);
         b.drawImage(img, ...p.rect, -width / 2, -h / 2, width, h); b.restore();
@@ -163,10 +289,10 @@
       this.earthGreedy(b, V);
       // 뛰어다닐 수 있는 땅의 가장자리
       // 필드의 가장자리: 정말 걸을 수 있는 땅의 모양을 따라 긋는다. 벽 앞에서 멈추는 까닭이 눈에 보여야 한다
-      if (V.u > .6 && V.B.arena) { b.strokeStyle = 'rgba(255,240,200,.38)'; b.lineWidth = 2; b.setLineDash([8, 7]); b.beginPath(); for (const [x0, d0, x1, d1] of RW.Battle.ground.rim(V.B)) { const p = M.project(V.cam, V.at2(x0, d0)), q = M.project(V.cam, V.at2(x1, d1)); if (p && q) { b.moveTo(p.x, p.y); b.lineTo(q.x, q.y); } } b.stroke(); b.setLineDash([]); }
-      this.gauge(b, V); list = (list || []).filter(a => !((a.shape && a.shape !== 'rect') && !/web|^drop|sound|tail|whip|boom|root/.test(a.kind) && this.fly(b, V, a)));
+      this.arenaRim(b, V);
+      this.gauge(b, V); list = (list || []).filter(a => !a.growth && !((a.shape && a.shape !== 'rect') && !/web|^drop|sound|tail|whip|boom|root/.test(a.kind) && this.fly(b, V, a)));
       for (const a of list || []) {
-        if (/^drop/.test(a.kind) && !a.live && a.kind !== 'drop_real') { this.web(b, V, a, (1 - U.clamp(a.warn, 0, 1)) * 130 + 10); } else if (M.shape(a) === 'throw' || a.kind === 'drop') { if (/web/.test(a.kind)) { this.web(b, V, a, 26); continue; } const live = a.live || a.kind === 'drop', k = U.clamp(a.warn || 0, 0, 1), z = a.kind === 'drop' ? (1 - k) * 90 : live ? 22 + 14 * sin(U.clamp(a.d, 0, 1) * PI) : 40 + 6 * k, c = M.project(V.cam, V.at2(a.x, live ? a.d || 0 : V.B.foe.d - .03), z), d = RW.PROPS[a.prop] || RW.PROPS[a.kind === 'stone' ? 'rock_v2' : a.kind === 'ball' ? 'boulder' : 'rock_v3'], i = c && d && RW.Img.get(d.src); if (!i) continue; b.save(); b.translate(c.x, c.y); b.rotate(live ? Math.round(V.now * 9 / .4) * .4 : 0); b.scale(c.s, c.s); b.drawImage(i, ...d.rect, -d.rect[2] / 2, -d.rect[3] / 2, d.rect[2], d.rect[3]); b.restore(); }
+        if (/^drop/.test(a.kind) && !a.live && a.kind !== 'drop_real') { this.web(b, V, a, (1 - U.clamp(a.warn, 0, 1)) * 130 + 10); } else if (M.shape(a) === 'throw' || a.kind === 'drop') { if (/web/.test(a.kind)) { this.web(b, V, a, 26); continue; } const live = a.live || a.kind === 'drop', k = U.clamp(a.warn || 0, 0, 1), z = a.kind === 'drop' ? (1 - k) * 90 : live ? 22 + 14 * sin(U.clamp(a.d, 0, 1) * PI) : 40 + 6 * k, c = M.project(V.cam, V.at2(a.x, live ? a.d || 0 : V.B.foe.d - .03), z), d = RW.PROPS[a.prop] || RW.PROPS[a.kind === 'stone' ? 'rock_v2' : a.kind === 'ball' ? 'boulder' : 'rock_v3'], i = c && d && RW.Img.get(d.src); if (!i) continue; b.save(); b.translate(c.x, c.y); b.rotate(live ? Math.round(V.now * 9 / .4) * .4 : 0); b.scale(Math.min(1, c.s), Math.min(1, c.s)); b.drawImage(i, ...d.rect, -d.rect[2] / 2, -d.rect[3] / 2, d.rect[2], d.rect[3]); b.restore(); }
         else if (a.kind === 'tail' && a.live || a.kind === 'whip' && a.live || a.kind === 'boom' && a.live) this.limb(b, V, a); else if (a.kind === 'sound' && a.live || a.kind === 'sound_ring' && a.live) this.sound(b, V, a); else if (/root/.test(a.kind) && a.live) this.roots(b, V, a); else if (M.shape(a) === 'sweep' && a.live && !a.move) { const c = M.project(V.cam, V.at2(a.x, a.d || 0), a.height === 'low' ? 5 : 24); if (!c) continue; const rx = (a.w || 1) / 2 * V.shot.half * c.s; b.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { b.globalAlpha = .5 - i * .14; b.strokeStyle = '#ffe9c0'; b.lineWidth = (5 - i) * 2; b.beginPath(); b.ellipse(c.x, c.y, rx * (1 - i * .06), 14 * c.s * .5, 0, .1 * PI, .9 * PI); b.stroke(); } b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; }
       }
     },

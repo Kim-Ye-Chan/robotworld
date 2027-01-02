@@ -23,7 +23,7 @@
       b.fillStyle = '#172031'; b.fillRect(x - 3, y - 3, w + 6, h + 6);
       b.fillStyle = '#a1b6c8'; b.fillRect(x - 1, y - 1, w + 2, h + 2);
       b.beginPath(); b.rect(x, y, w, h); b.clip();
-      b.translate(x, y); b.scale(w / 128, h / 70);
+      b.translate(x, y); b.scale(w / 128, h / 70); this.ux = 128 / w; this.uy = 70 / h;
       if (insetParts[robot] !== r.part) this.toolInset(b, V, r);
       else if (robot === 'chaiplan') this.chaiplanInset(b, r);
       else if (robot === 'burner') this.burnerInset(b, r);
@@ -36,6 +36,11 @@
       else this.partInset(b, V, r);
       b.restore();
     }
+    // 수리 창의 몸체 그림. 키우지 않고 제 크기로, 그림의 (fx, fy)가 창의 (x, y)에 오게 놓는다
+    close(b, img, cell, fx, fy, x, y) {
+      const { ux, uy } = this, [sx, sy, w, h] = cell;
+      b.drawImage(img, sx, sy, w, h, x - fx * ux, y - fy * uy, w * ux, h * uy);
+    }
     chaiplanInset(b, r) {
       const s = RW.SPRITES.chaiplan, image = RW.Img.get(s.src);
       b.fillStyle = '#536d89'; b.fillRect(0, 0, 128, 70);
@@ -44,7 +49,7 @@
       if (image) {
         const [sw, sh] = s.cell, row = s.rows.right * sh;
         // 같은 옆모습 도트에서 세로로 꼬리 주위만 가까이 잡는다.
-        b.drawImage(image, sw + 17, row + 18, 45, 41, 37, -4, 90, 82);
+        this.close(b, image, [sw, row, sw, sh], 39, 38, 82, 37);
       }
 
       const moving = r.need.kind === 'pull';
@@ -93,10 +98,7 @@
       b.fillStyle = '#414454'; b.fillRect(0, 56, 128, 14);
       if (!img || !p) return;
       const [x,y] = RW.BVActors.partUV(f, p);
-      const width = Math.round(f.w * .55), height = Math.round(width * 70 / 128);
-      const sx = U.clamp(Math.round(f.w * x - width / 2), 0, f.w - width);
-      const sy = U.clamp(Math.round(f.h * y - height / 2), 0, f.h - height);
-      b.drawImage(img, f.sx + sx, f.sy + sy, width, height, 0, 0, 128, 70);
+      this.close(b, img, [f.sx, f.sy, f.w, f.h], f.w * x, f.h * y, 64, 36);
     }
     jenerInset(b, V, r) {
       const n = r.need, p = this.p;
@@ -105,7 +107,7 @@
         b.fillStyle = '#6f6a69'; b.fillRect(0, 40, 128, 30);
         b.fillStyle = '#554f54'; b.fillRect(0, 57, 128, 13);
         const hero = RW.SPRITES.aaron, img = RW.Img.get(hero.src);
-        if (img) b.drawImage(img, hero.cell[0] + 26, 20, 45, 65, 43, 4, 43, 62);
+        if (img) this.close(b, img, [hero.cell[0], 0, hero.cell[0], hero.cell[1]], 48, 52, 64, 35);
         const distance = Math.abs((r.mark ?? 0) - (n.at ?? .5));
         const lock = distance < (n.zone ?? .24) / 2 || r.completeT > 0;
         b.strokeStyle = lock ? '#acbaaa' : '#c9635b'; b.lineWidth = 2;
@@ -118,7 +120,7 @@
       }
       b.fillStyle = '#514b59'; b.fillRect(0, 0, 128, 70);
       const s = RW.SPRITES.jener, img = RW.Img.get(s.src);
-      if (img) b.drawImage(img, s.cell[0] + 25, 23, 49, 35, 12, 0, 98, 70);
+      if (img) this.close(b, img, [s.cell[0], 0, s.cell[0], s.cell[1]], 49, 40, 61, 35);
       b.fillStyle = '#242b3b'; b.fillRect(69, 31, 36, 29);
       b.fillStyle = '#585361'; b.fillRect(70, 21, 32, 36);
       b.fillStyle = '#382b36'; b.fillRect(75, 25, 23, 28);
@@ -163,10 +165,8 @@
           b.fillStyle = '#3b5069'; b.fillRect(0, 59, 128, 11);
           b.fillStyle = '#9e8b79'; b.fillRect(0, 52, 128, 3);
           const reach = Math.round(p * 6), tremor = Math.round((1 - p) * Math.sin(r.t * 42) * 2);
-          b.drawImage(imA, 3 * hero.cell[0] + 26, hero.rows.open_right * hero.cell[1] + 20,
-            52, 52, 13 + reach, 15, 59, 59);
-          b.drawImage(imF, 26, guide.rows.act_left * guide.cell[1] + 19,
-            61, 68, 63 - reach + tremor, 3, 59, 66);
+          this.close(b, imA, [3 * hero.cell[0], hero.rows.open_right * hero.cell[1], ...hero.cell], 52, 72, 46 + reach, 52);
+          this.close(b, imF, [0, guide.rows.act_left * guide.cell[1], ...guide.cell], 56, 87, 84 - reach + tremor, 52);
           return;
         }
       }
@@ -176,11 +176,11 @@
         b.fillStyle = color; b.beginPath(); b.arc(0, 0, radius, 0, PI * 2); b.fill();
       };
       disc(30, '#303344'); disc(27, '#948777'); disc(24, '#ddd2aa'); disc(20, '#e8dec1');
-      b.fillStyle = '#5c5360'; b.font = '6px sans-serif'; b.textAlign = 'center';
+      b.fillStyle = '#5c5360';
       for (const [i, label] of ['0', '40', '80', '120'].entries()) {
         const a = PI * (1.06 + i * .29), x = Math.cos(a), y = Math.sin(a);
         b.fillRect(Math.round(x * 19), Math.round(y * 19), 2, 2);
-        b.fillText(label, Math.round(x * 13), Math.round(y * 13) + 3);
+        RW.Pixel.tiny(b, label, Math.round(x * 12) - label.length * 2 + 1, Math.round(y * 12));
       }
       const phase = n.kind === 'time' ? (r.completeT ? 1 : r.mark ?? 0) : 0;
       const a = PI * (1.06 + phase * .87), ax = Math.round(Math.cos(a) * 17), ay = Math.round(Math.sin(a) * 17);
@@ -273,7 +273,7 @@
       const s = RW.SPRITES.rescued, img = RW.Img.get(s.src), n = r.need;
       b.fillStyle = '#405453'; b.fillRect(0, 0, 128, 70);
       b.fillStyle = '#33424b'; b.fillRect(0, 53, 128, 17);
-      if (img) b.drawImage(img, 100 + 25, 31, 44, 32, 36, 0, 96, 70);
+      if (img) this.close(b, img, [100, 0, s.cell[0], s.cell[1]], 47, 47, 84, 35);
       const freed = n.kind !== 'pull';
       const shift = Math.round((freed ? 1 : this.p) * 18);
       const edge = 61 + shift;
@@ -293,7 +293,7 @@
       const s = RW.SPRITES.burner, img = RW.Img.get(s.src);
       b.fillStyle = '#53434a'; b.fillRect(0, 0, 128, 70);
       b.fillStyle = '#653f3d'; b.fillRect(0, 48, 128, 22);
-      if (img) { const [w, h] = s.cell; b.drawImage(img, w + 12, s.rows.up * h + 13, w - 24, h - 17, 16, -20, 96, 105); }
+      if (img) { const [w, h] = s.cell; this.close(b, img, [w, s.rows.up * h, w, h], w / 2, 13 + (h - 17) * .56, 64, 39); }
       b.fillStyle = '#392f37'; b.fillRect(46, 25, 37, 28);
       b.fillStyle = '#885f54'; b.fillRect(48, 28, 33, 22);
       b.fillStyle = '#42343c'; b.fillRect(61, 27, 6, 27);
@@ -316,15 +316,15 @@
       b.fillStyle = '#72645f'; b.fillRect(0, 0, 128, 70);
       if (img) {
         const [w, h] = s.cell;
-        b.drawImage(img, w + 10, h * s.rows.down + 23, 62, 42, 4, 0, 124, 84);
+        this.close(b, img, [w, h * s.rows.down, w, h], 41, 44, 66, 42);
       }
       const q = r.need.kind;
       b.fillStyle = '#262435'; b.fillRect(28, 13, 78, 47);
       b.fillStyle = '#798692'; b.fillRect(30, 15, 74, 43);
       b.fillStyle = '#3f4457'; b.fillRect(33, 18, 68, 37);
       b.fillStyle = '#222334'; b.fillRect(52, 22, 4, 25); b.fillRect(52, 33, 23, 4); b.fillRect(73, 26, 4, 21);
-      b.fillStyle = '#dbcfaf'; b.font = '700 8px sans-serif'; b.textBaseline = 'middle';
-      b.fillText('R', 44, 24); b.fillText('1', 82, 26); b.fillText('2', 82, 44);
+      b.fillStyle = '#dbcfaf';
+      RW.Pixel.tiny(b, 'R', 43, 22); RW.Pixel.tiny(b, '1', 81, 24); RW.Pixel.tiny(b, '2', 81, 42);
       if (q === 'time') {
         this.gear(b, 43, 47, 6, r.mark * PI * 2);
         this.gear(b, 55, 47, 6, -r.mark * PI * 2 + .4);
@@ -403,7 +403,7 @@
       const prop = !tool && RW.PROPS['item_' + name];
       const art = tool || prop, image = art && RW.Img.get(art.src);
       if (!image) return;
-      const scale = tool ? .69 : 2.2;
+      const scale = tool ? .69 : 1.95;
       const [ax, ay] = tool?.bite || [art.rect[2] * .48, 3];
       b.save(); b.translate(x, y); b.rotate(angle - (tool ? 0 : PI / 2));
       b.drawImage(image, ...art.rect, -ax * scale, -ay * scale, art.rect[2] * scale, art.rect[3] * scale);

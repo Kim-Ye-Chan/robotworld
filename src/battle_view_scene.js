@@ -3,8 +3,8 @@
 (function (g) {
   'use strict';
   const RW = g.RW, U = RW.U, M = RW.BVMath, T = 32, VW = 640, VH = 360, PI = Math.PI;
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return x; };
-  const K = 2, MX = 40, MY = 10, COLS = 54, NORTH = 27, SOUTH = 8, STEP = [0, .34, .67, 1]; // STEP: 가까운 시점과 넓은 시점 사이에 구워 두는 장면들 // 구워 둘 바닥(칸)
+  const mk = (w, h) => RW.Pixel.canvas(w, h);
+  const K = 1, MX = 40, MY = 10, COLS = 54, NORTH = 27, SOUTH = 8, STEP = [0, .34, .67, 1]; // STEP: 가까운 시점과 넓은 시점 사이에 구워 두는 장면들 // 구워 둘 바닥(칸)
   const FLAT = new Set(['drill_hole', 'web_bridge', 'web_bridge_v', 'vine_bridge', 'vine_bridge_v', 'plank', 'mat']);
 
   // ---- 맵별 분위기: 하늘 위/아래, 먼 숲 세 겹, 안개, 떠다니는 것 ----
@@ -83,14 +83,12 @@
     return x.canvas;
   }
   // 타일과 소품 그림판은 캔버스에 한 번 옮겨 두고 쓴다. 그림 파일에서 조각을 수천 번 떼면 그때마다 크게 느려진다
-  const sheets = new Map();
-  function sheet(src) { if (RW.LITE) return RW.Img.get(src); let c = sheets.get(src); if (c) return c; const i = RW.Img.get(src); if (!i) return null; const x = mk(i.width, i.height); x.drawImage(i, 0, 0); sheets.set(src, x.canvas); return x.canvas; }
   const probe = mk(1, 1);
   const glows = new Map();
-  function glow(c) { let q = glows.get(c); if (!q) { const x = mk(128, 128), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, c); r.addColorStop(.4, c + '88'); r.addColorStop(1, c + '00'); x.fillStyle = r; x.fillRect(0, 0, 128, 128); q = x.canvas; glows.set(c, q); } return q; }
+  function glow(c, need = 128) { let N = 128; while (N < need) N *= 2; const id = c + N, h = N / 2; let q = glows.get(id); if (!q) { const x = mk(N, N), r = x.createRadialGradient(h, h, 0, h, h, h); r.addColorStop(0, c); r.addColorStop(.4, c + '88'); r.addColorStop(1, c + '00'); x.fillStyle = r; x.fillRect(0, 0, N, N); q = x.canvas; glows.set(id, q); } return q; }
 
   // 둥근 그림자는 한 장을 늘려 쓴다. 길을 따라 칠하는 타원보다 훨씬 빠르다
-  const discs = new Map(), disc = (b, rgb, x, y, rx, ry, a) => { let c = discs.get(rgb); if (!c) { const q = mk(96, 96); q.fillStyle = `rgb(${rgb})`; q.beginPath(); q.arc(48, 48, 47, 0, 2 * PI); q.fill(); c = q.canvas; discs.set(rgb, c); } const o = b.globalAlpha; b.globalAlpha = a; b.drawImage(c, x - rx, y - ry, rx * 2, ry * 2); b.globalAlpha = o; };
+  const discs = new Map(), disc = (b, rgb, x, y, rx, ry, a) => { let N = 96; while (N < rx * 2 || N < ry * 2) N *= 2; const id = rgb + N; let c = discs.get(id); if (!c) { const q = mk(N, N); q.fillStyle = `rgb(${rgb})`; q.beginPath(); q.arc(N / 2, N / 2, N / 2 - 1, 0, 2 * PI); q.fill(); c = q.canvas; discs.set(id, c); } const o = b.globalAlpha; b.globalAlpha = a; b.drawImage(c, x - rx, y - ry, rx * 2, ry * 2); b.globalAlpha = o; };
   class Scene {
     // A: 로봇이 서 있는 땅과 싸움터(BVMath.field), foe: 배경에서 뺄 물건
     constructor(w, A, foe) {
@@ -108,7 +106,7 @@
       const m = this.m, TL = RW.TILES, W = COLS * T, H = (NORTH + SOUTH) * T; this.f = this.f || mk(W, H); const x = this.f; x.fillStyle = '#0d0813'; x.fillRect(0, 0, W, H); this.late = false; this.wait = 0; this.now = x.canvas;
       if (m.bg) { const i = RW.Img.get(m.bg); if (i) x.drawImage(i, -this.x0 * T, -this.y0 * T); else this.late = true; return; }
       const at = (i, j) => m.ground[U.clamp(j, 0, m.h - 1) * m.w + U.clamp(i, 0, m.w - 1)], get = (i, j) => { const q = at(i, j); return q === 'thicket' ? 'forest' : q; };
-      const put = (nm, i, j) => { const a = TL.anim[nm] || (TL.edged[nm] === 'water' ? TL.anim.water : null); if (a) nm = a[0]; const q = RW.tileCell(nm, i, j), s = q && sheet((TL.sheetOf && TL.sheetOf[nm]) || TL.src); if (q && !s) this.late = true; if (s) x.drawImage(s, q[0] * T, q[1] * T, T, T, (i - this.x0) * T, (j - this.y0) * T, T, T); };
+      const put = (nm, i, j) => { const a = TL.anim[nm] || (TL.edged[nm] === 'water' ? TL.anim.water : null); if (a) nm = a[0]; const q = RW.tileCell(nm, i, j), s = q && RW.Img.get((TL.sheetOf && TL.sheetOf[nm]) || TL.src); if (q && !s) this.late = true; if (s) x.drawImage(s, q[0] * T, q[1] * T, T, T, (i - this.x0) * T, (j - this.y0) * T, T, T); };
       for (let j = this.y0; j < this.y0 + NORTH + SOUTH; j++) { yield; for (let i = this.x0; i < this.x0 + COLS; i++) {
         const nm = get(i, j); if (!nm) continue;
         if (nm === 'sky' && this.mood === 'sky') {
@@ -125,7 +123,7 @@
         const inside = i >= 0 && j >= 0 && i < m.w && j < m.h, o = inside && m.over[j * m.w + i]; if (o && o !== 'ladder') put(o, i, j); if (at(i, j) === 'thicket') { x.fillStyle = 'rgba(18,14,40,.14)'; x.fillRect((i - this.x0) * T, (j - this.y0) * T, T, T); }
       } }
       for (const k of m.decks || []) for (let j = Math.floor(k.y / T); j < (k.y + k.h) / T; j++) for (let i = Math.floor(k.x / T); i < (k.x + k.w) / T; i++) if (k.tile) put(k.tile, i, j);
-      for (const p of m.props) if ((FLAT.has(p.name) || (RW.PROPS[p.name] || {}).flat) && RW.PROPS[p.name]) { const d = RW.PROPS[p.name], i = sheet(d.src); if (i) x.drawImage(i, ...d.rect, p.x - d.anchor[0] - this.x0 * T, p.y - d.anchor[1] - this.y0 * T, d.rect[2], d.rect[3]); }
+      for (const p of m.props) if ((FLAT.has(p.name) || (RW.PROPS[p.name] || {}).flat) && RW.PROPS[p.name]) { const d = RW.PROPS[p.name], i = RW.Img.get(d.src); if (i) x.drawImage(i, ...d.rect, p.x - d.anchor[0] - this.x0 * T, p.y - d.anchor[1] - this.y0 * T, d.rect[2], d.rect[3]); }
     }
     // 세울 것 모으기. 가까운 시점에서는 둘 사이를 비우고(lane), 앞쪽 좌우에 남은 것은 화면 가장자리의 틀이 된다.
     // 넓은 시점에서는 막는 바위와 나무를 빼 둔다(ob). 그것들은 아론과 앞뒤가 바뀌므로 배우와 함께 그린다
@@ -139,7 +137,7 @@
     wallTex(nm, side) {
       const k = nm + side; let t = this.tex.get(k); if (t) return t; const base = nm.replace(/_(top|face|one|base)$/, ''), I = RW.TILES.index, has = q => I[q] ? q : null;
       const cave = /^cave/.test(nm), tall = cave || /wall|top$/.test(nm) ? 3 : /base$/.test(nm) ? 2 : 1, body = has(base + '_face') || has(nm), foot = has(base + '_base') || body, one = has(base + '_one') || body; const x = mk(4 * T, tall * T);
-      for (let i = 0; i < 4; i++) for (let j = 0; j < tall; j++) { const q = tall === 1 ? one : j === tall - 1 ? foot : body, c = q && RW.tileCell(q, i + (tall - j), 0), s = c && sheet((RW.TILES.sheetOf && RW.TILES.sheetOf[q]) || RW.TILES.src); if (s) x.drawImage(s, c[0] * T, c[1] * T, T, T, i * T, j * T, T, T); }
+      for (let i = 0; i < 4; i++) for (let j = 0; j < tall; j++) { const q = tall === 1 ? one : j === tall - 1 ? foot : body, c = q && RW.tileCell(q, i + (tall - j), 0), s = c && RW.Img.get((RW.TILES.sheetOf && RW.TILES.sheetOf[q]) || RW.TILES.src); if (s) x.drawImage(s, c[0] * T, c[1] * T, T, T, i * T, j * T, T, T); }
       if (tall === 3) { const q = x.createLinearGradient(0, 0, 0, tall * T); q.addColorStop(0, `rgba(${this.q.shade},.92)`); q.addColorStop(.6, `rgba(${this.q.shade},.2)`); q.addColorStop(1, `rgba(${this.q.shade},.12)`); x.fillStyle = q; x.fillRect(0, 0, 4 * T, tall * T); }
       if (side !== 's') { x.fillStyle = `rgba(${this.q.shade},${side === 'e' ? .3 : .5})`; x.fillRect(0, 0, 4 * T, tall * T); } t = { c: x.canvas, n: tall }; this.tex.set(k, t); return t;
     }
@@ -151,7 +149,7 @@
     vignette(b, k) { const q = b.createRadialGradient(320, 168, 140, 320, 180, 410); q.addColorStop(0, 'rgba(12,6,24,0)'); q.addColorStop(1, `rgba(12,6,24,${.72 * k})`); b.fillStyle = q; b.fillRect(-MX, -MY, VW + MX * 2, VH + MY * 2); }
     // k 0(가까움)~1(넓음). 구워 둔 이웃한 두 장을 지금 카메라에 맞춰 늘여 겹친다. 넓은 쪽이 바탕이다
     draw(b, k, cam, sh, still) {
-      const one = (q, al) => { const w = M.warp(this.A, q.cam, q.sh, cam, sh); if (Math.abs(w.kx - 1) < .002 && Math.abs(w.ky - 1) < .002) { w.kx = w.ky = 1; w.x = Math.round(w.x * 2) / 2; w.y = Math.round(w.y * 2) / 2; } b.globalAlpha = al; b.drawImage(q.c, w.x - MX * w.kx, w.y - MY * w.ky, (VW + MX * 2) * w.kx, (VH + MY * 2) * w.ky); }; let i = 0; while (i < 2 && k > STEP[i + 1]) i++; const t = U.clamp((k - STEP[i]) / (STEP[i + 1] - STEP[i]), 0, 1);
+      const one = (q, al) => { const w = M.warp(this.A, q.cam, q.sh, cam, sh); if (Math.abs(w.kx - 1) < .002 && Math.abs(w.ky - 1) < .002) { w.kx = w.ky = 1; w.x = Math.round(w.x * 2) / 2; w.y = Math.round(w.y * 2) / 2; } if (w.kx > 1) { w.x = Math.round(320 - (320 - w.x) / w.kx); w.kx = 1; } if (w.ky > 1) { w.y = Math.round(170 - (170 - w.y) / w.ky); w.ky = 1; } b.globalAlpha = al; b.drawImage(q.c, w.x - MX * w.kx, w.y - MY * w.ky, (VW + MX * 2) * w.kx, (VH + MY * 2) * w.ky); }; let i = 0; while (i < 2 && k > STEP[i + 1]) i++; const t = U.clamp((k - STEP[i]) / (STEP[i + 1] - STEP[i]), 0, 1);
       if (t <= .001 || t >= .999 || still) one(this.need(t < .5 ? i : i + 1), 1); else { one(this.need(i + 1), 1); one(this.need(i), 1 - t); } b.globalAlpha = 1;
     }
     *paint(b, cam, sh, wide) {
@@ -162,33 +160,35 @@
       else this.far.forEach((c, k) => lay(c, .1 + k * .12, hy - [66, 88, 112][k] + 8 + k * 2, VW, 150));
       // 바닥: 화면 가로 줄마다 그 줄이 비추는 땅 한 줄을 늘려 그린다
       const F = this.f.canvas, fx = this.x0 * T, fy = this.y0 * T, st = 1 / K, ymax = VH + MY, top = hy + cam.h * cam.f / (wide ? 1500 : 900);
-      const y0 = Math.max(-MY, Math.ceil(top * K) / K), at = y => Math.floor(M.row(cam, y + st / 2).y - fy); // 같은 땅 줄을 비추는 화면 줄은 한 번에 그린다
-      for (let y = y0; y < ymax;) { const sy = at(y); let e = y + st; while (e < ymax && at(e) === sy) e += st; const hh = e - y, r = M.row(cam, y + hh / 2), Y = y; y = e; if (++n % 40 === 0) yield; if (sy < 0 || sy >= F.height) continue; let sx = r.x0 - fx - MX / r.s, sw = r.w + 2 * MX / r.s, dx = -MX, dw = VW + MX * 2; if (sx < 0) { dx -= sx * r.s; dw += sx * r.s; sw += sx; sx = 0; } if (sx + sw > F.width) { const o = sx + sw - F.width; sw -= o; dw -= o * r.s; } if (sw > 0) b.drawImage(F, sx, sy, sw, 1, dx, Y, dw, hh); }
+      // 가까운 땅은 늘리지 않는다. 로봇 발밑을 제자리에 맞추고 거기서부터 땅 한 줄이 화면 한 줄이다. 먼 땅은 원근대로 줄인다
+      const foot = M.project(cam, A), near = y => A.y + y - foot.y, land = y => Math.min(M.row(cam, y).y, near(y));
+      const y0 = Math.max(-MY, Math.ceil(top * K) / K), at = y => Math.floor((y > foot.y ? near(y) : land(y)) - fy); // 같은 땅 줄을 비추는 화면 줄은 한 번에 그린다
+      for (let y = y0; y < ymax;) { const sy = at(y + st / 2); let e = y + st; while (e < ymax && at(e + st / 2) === sy) e += st; const hh = e - y, r = M.row(cam, y + hh / 2), Y = y; if (r.s > 1) { r.s = 1; r.x0 = Math.round(cam.x) - VW / 2; r.w = VW; } y = e; if (++n % 40 === 0) yield; if (sy < 0 || sy >= F.height) continue; let sx = r.x0 - fx - MX / r.s, sw = r.w + 2 * MX / r.s, dx = -MX, dw = VW + MX * 2; if (sx < 0) { dx -= sx * r.s; dw += sx * r.s; sw += sx; sx = 0; } if (sx + sw > F.width) { const o = sx + sw - F.width; sw -= o; dw -= o * r.s; } if (sw > 0) b.drawImage(F, sx, sy, sw, 1, dx, Y, dw, hh); }
       const fog = b.createLinearGradient(0, hy, 0, hy + 70), hz = parseInt(q.haze.slice(1), 16), rgb = `${hz >> 16},${hz >> 8 & 255},${hz & 255}`; fog.addColorStop(0, `rgba(${rgb},.95)`); fog.addColorStop(.35, `rgba(${rgb},.4)`); fog.addColorStop(1, `rgba(${rgb},0)`); b.fillStyle = fog; b.fillRect(-MX, hy, VW + MX * 2, 70); yield; const mist = wide ? q.hz * .45 : q.hz;
       // 세우기: 먼 것부터, 사이사이에 공기를 한 겹씩
-      let L = []; for (const p of this.items) { if (wide ? p.off : p.hide) continue; const c = M.project(cam, p); if (!c || c.s > 6) continue; const w = p.d.rect[2] * c.s; p.sx = c.x - p.d.anchor[0] * c.s; if (p.sx > VW + MX || p.sx + w < -MX) continue; p.D = c.D; p.c = c; p.box = { x: p.sx, y: c.y - p.d.anchor[1] * c.s, w, h: p.d.rect[3] * c.s, thin: !/^tree|^blossom/.test(p.nm) || /big/.test(p.nm), p }; L.push(p); }
+      let L = []; for (const p of this.items) { if (wide ? p.off : p.hide) continue; const c = M.project(cam, p); if (!c || c.s > 6) continue; c.s = Math.min(1, c.s); const w = p.d.rect[2] * c.s; p.sx = c.x - p.d.anchor[0] * c.s; if (p.sx > VW + MX || p.sx + w < -MX) continue; p.D = c.D; p.c = c; p.box = { x: p.sx, y: c.y - p.d.anchor[1] * c.s, w, h: p.d.rect[3] * c.s, thin: !/^tree|^blossom/.test(p.nm) || /big/.test(p.nm), p }; L.push(p); }
       M.order(L); L = M.cull(L.map(p => p.box)).map(q => q.p);
       for (const v of this.walls) { if (v.y > this.A.y + (wide ? sh.gap + 10 : M.GAP + 6)) continue; const D = cam.y - v.y + (v.k === 's' ? 0 : -T / 2); if (D < 12 || D > 1500) continue; L.push({ D: D + (v.k === 's' ? 0 : .5), wall: v }); }
       M.order(L); const air = [620, 440, 320, 250]; let k = 0; const D1 = cam.D + sh.gap;
       for (const p of L) { if (++n % 7 === 0) yield; while (k < air.length && p.D < D1 + air[k] - 200) { const y = cam.hy + cam.h * cam.f / (D1 + air[k] - 200); b.fillStyle = `rgba(${rgb},${mist})`; b.fillRect(-MX, -MY, VW + MX * 2, y + MY); k++; } if (p.wall) this.wall(b, cam, p.wall); else this.prop(b, p); }
     }
-    solid(b, cam, o, al, shake) { const d = RW.PROPS[o.prop], c = d && M.project(cam, { x: o.px, y: o.py }); if (!c) return null; b.globalAlpha = al; const q = { d, c, sx: c.x - d.anchor[0] * c.s + shake }; if (al < 1) { const i = sheet(d.src); if (i) b.drawImage(i, d.rect[0], d.rect[1], d.rect[2], d.rect[3], q.sx, c.y - d.anchor[1] * c.s, d.rect[2] * c.s, d.rect[3] * c.s); } else this.prop(b, q); b.globalAlpha = 1; return q; }
-    prop(b, p) { const d = p.d, i = sheet(d.src), c = p.c; if (!i) { this.late = true; return; } const s = c.s; if (d.rect[2] > 14) { const rw = (d.solid ? d.solid[2] * .62 : d.rect[2] * .4) * s; disc(b, this.q.shade, c.x + rw * .28, c.y - 1.5 * s, rw * 1.25, Math.max(1, rw * .22), .26); } b.drawImage(i, d.rect[0], d.rect[1], d.rect[2], d.rect[3], Math.round(p.sx * 2) / 2, Math.round((c.y - d.anchor[1] * s) * 2) / 2, d.rect[2] * s, d.rect[3] * s); }
+    solid(b, cam, o, al, shake) { const d = RW.PROPS[o.prop], c = d && M.project(cam, { x: o.px, y: o.py }); if (!c) return null; c.s = Math.min(1, c.s); b.globalAlpha = al; const q = { d, c, sx: c.x - d.anchor[0] * c.s + shake }; if (al < 1) { const i = RW.Img.get(d.src); if (i) b.drawImage(i, d.rect[0], d.rect[1], d.rect[2], d.rect[3], q.sx, c.y - d.anchor[1] * c.s, d.rect[2] * c.s, d.rect[3] * c.s); } else this.prop(b, q); b.globalAlpha = 1; return q; }
+    prop(b, p) { const d = p.d, i = RW.Img.get(d.src), c = p.c; if (!i) { this.late = true; return; } const s = c.s; if (d.rect[2] > 14) { const rw = (d.solid ? d.solid[2] * .62 : d.rect[2] * .4) * s; disc(b, this.q.shade, c.x + rw * .28, c.y - 1.5 * s, rw * 1.25, Math.max(1, rw * .22), .26); } b.drawImage(i, d.rect[0], d.rect[1], d.rect[2], d.rect[3], Math.round(p.sx), Math.round(c.y - d.anchor[1] * s), d.rect[2] * s, d.rect[3] * s); }
     wall(b, cam, v) {
       const t = this.wallTex(v.nm, v.k), hh = t.n * T;
-      if (v.k === 's') { const c = M.project(cam, v); if (!c) return; const s = c.s; for (let i = 0; i < v.n; i++) { const x = c.x + i * T * s; if (x > VW + MX || x + T * s < -MX) continue; b.drawImage(t.c, ((v.x / T + i) % 4) * T, 0, T, hh, x, c.y - hh * s, T * s + .6, hh * s); } return; }
+      if (v.k === 's') { const c = M.project(cam, v); if (!c) return; const s = Math.min(1, c.s), N = Math.ceil(v.n * c.s / s); for (let i = 0; i < N; i++) { const x = Math.round(c.x + i * T * s); if (x > VW + MX || x + T * s < -MX) continue; b.drawImage(t.c, ((v.x / T + i) % 4) * T, 0, T, hh, x, Math.round(c.y - hh * s), s < 1 ? Math.min(T, Math.ceil(T * s)) : T, hh * s); } return; }
       if (v.k === 'e' ? cam.x <= v.x : cam.x >= v.x) return; const n = Math.max(12, cam.y - v.y - T), f = cam.y - v.y; if (f < 13) return; // n 가까운 쪽 깊이, f 먼 쪽 깊이
       const X = v.x - cam.x, xa = VW / 2 + X * cam.f / n, xb = VW / 2 + X * cam.f / f, lo = Math.max(-MX, Math.min(xa, xb)), hi = Math.min(VW + MX, Math.max(xa, xb)), st = Math.max(1 / K, 1), u0 = (((v.y / T) % 4) + 4) % 4 * T;
-      for (let x = Math.floor(lo); x < hi; x += st) { const D = X * cam.f / (x + st / 2 - VW / 2); if (!(D >= n - .5 && D <= f + .5)) continue; const s = cam.f / D, y = cam.hy + cam.h * s; b.drawImage(t.c, Math.min(127, u0 + U.clamp(Math.floor(f - D), 0, 31)), 0, 1, hh, x, y - hh * s, st + .5, hh * s); }
+      for (let x = Math.floor(lo); x < hi; x += st) { const D = X * cam.f / (x + st / 2 - VW / 2); if (!(D >= n - .5 && D <= f + .5)) continue; const y = cam.hy + cam.h * cam.f / D, s = Math.min(1, cam.f / D), slow = D * D < Math.abs(X) * cam.f, u = slow ? ((x % T) + T) % T : U.clamp(Math.floor(f - D), 0, 31); b.drawImage(t.c, Math.min(127, u0 + u), 0, 1, hh, x, Math.round(y - hh * s), 1, hh * s); }
     }
     // 어두운 맵: 등불, 아론, 로봇 둘레만 밝다. 밝은 숲과 마을: 나무 사이로 비껴드는 빛
     light(b, cam, spots) {
       const m = this.m, W = VW + MX * 2, H = VH + MY * 2; if (m.dark) {
-        const d = mk(W / 2, H / 2); d.fillStyle = `rgba(12,6,28,${Math.min(.8, m.dark + .06)})`; d.fillRect(0, 0, W / 2, H / 2); d.globalCompositeOperation = 'destination-out'; const hole = (x, y, r, a, sq = 1) => { d.globalAlpha = a; d.drawImage(glow('#ffffff'), (x + MX - r) / 2, (y + MY - r * sq) / 2, r, r * sq); };
-        const L = (m.lights || []).map(l => [l, M.project(cam, l, 24)]).filter(q => q[1] && q[1].s < 5); for (const [l, c] of L) hole(c.x, c.y, l.r * c.s, .9, .8); for (const s of spots) hole(s.x, s.y, s.r, s.a === undefined ? 1 : s.a); b.imageSmoothingEnabled = true; b.drawImage(d.canvas, -MX, -MY, W, H); b.imageSmoothingEnabled = false;
-        b.globalCompositeOperation = 'lighter'; b.globalAlpha = .2; for (const [l, c] of L) { const r = l.r * .7 * c.s; b.drawImage(glow(l.color || '#ffcf7a'), c.x - r, c.y - r, r * 2, r * 2); } b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
+        const d = mk(W, H); d.fillStyle = `rgba(12,6,28,${Math.min(.8, m.dark + .06)})`; d.fillRect(0, 0, W, H); d.globalCompositeOperation = 'destination-out'; const hole = (x, y, r, a, sq = 1) => { d.globalAlpha = a; d.drawImage(glow('#ffffff', r * 2), x + MX - r, y + MY - r * sq, r * 2, r * 2 * sq); };
+        const L = (m.lights || []).map(l => [l, M.project(cam, l, 24)]).filter(q => q[1] && q[1].s < 5); for (const [l, c] of L) hole(c.x, c.y, l.r * c.s, .9, .8); for (const s of spots) hole(s.x, s.y, s.r, s.a === undefined ? 1 : s.a); b.drawImage(d.canvas, -MX, -MY, W, H);
+        b.globalCompositeOperation = 'lighter'; b.globalAlpha = .2; for (const [l, c] of L) { const r = l.r * .7 * c.s; b.drawImage(glow(l.color || '#ffcf7a', r * 2), c.x - r, c.y - r, r * 2, r * 2); } b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
       } else if (this.mood === 'forest' || this.mood === 'village') { b.globalCompositeOperation = 'lighter'; b.fillStyle = 'rgba(255,233,160,.045)'; for (let i = 0; i < 4; i++) { const x = 60 + i * 150, w = 26 + i % 2 * 22; b.beginPath(); b.moveTo(x, -MY); b.lineTo(x + w, -MY); b.lineTo(x + w + 150, 300); b.lineTo(x + 70, 300); b.closePath(); b.fill(); } b.globalCompositeOperation = 'source-over'; }
     }
   }
-  Scene.glow = glow; Scene.sheet = sheet; Scene.disc = disc; Scene.mk = mk; Scene.MOOD = MOOD; RW.BVScene = Scene;
+  Scene.glow = glow; Scene.disc = disc; Scene.mk = mk; Scene.MOOD = MOOD; RW.BVScene = Scene;
 })(globalThis);

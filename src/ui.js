@@ -28,22 +28,20 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const show = (e, on) => e.classList.toggle('hide', !on);
-  // 도트는 정수 배(PX)로 키워 그린 뒤 줄여 보여 준다. 화면 배율이 1.7배여도 도트 굵기가 고르다
-  const PX = 4;
-  const bg = (e, src, x, y, w, h) => { e.style.width = w + 'px'; e.style.height = h + 'px'; const i = RW.Img.get(src); if (i && e.append) { const c = document.createElement('canvas'), q = c.getContext('2d'); c.width = w * PX; c.height = h * PX; q.imageSmoothingEnabled = false; q.drawImage(i, x, y, w, h, 0, 0, w * PX, h * PX); e.append(c); return; } e.style.backgroundImage = `url("${src}")`; e.style.backgroundPosition = `${-x}px ${-y}px`; };
+  const bg = (e, src, x, y, w, h) => { e.style.width = w + 'px'; e.style.height = h + 'px'; const i = RW.Img.get(src); if (i && e.append) { const q = RW.Pixel.canvas(w, h); q.drawImage(i, x, y, w, h, 0, 0, w, h); e.append(q.canvas); return; } e.style.backgroundImage = `url("${src}")`; e.style.backgroundPosition = `${-x}px ${-y}px`; };
   const uiIcon = n => { const r = RW.UI.icons[n], e = el('i', 'ic'); if (r) bg(e, RW.UI.src, ...r); return e; };
   const itemIcon = id => { const e = el('i', 'ic'), d = RW.PROPS['item_' + id]; if (d) bg(e, d.src, ...d.rect); else if (RW.PORTRAITS[id]) { e.style.backgroundImage = `url("${RW.PORTRAITS[id].src}")`; e.style.backgroundSize = '24px 24px'; } else return null; return e; };
-  // 화면 전체 그림. 정수 배로 키운 캔버스를 깔아 도트 굵기를 고르게 한다
-  function cover(e, src, fitHeight) { let c = e.querySelector(':scope>.cv'); if (!c) { c = el('canvas', 'cv'); e.prepend(c); } c.dataset.want = src || ''; if (c.dataset.s === src) return; const i = src && RW.Img.get(src); if (src && !i) setTimeout(() => { if (c.dataset.want === src) cover(e, src, fitHeight); }, 150); const S = Math.min(4, Math.ceil(g.innerWidth * (g.devicePixelRatio || 1) / RW.VIEW_W - .05)) || 1, q = c.getContext('2d'); c.dataset.s = i ? src : ''; c.width = RW.VIEW_W * S; c.height = RW.VIEW_H * S; q.imageSmoothingEnabled = false; if (!i) return;
-    if (!fitHeight) { q.drawImage(i, 0, 0, c.width, c.height); return; }
+  // 화면 전체 그림
+  function cover(e, src, fitHeight) { let c = e.querySelector(':scope>.cv'); if (!c) { c = el('canvas', 'cv'); e.prepend(c); } c.dataset.want = src || ''; if (c.dataset.s === src) return; const i = src && RW.Img.get(src); if (src && !i) setTimeout(() => { if (c.dataset.want === src) cover(e, src, fitHeight); }, 150); const S = 1, q = RW.Pixel.own(c); c.dataset.s = i ? src : ''; c.width = RW.VIEW_W * S; c.height = RW.VIEW_H * S; if (!i) return;
+    if (!fitHeight) { q.drawImage(RW.Pixel.fit(i, 0, 0, i.width, i.height, c.width, c.height, src), 0, 0); return; }
     const scale = Math.min(c.width / i.width, fitHeight * S / i.height);
     const width = Math.round(i.width * scale), height = Math.round(i.height * scale);
-    q.drawImage(i, Math.floor((c.width - width) / 2), Math.floor((fitHeight * S - height) / 2), width, height);
+    q.drawImage(RW.Pixel.fit(i, 0, 0, i.width, i.height, width, height, src), Math.floor((c.width - width) / 2), Math.floor((fitHeight * S - height) / 2));
   }
   // 9분할 창. 1px 그림을 그대로 늘리지 않고 필요한 크기로 이어 그린다
   function frame(box, name) {
-    let c = box.querySelector(':scope>.fr'); if (!c) { c = el('canvas', 'fr'); box.prepend(c); } const w = box.offsetWidth, h = box.offsetHeight, i = RW.Img.get(RW.UI.src), r = RW.UI.icons[name]; if (!w || !i || (c.width === w * PX && c.height === h * PX && c.dataset.n === name)) return;
-    c.width = w * PX; c.height = h * PX; c.dataset.n = name; const x = c.getContext('2d'), k = 12, s = 24, [X, Y] = r; x.imageSmoothingEnabled = false; x.setTransform(PX, 0, 0, PX, 0, 0); const D = (sx, sy, sw, sh, dx, dy, dw, dh) => x.drawImage(i, X + sx, Y + sy, sw, sh, dx, dy, dw, dh);
+    let c = box.querySelector(':scope>.fr'); if (!c) { c = el('canvas', 'fr'); box.prepend(c); } c.refit = () => frame(box, name); const w = box.offsetWidth, h = box.offsetHeight, i = RW.Img.get(RW.UI.src), r = RW.UI.icons[name]; if (!w || !i || (c.width === w && c.height === h && c.dataset.n === name)) return;
+    c.width = w; c.height = h; c.dataset.n = name; const x = RW.Pixel.own(c), k = 12, s = 24, [X, Y] = r; const D = (sx, sy, sw, sh, dx, dy, dw, dh) => { for (let v = 0; v < dh; v += sh) for (let u = 0; u < dw; u += sw) { const a = Math.min(sw, dw - u), b = Math.min(sh, dh - v); x.drawImage(i, X + sx, Y + sy, a, b, dx + u, dy + v, a, b); } };
     D(k, k, s, s, k, k, w - 2 * k, h - 2 * k); D(k, 0, s, k, k, 0, w - 2 * k, k); D(k, 36, s, k, k, h - k, w - 2 * k, k); D(0, k, k, s, 0, k, k, h - 2 * k); D(36, k, k, s, w - k, k, k, h - 2 * k);
     D(0, 0, k, k, 0, 0, k, k); D(36, 0, k, k, w - k, 0, k, k); D(0, 36, k, k, 0, h - k, k, k); D(36, 36, k, k, w - k, h - k, k, k);
   }
@@ -141,7 +139,7 @@
       const heal = danger && Object.keys(G.items).some(id => G.items[id] > 0 && RW.ITEMS[id]?.kind === 'heal');
       this.once('restoreHint', heal, () => { k.lowhp.innerHTML = heal ? '<span>' + K('H') + ' 먹기</span>' : ''; });
       const cd = w.acid ? Math.round(U.clamp(1 - w.slowCd / 9, 0, 1) * 20) / 20 : -1, tool = G.tool && G.items[G.tool] ? G.tool : ''; this.once('sub', [cd, G.bits, tool].join(), () => { const s = k.hud.querySelector('.sub'); s.innerHTML = `<span>비트 ${G.bits}</span>` + (cd >= 0 ? `<span>${K('Q')}<span class="cool" style="display:inline-block;vertical-align:middle"><i style="width:${cd * 100}%"></i></span></span>` : ''); if (tool) { const t = el('span', '', K('L')); const ic = itemIcon(tool); if (ic) { ic.style.verticalAlign = 'middle'; t.append(ic); } s.append(t); } });
-      const boss = w.ents.find(e => e.kind === 'robot' && e.aggro && !e.broken && !e.repaired && (e.boss || (RW.ROBOTS[e.id] || {}).role === 'boss')); show(k.boss, !!boss && !w.script && !d); if (boss) { const v = L.bossRatio(boss); this.once('boss', boss.id + v.toFixed(3), () => { k.boss.querySelector('.nm').textContent = (RW.ROBOTS[boss.id] || {}).name || ''; const x = k.boss.querySelector('canvas').getContext('2d'), i = RW.Img.get(RW.UI.src), f = RW.UI.icons.gauge_boss_frame, q = RW.UI.icons.gauge_boss; x.clearRect(0, 0, 260, 12); if (i) { x.drawImage(i, ...f, 0, 0, f[2], f[3]); const n = Math.round(q[2] * v); if (n) x.drawImage(i, q[0], q[1], n, q[3], 2, 2, n, q[3]); } }); }
+      const boss = w.ents.find(e => e.kind === 'robot' && e.aggro && !e.broken && !e.repaired && (e.boss || (RW.ROBOTS[e.id] || {}).role === 'boss')); show(k.boss, !!boss && !w.script && !d); if (boss) { const v = L.bossRatio(boss); this.once('boss', boss.id + v.toFixed(3), () => { k.boss.querySelector('.nm').textContent = (RW.ROBOTS[boss.id] || {}).name || ''; const x = RW.Pixel.own(k.boss.querySelector('canvas')), i = RW.Img.get(RW.UI.src), f = RW.UI.icons.gauge_boss_frame, q = RW.UI.icons.gauge_boss; x.clearRect(0, 0, 260, 12); if (i) { x.drawImage(i, ...f, 0, 0, f[2], f[3]); const n = Math.round(q[2] * v); if (n) x.drawImage(i, q[0], q[1], n, q[3], 2, 2, n, q[3]); } }); }
       show(k.dead, w.mode === 'dead' && w.deadT > .5 && w.deadT < 1.4); if (w.mode === 'dead' && w.holdDead && w.deadT > 1.6 && RW.screen === 'game') this.gameOver(w); this.hints(w, d);
     }
     hints(w, d) {
@@ -171,19 +169,20 @@
         const picture = secon && RW.Img.get(secon.src);
         portrait.style.backgroundImage = P && !picture ? 'url("' + P.src + '")' : '';
         if (picture) {
-          const canvas = el('canvas');
-          canvas.width = canvas.height = 144;
+          const ctx = RW.Pixel.canvas(80, 80), canvas = ctx.canvas;
           canvas.style.width = canvas.style.height = '100%';
-          const ctx = canvas.getContext('2d');
-          ctx.imageSmoothingEnabled = false;
           const y = secon.poses.joy.row * secon.cell[1] + 76;
-          ctx.drawImage(picture, 29, y, 144, 144, 0, 0, 144, 144);
+          ctx.drawImage(RW.Pixel.fit(picture, 29, y, 144, 144, 80, 80, secon.src), 0, 0);
           portrait.append(canvas);
         }
         if (covered) {
           const cloth = el('span');
-          cloth.style.cssText = 'position:absolute;left:34%;right:27%;top:58%;height:24%;pointer-events:none;clip-path:polygon(0 0,34% 6%,71% 0,100% 8%,84% 80%,60% 100%,17% 89%);background:linear-gradient(#4b5877 0 22%,#344159 22% 55%,#222b40 55%)';
-          portrait.append(cloth);
+          cloth.style.cssText = 'position:absolute;left:34%;right:27%;top:58%;height:24%;pointer-events:none';
+          const scarf = RW.Pixel.canvas(31, 19), cut = [[0, 0], [11, 1], [22, 0], [31, 2], [26, 15], [19, 19], [5, 17]];
+          scarf.beginPath(); cut.forEach(([px, py], n) => n ? scarf.lineTo(px, py) : scarf.moveTo(px, py)); scarf.clip();
+          for (const [color, from, to] of [['#4b5877', 0, 4], ['#344159', 4, 10], ['#222b40', 10, 19]]) { scarf.fillStyle = color; scarf.fillRect(0, from, 31, to - from); }
+          scarf.canvas.style.cssText = 'width:100%;height:100%;display:block';
+          cloth.append(scarf.canvas); portrait.append(cloth);
         }
         k.classList.toggle('face', !!P); k.classList.toggle('mono', !d.who);
         k.querySelector('.who').textContent = d.who;

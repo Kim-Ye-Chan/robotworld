@@ -101,7 +101,7 @@
       } else if (q.detail === 'gauge') {
         b.fillStyle = '#343244'; b.fillRect(x - 13, y - 32, 26, 27); b.fillRect(x - 4, y - 6, 8, 6);
         b.fillStyle = '#9bb1b0'; b.beginPath(); b.arc(x, y - 20, 10, 0, 7); b.fill();
-        b.fillStyle = '#4d484f'; b.font = '7px sans-serif'; b.fillText('0', x - 2, y - 22);
+        b.fillStyle = '#4d484f'; RW.Pixel.tiny(b, '0', x - 1, y - 28);
         b.fillStyle = '#c17562'; b.fillRect(x - 1, y - 21, 2, 8);
         b.fillStyle = '#cfaa69'; for (let i = 0; i < 4; i++) b.fillRect(x - 12 + i, y - 16 + i * 2, 20, 1);
       } else {

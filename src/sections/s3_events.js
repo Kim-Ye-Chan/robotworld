@@ -309,7 +309,7 @@
       const x = Math.round(q.x), y = Math.round(q.y + Math.sin(w.time * 2) * 2);
       const art = RW.PROPS.ship_mil, img = RW.Img.get(art.src);
       if (!img) return;
-      b.save(); b.translate(x, y); b.scale(1.8, 1.67);
+      b.save(); b.translate(x, y); 
       b.globalAlpha = .18;
       b.drawImage(img, ...art.rect, -art.anchor[0] + 3, -8, art.rect[2], 23);
       b.globalAlpha = 1; renderer.prop(b, art, 0, 0);
