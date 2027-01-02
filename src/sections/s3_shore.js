@@ -331,7 +331,7 @@
       left.x -= 47 * RW.DT; right.x -= 47 * RW.DT; p.x -= 47 * RW.DT; p.z = 13;
       w.fade = .67 + .33 * k; return elapsed >= .85;
     };
-    w.sfx('door'); yield say('s3_taken'); w.set('s3_taken'); w.travel('s3_range', 'start');
+    w.sfx('door'); yield say('s3_taken'); w.set('s3_taken'); p.sceneTilt = 0; p.z = 0; w.travel('s3_range', 'start');
   };
 
   // ---- 사격장: 하나, 둘 ----
